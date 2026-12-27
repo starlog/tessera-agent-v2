@@ -1,7 +1,7 @@
 // 설치와 로그인, 연결, 사용률을 살핀다. AI를 부르지 않으므로 토큰이 들지 않는다. 계정이나 요금제의 이름은 밖으로 주지 않는다
 import { execFile, spawn } from 'node:child_process'
 import readline from 'node:readline'
-import type { Health, Limit, Link } from '../types.ts'
+import type { Health, Limit, Link, ModelChoice } from '../types.ts'
 
 export interface Program { bin: string; env: Record<string, string>; cwd: string }
 
@@ -36,29 +36,47 @@ export async function check(at: Program): Promise<Health> {
 
 const KINDS: Record<string, Limit['kind']> = { session: 'session', weekly_all: 'week', weekly_scoped: 'model' }
 
-export function limits({ bin, env, cwd }: Program): Promise<Limit[]> {
+/** 일을 맡기지 않고 켜서 이것만 묻는다. AI를 부르지 않는다. 답하지 않으면 undefined */
+function inquire({ bin, env, cwd }: Program, request: { subtype: string; [k: string]: unknown }): Promise<any> {
   return new Promise(ok => {
     const p = spawn(bin, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--strict-mcp-config', '--tools', '', '--no-session-persistence'], { cwd, env, stdio: ['pipe', 'pipe', 'ignore'] })
-    const late = setTimeout(() => done([]), 20_000)
-    function done(list: any): void {
+    const late = setTimeout(() => done(undefined), 20_000)
+    function done(v: any): void {
       clearTimeout(late)
       p.stdin.end()
       p.kill()
-      ok((Array.isArray(list) ? list : []).flatMap((x): Limit[] => {
-        const kind = Object.hasOwn(KINDS, x?.kind) && Number.isFinite(x.percent) ? KINDS[x.kind] : undefined
-        if (!kind) return []
-        const name = x.scope?.model?.display_name
-        return [{ kind, ...(name && { name: String(name) }), percent: x.percent, reset: Date.parse(x.resets_at) || 0 }]
-      }))
+      ok(v)
     }
-    p.on('error', () => done([]))
-    p.on('close', () => done([]))
+    p.on('error', () => done(undefined))
+    p.on('close', () => done(undefined))
     p.stdin.on('error', () => {})
     readline.createInterface({ input: p.stdout }).on('line', s => {
       let m
       try { m = JSON.parse(s) } catch { return }
-      if (m?.type === 'control_response' && m.response?.request_id === 'plan') done(m.response.response?.rate_limits?.limits)
+      if (m?.type === 'control_response' && m.response?.request_id === 'ask') done(m.response.response)
     })
-    for (const [request_id, request] of [['start', { subtype: 'initialize' }], ['plan', { subtype: 'get_usage', skip_behaviors: true }]]) p.stdin.write(JSON.stringify({ type: 'control_request', request_id, request }) + '\n')
+    for (const [request_id, r] of [...(request.subtype === 'initialize' ? [] : [['start', { subtype: 'initialize' }]]), ['ask', request]]) p.stdin.write(JSON.stringify({ type: 'control_request', request_id, request: r }) + '\n')
   })
+}
+
+export async function limits(at: Program): Promise<Limit[]> {
+  const list = (await inquire(at, { subtype: 'get_usage', skip_behaviors: true }))?.rate_limits?.limits
+  return (Array.isArray(list) ? list : []).flatMap((x): Limit[] => {
+    const kind = Object.hasOwn(KINDS, x?.kind) && Number.isFinite(x.percent) ? KINDS[x.kind] : undefined
+    if (!kind) return []
+    const name = x.scope?.model?.display_name
+    return [{ kind, ...(name && { name: String(name) }), percent: x.percent, reset: Date.parse(x.resets_at) || 0 }]
+  })
+}
+
+/** 이 계정으로 쓸 수 있는 모델. 답에 함께 오는 계정의 것은 버린다 */
+export async function modelsOf(at: Program): Promise<ModelChoice[]> {
+  const list = (await inquire(at, { subtype: 'initialize' }))?.models, good = (Array.isArray(list) ? list : []).filter(m => typeof m?.value === 'string' && /^[^\s-]\S{0,199}$/.test(m.value))
+  if (!good.length) throw new Error('Claude Code에서 모델 목록을 받지 못했습니다. 로그인했는지 확인하고, 오래됐으면 claude update로 올리세요')
+  const nameOf = (m: any) => String(m.displayName || m.value), real = (m: any) => String(m.resolvedModel || m.value)
+  const base = good.find(m => m.value === 'default'), same = good.find(m => m !== base && base && real(m) === real(base))
+  return [
+    { id: '', name: same ? `Claude Code의 기본 모델 (${nameOf(same)})` : 'Claude Code의 기본 모델' },
+    ...good.filter(m => m !== base).map(m => ({ id: m.value, name: nameOf(m), about: real(m) })),
+  ]
 }

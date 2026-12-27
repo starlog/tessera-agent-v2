@@ -18,7 +18,7 @@ if (a.includes('--no-session-persistence')) { // 사용률만 묻는다
   for await (const l of lines()) {
     const m = JSON.parse(l)
     if (m.type !== 'control_request') throw new Error('AI를 불렀다')
-    control(m, m.request.subtype === 'get_usage' ? { subscription_type: 'secret-plan', rate_limits: { limits: [{ kind: 'session', percent: 12, resets_at }, { kind: 'weekly_all', percent: 34, resets_at }, { kind: 'weekly_scoped', percent: 2, resets_at, scope: { model: { display_name: 'Fable' } } }, { kind: '모르는 것', percent: 1 }] } } : {})
+    control(m, m.request.subtype === 'initialize' ? { account: { email: 'secret@example.com' }, ...(!E.FAKE_NOMODELS && { models: [{ value: 'default', resolvedModel: 'claude-big-2', displayName: 'Default (recommended)' }, { value: 'big', resolvedModel: 'claude-big-2', displayName: 'Big 2' }, { value: 'claude-big-1', displayName: 'Big 1' }, { value: '--evil', displayName: 'x' }, { value: 1 }] }) } : m.request.subtype === 'get_usage' ? { subscription_type: 'secret-plan', rate_limits: { limits: [{ kind: 'session', percent: 12, resets_at }, { kind: 'weekly_all', percent: 34, resets_at }, { kind: 'weekly_scoped', percent: 2, resets_at, scope: { model: { display_name: 'Fable' } } }, { kind: '모르는 것', percent: 1 }] } } : {})
   }
   process.exit()
 }

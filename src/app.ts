@@ -86,7 +86,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
     },
     actions: {
       async save(a) { await brain.save(a.engine, a.options); log(`AI를 바꿨습니다: ${brain.title()} · ${brain.model() || '기본 모델'}`); void report.check() },
-      models: async (a, lang) => ({ models: (await brain.models(a.engine, a.options)).map(m => ({ ...m, ...(m.about && { about: m.about.split(' · ').map(s => say(lang, s)).join(' · ') }), ...(m.warn && { warn: say(lang, m.warn) }) })) }),
+      models: async (a, lang) => ({ models: (await brain.models(a.engine, a.options)).map(m => ({ ...m, name: say(lang, m.name), ...(m.about && { about: m.about.split(' · ').map(s => say(lang, s)).join(' · ') }), ...(m.warn && { warn: say(lang, m.warn) }) })) }),
       press: async (a, lang) => ({ said: say(lang, await brain.press(a.engine, a.id, a.options)) }),
       folders(a) {
         const r = folders.save(a), name = { write: '쓰기', delete: '지우기', run: '실행하기' }

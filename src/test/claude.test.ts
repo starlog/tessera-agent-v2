@@ -7,7 +7,9 @@ import { test, type TestContext } from 'node:test'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { openBridge } from '../core/bridge.ts'
-import { claude } from '../engines/claude/index.ts'
+import { openBrain } from '../core/brain.ts'
+import { claude, claudeKind } from '../engines/claude/index.ts'
+import { modelsOf } from '../engines/claude/status.ts'
 import type { Events, Job, Link, Reach, Usage } from '../engines/types.ts'
 import { contract } from './contract.ts'
 
@@ -165,6 +167,16 @@ test('멈추면 프로그램까지 끄고, 다시 이어 하고, 기록이 없�
   assert.match(r.text, /^했습니다: \(이 컴퓨터에 앞의 대화 기록이 없어[^]*이어서$/)
   assert.notEqual(r.session, '00000000-0000-4000-8000-000000000000')
   assert.match((await d.go('x', { signal: AbortSignal.abort() })).error!, /멈췄/)
+})
+
+test('모델 목록은 Claude Code에 묻는다. 계정은 넘기지 않고, 이상한 이름은 뺀다', async t => {
+  const d = await desk(t), at = (more: Record<string, string> = {}) => ({ bin: program(d.dir, more), env: { PATH: process.env.PATH! }, cwd: d.dir })
+  assert.deepEqual(await modelsOf(at()), [{ id: '', name: 'Claude Code의 기본 모델 (Big 2)' }, { id: 'big', name: 'Big 2', about: 'claude-big-2' }, { id: 'claude-big-1', name: 'Big 1', about: 'claude-big-1' }])
+  await assert.rejects(modelsOf(at({ FAKE_NOMODELS: '1' })), /목록을 받지 못했습니다/)
+  await assert.rejects(modelsOf({ ...at(), bin: '/없는/claude' }), /목록을 받지 못했습니다/)
+  // .env에 적은 bin으로 묻는다
+  const b = openBrain({ kinds: { claude: claudeKind }, file: path.join(d.dir, 'engine.json'), home: () => ({ dir: d.data }), first: { engine: 'claude', options: { bin: program(d.dir) } } })
+  assert.equal((await b.models('claude', { model: '' })).length, 3)
 })
 
 test('켤 수 없으면 까닭을 알린다. 허락 규칙이 없으면 켜지 않는다', async t => {

@@ -2,6 +2,7 @@
 // 비서의 도구는 본체의 승인 문이 지키고, 그 밖의 도구는 접근 수준에서 허락한 것만 켜고 on.approve가 지킨다
 import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { openBridge, type Bridge } from '../../core/bridge.ts'
 import { plain } from '../../policy/foreign.ts'
@@ -9,7 +10,7 @@ import { safeEnv } from '../env.ts'
 import { notesOf } from '../notes.ts'
 import type { Engine, EngineHome, EngineKind, Events, Job, Reach, Result, ToolResult } from '../types.ts'
 import { startAgent, type Agent, type Ears } from './agent.ts'
-import { check, limits, stateOf, type Program } from './status.ts'
+import { check, limits, modelsOf, stateOf, type Program } from './status.ts'
 
 const THINK = '생각하고 있어요'
 const LOST = '(이 컴퓨터에 앞의 대화 기록이 없어 새로 시작합니다. 앞의 내용이 필요하면 주인에게 물으세요.)\n\n'
@@ -50,7 +51,8 @@ export const claudeKind: EngineKind = {
   open: claude,
   title: 'Claude Code',
   about: '이 컴퓨터에 설치하고 로그인한 Claude Code를 claude -p로 부립니다. 고르기 전에 자기 요금제의 약관에 맞는지 확인하세요.',
-  fields: [{ key: 'model', label: '모델 이름 (비우면 Claude Code의 기본 모델)', type: 'text', hints: ['opus', 'sonnet', 'haiku'] }],
+  fields: [{ key: 'model', label: '모델', type: 'model', typed: true }],
+  models: o => modelsOf({ bin: String(o.bin || 'claude'), env: safeEnv(), cwd: os.tmpdir() }),
   tidy: o => ({ model: cleanModel(o.model) }),
 }
 

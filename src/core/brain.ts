@@ -94,7 +94,7 @@ export function openBrain({ kinds, file, first, home }: BrainOptions) {
       name = to
       tell()
     },
-    models: async (k: unknown, given: unknown): Promise<ModelChoice[]> => { const to = pick(k); return ask(() => kinds[to]!.models?.(merge(to, given)) ?? []) },
+    models: async (k: unknown, given: unknown): Promise<ModelChoice[]> => { const to = pick(k); return ask(() => kinds[to]!.models?.({ ...merge(to, given), ...(options[to]!.bin !== undefined && { bin: options[to]!.bin }) }) ?? []) },
     async press(k: unknown, id: unknown, given: unknown): Promise<string> {
       const to = pick(k), b = kinds[to]!.buttons?.find(x => x.id === id) ?? bad('없는 단추입니다')
       return ask(() => b.run(merge(to, given)))

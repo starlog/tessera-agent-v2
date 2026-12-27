@@ -52,7 +52,7 @@ export interface EngineKind {
   fields?: Field[]
   /** 저장하기 전에 검사하고 다듬는다. 틀리면 무엇을 고치면 되는지 적어 던진다 */
   tidy?(options: Record<string, unknown>): Record<string, unknown>
-  /** 'model' 칸에서 고를 목록. AI를 부르지 않고 알 수 있을 때만 만든다 */
+  /** 'model' 칸에서 고를 목록. AI를 부르지 않고 알 수 있을 때만 만든다. id가 빈 것은 모델을 정하지 않는다는 뜻이다. .env에 적은 bin도 준다 */
   models?(options: Record<string, unknown>): Promise<ModelChoice[]>
   /** 대시보드에 둘 단추. 돌려준 글을 보인다 */
   buttons?: { id: string; label: string; doing: string; run(options: Record<string, unknown>): Promise<string> }[]
@@ -64,8 +64,8 @@ export interface Field {
   type: 'text' | 'url' | 'number' | 'secret' | 'model'
   /** 비웠을 때 쓰는 값 */
   initial?: string | number
-  /** 적어 두면 좋은 보기. 목록에 없는 것도 적을 수 있다 */
-  hints?: string[]
+  /** model 칸에서 목록에 없는 이름도 적을 수 있다 */
+  typed?: boolean
 }
 /** about: 크기나 문맥 같은 것. warn: 쓰기 어려운 까닭 */
 export interface ModelChoice { id: string; name: string; about?: string; warn?: string }
