@@ -116,6 +116,18 @@ test('읽을 폴더: 넓거나 숨은 곳과 비서의 것은 열지 않고, 규
   assert.deepEqual(openPowers(settings, store, [own])().folders, [F(code, 'write', 'delete')])
 })
 
+test('조용한 서버에서도 연결되면 바로 연결됨으로 보인다', async t => {
+  const dir = temp(t), w = await fakeServer()
+  t.after(() => w.close())
+  w.quiet = 3000
+  const conf = readConfig({ TESSERA_URL: w.url, TESSERA_KEY: KEY, ENGINE: 'claude', CLAUDE_BIN: '/없는/claude', WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json') })
+  const app = await openApp({ ...conf, port: 0 }, () => {}, { slow: 20 })
+  t.after(() => app.close())
+  await until(() => w.hellos, '연결')
+  await pause(150)
+  assert.deepEqual((await state(app.port!)).link, { on: true, error: '' })
+})
+
 test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르면 연결하고, 도중에 바꿔도 이어진다', async t => {
   const dir = temp(t), w = await fakeServer(), bin = path.join(dir, 'claude.sh'), out: string[] = []
   t.after(() => w.close())

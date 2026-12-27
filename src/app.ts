@@ -117,6 +117,8 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
         ack = {}
         adopt(hi.link)
         on = true
+        wire.on = true // 첫 소식은 한참 뒤에 올 수 있다
+        wire.error = ''
         log(`연결했습니다: ${conf.url.origin} · ${brain.title()}`)
         void report.check()
       }

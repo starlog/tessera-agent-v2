@@ -14,6 +14,8 @@ export async function fakeServer() {
     /** 요청을 먼저 볼 함수. [상태, 답]을 돌려주면 그것을 보낸다 */
     before: null as ((m: any) => [number, object] | 'cut' | undefined) | null,
     n: 0,
+    /** 새 소식이 없을 때 붙잡아 두는 시간(ms) */
+    quiet: 250,
     say(text: string, talk: string = crypto.randomUUID(), more: object = {}) { w.msgs.push({ talk, n: ++w.n, text, ...more }); return talk },
     all: (op: string, talk?: string) => w.got.filter(m => m.op === op && (talk === undefined || m.talk === talk)),
     said: (talk: string) => w.all('say', talk).map(m => m.text as string),
@@ -36,7 +38,7 @@ export async function fakeServer() {
     w.drops = w.drops.filter(x => !(a.drops ?? []).includes(x))
     if (a.check) w.check = false
     if (w.link && a.link === w.link.n) w.link = null
-    for (let i = 0; i < 50 && !any() && m.run === w.run; i++) await pause(5)
+    for (let i = 0; i < w.quiet / 5 && !any() && m.run === w.run; i++) await pause(5)
     return m.run === w.run ? [200, news()] : [409, { error: '연결이 바뀌었습니다', other: true }]
   }
   const s = http.createServer(async (q, r) => {
