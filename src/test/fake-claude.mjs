@@ -50,6 +50,7 @@ async function answer(text) {
   if (E.FAKE_SCENE === 'fail') return end('한도를 다 썼습니다', true)
   if (E.FAKE_SCENE === 'tool') return end(textOf(await call('studio', 'say', { text: '안녕' })))
   if (E.FAKE_SCENE === 'echo') { await wait(60); return end(heard.join(' / ')) }
+  if (text.startsWith('세계 ')) return end(textOf(await call('studio', ...JSON.parse(text.slice(3)))))
   if (text.startsWith('묻기 ')) { const [tool_name, input] = JSON.parse(text.slice(3)); if (!config.approval) return end('물을 곳이 없습니다'); return end(textOf(await call('approval', 'request', { tool_name, input }))) }
   if (text === '차근차근') {
     say('벽부터 쌓아 볼게요.'); use('a', 'mcp__studio__say'); say('남이 한 말', { parent_tool_use_id: 'a' })

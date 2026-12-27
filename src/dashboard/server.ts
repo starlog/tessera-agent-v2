@@ -1,4 +1,4 @@
-// 웹 대시보드. 이 컴퓨터에서만 열린다(127.0.0.1). 상태를 보이고 AI와 접근 수준, 폴더를 고른다. 대화의 글과 토큰은 보이지 않는다
+// 웹 대시보드. 이 컴퓨터에서만 열린다(127.0.0.1). 상태를 보이고, AI와 접근 수준, 폴더를 고르고, 세계 밖의 일을 허락한다. 허락을 묻는 내용 말고는 대화의 글과 토큰이 보이지 않는다
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -24,11 +24,13 @@ export interface DashboardOptions {
   /** lang은 보는 사람의 언어다. 화면이 X-Lang으로 알린다 */
   state(lang: Lang): object
   actions: Record<string, (a: Record<string, unknown>, lang: Lang) => unknown>
+  /** 허락을 물을 것이 생기거나 없어질 때 부른다 */
+  watch(f: () => void): () => void
   log(...a: unknown[]): void
 }
 
 /** 열지 못해도 던지지 않는다. 대시보드가 없어도 비서는 일한다 */
-export async function openDashboard({ port, state, actions, log }: DashboardOptions): Promise<{ port: number | null; close(): Promise<void> }> {
+export async function openDashboard({ port, state, actions, watch, log }: DashboardOptions): Promise<{ port: number | null; close(): Promise<void> }> {
   const portOf = () => (server.address() as AddressInfo).port
   const server = http.createServer(async (q, s) => {
     const lang = langOf(q.headers['x-lang'])
@@ -37,6 +39,11 @@ export async function openDashboard({ port, state, actions, log }: DashboardOpti
       if (!allowed(q, portOf())) { q.resume(); return send(403, { error: say(lang, '허락되지 않은 요청입니다') }) }
       if (q.method === 'GET') {
         if (q.url === '/api/state') return send(200, state(lang))
+        if (q.url === '/api/alerts') { // 가려진 탭에서는 타이머가 늦어지므로 밀어 준다. 내용은 없고, 화면이 상태를 다시 읽는다
+          s.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).write(': 열림\n\n')
+          s.on('close', watch(() => { s.write('data: ask\n\n') }))
+          return
+        }
         if (q.url !== '/') return send(404, { error: say(lang, '없는 주소입니다') })
         const nonce = randomBytes(16).toString('base64')
         s.writeHead(200, {

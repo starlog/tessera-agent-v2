@@ -106,6 +106,9 @@ test('맞춤 수준: 고른 내장 도구만 켜고, 커넥터를 고르지 않�
   const a = await run({ files: true, search: false, fetch: false, links: { use: [], off: ['Slack'] } }), b = await run({ files: false, search: true, fetch: true, links: { use: ['Slack'], off: [] } })
   assert.deepEqual([a.tools, a.strict, b.tools, b.strict], ['ToolSearch,Read,Grep,Glob', true, 'ToolSearch,WebSearch,WebFetch', false])
   assert.match(a.r.prompt, /적어 둔 지시/)
+  const q = await run({ files: true, ask: true, search: false, fetch: false, links: { use: [], off: [] } }), rules = JSON.parse(fs.readFileSync(q.r.argv[q.r.argv.indexOf('--settings') + 1], 'utf8')).permissions
+  assert.deepEqual(['Read', 'Grep', 'Glob'].map(x => rules.ask.includes(x)), [true, true, true], '묻고 허용이면 읽을 때마다 묻는다')
+  assert.doesNotMatch(q.r.prompt, /적어 둔 지시/)
   assert.doesNotMatch(b.r.prompt, /적어 둔 지시/)
   assert.equal(a.r.argv[a.r.argv.indexOf('--setting-sources') + 1], '')
 })

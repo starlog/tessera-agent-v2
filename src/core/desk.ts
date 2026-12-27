@@ -3,6 +3,7 @@ import type { Engine, Events, Job, ServerSpec, Usage } from '../engines/types.ts
 import type { openFiles, Powers } from '../files.ts'
 import { BASIC, covers, linked, tellAccess, type Access } from '../policy/access.ts'
 import type { Approvals } from '../policy/approvals.ts'
+import type { Asks } from '../policy/asks.ts'
 import type { Gate } from '../policy/gate.ts'
 import type { ReadRules } from '../policy/read-rules.ts'
 import { redact } from '../policy/redact.ts'
@@ -48,6 +49,7 @@ export interface DeskOptions {
   bridge: Bridge
   gate: Gate
   approvals: Approvals
+  asks: Asks
   files: ReturnType<typeof openFiles>
   powers: Powers
   reads(): ReadRules
@@ -118,8 +120,11 @@ export function openDesk(o: DeskOptions) {
     talks.leave(talk, asked) // 세션에 적히기 전에 꺼져도 잃지 않는다
     talks.save(talk)
 
-    function tell(step: string): void {
-      t.step = step
+    let step = '', waiting = 0
+    const onWait = (on: boolean) => { waiting += on ? 1 : -1; tell(step) }
+    function tell(next: string): void {
+      step = next
+      t.step = waiting ? '비서를 켜 둔 컴퓨터의 대시보드에서 허락을 기다리고 있어요' : next
       timer ??= setTimeout(() => { timer = null; if (tasks.get(talk) === t) stepTo(talk, t.lang, t.step) }, STEP)
     }
     inOrder(() => client.sure('step', { talk, step: say(t.lang, '맡긴 일을 읽고 있어요') })) // 서버는 이 신호로 일이 진행 중임을 안다
@@ -132,13 +137,13 @@ export function openDesk(o: DeskOptions) {
     else if (!t.why && access.level === 'basic' && !engine.can.chat) r = { text: '', error: `${engine.name}은 기본 접근 수준에서 쓸 수 없는 AI입니다. 대시보드에서 맞춤으로 바꾸거나 다른 AI를 고르세요` }
     else if (!t.why) {
       const mode = open ? 'chat' : 'work'
-      box.begin({ mode, signal: halt.signal, images: engine.can.images, files: engine.can.files === true, lang: () => t.lang, onCall(tool, input) { t.tools++; tell(speak(tool, input)) } })
+      box.begin({ mode, signal: halt.signal, images: engine.can.images, files: engine.can.files === true, lang: () => t.lang, onWait, onCall(tool, input) { t.tools++; tell(speak(tool, input)) } })
       const job: Job = {
         text: `${before ? `(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n${before})\n\n` : ''}${news}${level}${turned}${asked}`,
         system: (open ? o.prompts.chat : o.prompts.work + tellAccess(access)) + tongue(t.lang), cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
         ...(rec.sessions[engine.name] && { session: rec.sessions[engine.name] }),
         ...(!open && { memo }),
-        ...(access.level === 'custom' && { servers: allowed, reach: { files: access.files, search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } }),
+        ...(access.level === 'custom' && { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' && { ask: true }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } }),
         onMore(take) { if (engine.can.steer) t.add = take },
       }
       try {
@@ -151,7 +156,7 @@ export function openDesk(o: DeskOptions) {
           },
           usage(u) { used.input += u.input; used.output += u.output; ctx = u.context ?? ctx },
           links: o.onLinks,
-          approve: a => o.gate.foreign(a, { talk, mode, server: client.talk(talk), signal: halt.signal, lang: t.lang }),
+          approve: a => o.gate.foreign(a, { talk, mode, server: client.talk(talk), signal: halt.signal, lang: t.lang, onWait }),
         })
       } catch (e) { r = { text: '', error: e instanceof Error ? e.message : String(e) }; log('엔진이 오류를 던졌습니다:', e) }
       ;({ handed } = box.end())
@@ -267,7 +272,7 @@ export function openDesk(o: DeskOptions) {
       await this.stopAll()
       for (const b of boxes.values()) b.close()
     },
-    state: () => ({ queued: queue.length, tasks: [...tasks.values()].map(t => ({ talk: t.talk, open: t.open, step: t.step, sec: (Date.now() - t.from) / 1000, tools: t.tools, engine: t.engine.name, model: t.model, asking: o.approvals.asking(t.talk) })) }),
+    state: () => ({ queued: queue.length, tasks: [...tasks.values()].map(t => ({ talk: t.talk, open: t.open, step: t.step, sec: (Date.now() - t.from) / 1000, tools: t.tools, engine: t.engine.name, model: t.model, asking: o.approvals.asking(t.talk) || o.asks.asking(t.talk) })) }),
   }
 }
 export type Desk = ReturnType<typeof openDesk>

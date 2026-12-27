@@ -23,6 +23,8 @@ export interface ToolJob {
   /** 주인의 화면 언어. 일하는 중에 바뀔 수 있어 부를 때마다 묻는다. 없으면 한국어 */
   lang?(): Lang
   onCall?(tool: Tool, input: unknown): void
+  /** 대시보드에서 주인의 답을 기다리기 시작하고 끝낼 때 부른다 */
+  onWait?(on: boolean): void
 }
 export interface ToolboxOptions {
   talk: string
@@ -53,7 +55,7 @@ export function openToolbox(o: ToolboxOptions) {
     if (!job) return []
     const { mode, files } = job
     if (mode === 'chat') return tools.filter(t => t.chat)
-    const local = o.access().files
+    const local = o.access().files !== 'off'
     const can = new Set(files ? o.powers().folders.flatMap(f => f.can) : [])
     return tools.filter(t => t.chat !== 'only' && (!t.local || local) && (!t.bare || !files) && (!t.needs || can.has(t.needs)))
   }
@@ -70,7 +72,7 @@ export function openToolbox(o: ToolboxOptions) {
       await o.before?.()
       const lang = now.lang?.() ?? 'ko'
       const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, tr: (key, ...v) => t(lang, key, ...v), handedOver: () => { handed = true } }
-      const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal, lang }
+      const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal, lang, onWait: now.onWait }
       const ready = await tool.open(input, ctx)
       try { await o.gate.pass(tool, ready, to) } catch (e) {
         if (e instanceof BadTool) return say(e.message, true)

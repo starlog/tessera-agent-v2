@@ -95,11 +95,12 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
   }
   /** 맞춤 수준의 설정. settings.json에 접근 수준을 더해 옮겨 적는다. 규칙의 경로가 같은 뜻이 되도록 같은 폴더에 둔다.
    * 웹과 연결의 allow는 뺀다. 남겨 두면 claude가 본체에 묻지 않고 부른다. allowedMcpServers는 고른 커넥터까지 막으므로 쓰지 않는다 */
-  function settingsFor({ files, links }: Reach): { file: string; raw: string } {
+  function settingsFor({ files, ask, links }: Reach): { file: string; raw: string } {
     if (!settings) throw new Error('settings.json의 경로가 없습니다. 허락 규칙 없이 켜지 않습니다')
     const raw = fs.readFileSync(settings, 'utf8'), all = JSON.parse(raw)
     const p = (all.permissions ??= {})
     p.allow = (Array.isArray(p.allow) ? p.allow : []).filter((r: unknown) => /^(Read|Grep|Glob)\b/.test(String(r)))
+    if (ask) p.ask = [...(Array.isArray(p.ask) ? p.ask : []), 'Read', 'Grep', 'Glob'] // ask가 allow보다 앞선다
     if (!files) delete p.additionalDirectories
     all.deniedMcpServers = [...(Array.isArray(all.deniedMcpServers) ? all.deniedMcpServers : []), ...links.off.map(n => ({ serverName: `claude.ai ${n}` }))]
     const file = settings.replace(/(\.json)?$/, '.link.json'), next = JSON.stringify(all, null, 2) + '\n'

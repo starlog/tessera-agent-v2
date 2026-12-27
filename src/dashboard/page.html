@@ -5,15 +5,22 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eceaf2);--soft:light-dark(#5b5a63,#a9a8b8);--rule:light-dark(#d5d5dc,#34364a);--fill:light-dark(#f3f3f6,#181a29);--blue:light-dark(#1d2bd8,#98a3ff);--on:light-dark(#fff,#0d0e18);--red:light-dark(#b3261e,#ff9d94)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}:lang(ja) body,:lang(zh) body{word-break:normal}
-header,main{max-width:1200px;margin:auto;padding:24px max(16px,3vw)}
+header,main{max-width:1080px;margin:auto;padding:24px max(16px,3vw)}
 header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding-bottom:0}
 h1{font-size:26px;line-height:1.2;margin:0}h2{font-size:19px;margin:0 0 12px}p{margin:0}
 .soft{color:var(--soft);font-size:14px}.err{color:var(--red)}.gap{margin-bottom:14px}
-#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px 28px;border-block:1px solid var(--rule);padding-block:18px;margin-bottom:32px}
+#tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);overflow-x:auto}
+#tabs button{display:flex;align-items:center;gap:8px;flex:none;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 18px;color:var(--soft);font-weight:600}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}#tabs button:hover{background:var(--fill)}#tabs button:focus-visible{outline-offset:-2px}
+#tabs i{min-width:20px;padding:0 6px;border-radius:10px;background:var(--blue);color:var(--on);font:600 12px/20px system-ui;text-align:center}#tabs i.bad{background:var(--red)}
+#note{margin:0;min-height:0;padding:12px 0}[role=tabpanel]{outline-offset:6px}#ai form,#folder-form{max-width:640px}
+.head,.mid{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}.head h2{margin:0}.mid{justify-content:flex-start}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;background:var(--bg);border-top:1px solid var(--rule)}.bar .said{margin:0 0 0 8px;min-height:0;flex:1 1 200px}
+#stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 24px;border-bottom:1px solid var(--rule);padding:6px 0 18px;margin-bottom:28px}
 #stats b{display:block;font-size:26px;line-height:1.25}
-.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px 48px;margin-bottom:36px}
-@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
-section+section{margin-top:36px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 48px;margin-bottom:36px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:480px){#stats{grid-template-columns:repeat(2,minmax(0,1fr))}#tabs button{padding-inline:12px}}
+section+section{margin-top:36px}.two>section{margin:0}
 fieldset{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}legend{padding:0;margin-bottom:6px}
 .pick{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--rule);border-radius:6px;cursor:pointer}
 .pick:has(:checked){border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.pick input{accent-color:var(--blue);margin:0}.pick:has(:disabled){opacity:.5;cursor:default}
@@ -22,13 +29,22 @@ label.clear{display:flex;gap:8px;align-items:center;font-size:14px;margin:-6px 0
 input:not([type=radio],[type=checkbox]),select,textarea{width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--rule);border-radius:6px}
 button{min-height:44px;padding:8px 16px;font:inherit;color:inherit;background:var(--fill);border:1px solid var(--rule);border-radius:6px;cursor:pointer}
 button.main{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:600}button:disabled{opacity:.5;cursor:default}
-.level{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;border-top:1px solid var(--rule);padding:10px 0}.level.link{grid-template-columns:repeat(2,minmax(0,1fr))}.level.link b{grid-column:1/-1}.level label span{display:block;font-size:14px;margin-bottom:4px}
+#ask-section{margin-bottom:24px}#ask-section[hidden],#notify[hidden]{display:none}
+.ask{border:2px solid var(--blue);border-radius:8px;padding:14px 16px;margin-bottom:12px}.ask pre{margin:10px 0 12px;overflow-wrap:anywhere}.ask .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+#access-section{margin-bottom:32px}#access-section[hidden]{display:none}
+#access-section .scroll{margin-bottom:14px}#grants{font-size:15px}#grants th,#grants td{padding:0;text-align:center;border:0}#grants thead th{padding:4px 8px;font-size:14px}#grants th[colspan]{color:inherit;font-weight:600}
+#grants tbody th{text-align:left;color:inherit;font-weight:500;padding:4px 16px 4px 0;white-space:normal;min-width:150px}#grants tbody th small{display:block;color:var(--soft);font-weight:400}
+#grants tbody tr>*{border-top:1px solid var(--rule)}#grants tbody .cap th{padding:18px 0 6px;border:0;color:var(--soft);font-size:14px;font-weight:400}#grants tbody:first-of-type .cap th{padding-top:6px}
+#grants tr>:nth-child(5),#grants thead tr:first-child>:nth-child(3){border-left:1px solid var(--rule)}#grants .cap>*{border-left:0}
+#grants tbody tr:not(.cap):hover{background:var(--fill)}
+#grants td label{display:flex;align-items:center;justify-content:center;min-height:40px;min-width:76px;cursor:pointer}#grants input{width:18px;height:18px;margin:0;accent-color:var(--blue)}#grants td:has(:checked:not([value=off])){background:color-mix(in srgb,var(--blue) 14%,transparent)}
+#gate{margin-top:0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:24px;padding:14px 16px;border:1px solid var(--rule);border-radius:8px}#gate fieldset{margin:0;grid-template-columns:repeat(2,minmax(150px,1fr));flex:0 1 440px}#gate .pick small{margin-left:auto;color:var(--soft)}#gate p{flex:1 1 300px}
 .folder{border-top:1px solid var(--rule);padding:12px 0}.folder .row{align-items:center;margin-top:8px}.folder .pick{min-height:40px}.folder button{margin-left:auto}
 textarea{display:block;resize:vertical;font:14px/1.6 ui-monospace,Menlo,monospace}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px}.said{min-height:1.6em;margin-top:12px}
 ul{list-style:none;margin:0;padding:0}li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:center;border-top:1px solid var(--rule);padding:10px 0}
-#bars{position:relative;margin-top:44px;display:flex;height:150px;max-width:560px}
+#bars{position:relative;margin-top:20px;display:flex;height:150px}
 .day{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--soft)}
 .day i{display:block;width:24px;background:var(--blue);border-radius:4px 4px 0 0}
 .day span:last-child{align-self:stretch;text-align:center;border-top:1px solid var(--rule);padding-top:4px}
@@ -36,45 +52,51 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;flex-wrap:wrap;justify-con
 #tip{position:absolute;bottom:100%;transform:translateX(-50%);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:6px 10px;font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #0002}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);white-space:nowrap}th{color:var(--soft);font-weight:400;border:0}
-pre{margin:0;max-height:300px;overflow:auto;background:var(--fill);padding:12px;font:13px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+#lines{max-height:65vh}pre{margin:0;max-height:300px;overflow:auto;background:var(--fill);padding:12px;font:13px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap}
 </style></head><body>
 <header><h1>Tessera 비서</h1><span class="soft">Version 2.0</span><p id="link" role="status">불러오는 중</p></header>
 <main>
+<section id="ask-section" aria-live="assertive" hidden><h2>비서가 허락을 기다립니다</h2><div id="asks"></div><p id="ask-said" class="err" role="status"></p></section>
+<div id="gate">
+<fieldset><legend class="soft">이 컴퓨터, 웹, 연결한 도구</legend>
+<label class="pick"><input type="radio" name="level" value="basic" disabled><span>모두 막기</span><small>기본</small></label>
+<label class="pick"><input type="radio" name="level" value="custom" disabled><span>항목별로 허용</span><small>맞춤</small></label></fieldset>
+<p class="soft" id="level-about" role="status"></p>
+<button type="button" id="notify" hidden>알림 켜기</button>
+</div>
+<div role="tablist" id="tabs">
+<button type="button" role="tab" id="tab-home" aria-controls="home"><span>현황</span><i hidden></i></button>
+<button type="button" role="tab" id="tab-access" aria-controls="access"><span>권한</span><i hidden></i></button>
+<button type="button" role="tab" id="tab-ai" aria-controls="ai"><span>AI</span><i hidden></i></button>
+<button type="button" role="tab" id="tab-log" aria-controls="log"><span>기록</span></button>
+</div>
+<p id="note" class="said" role="status"></p>
+<div role="tabpanel" id="home" aria-labelledby="tab-home" hidden>
 <div id="stats"></div>
 <div class="two">
-<div>
-<section><h2>AI</h2>
-<p class="soft gap" id="now"></p>
-<form id="form">
-<fieldset id="kinds"><legend class="soft">어떤 AI를 쓸까요</legend></fieldset>
-<p class="soft gap" id="about"></p>
-<div id="fields"></div>
-<div class="row" id="buttons"></div>
-<p id="said" class="said" role="status"></p>
-</form></section>
-<section><h2>접근 수준</h2>
-<form id="access-form">
-<fieldset><legend class="soft">비서가 무엇에 닿을 수 있나요</legend>
-<label class="pick"><input type="radio" name="level" value="basic"><span>기본</span></label>
-<label class="pick"><input type="radio" name="level" value="custom"><span>맞춤</span></label></fieldset>
-<p class="soft gap" id="level-about"></p>
-<div id="custom">
-<label class="pick gap"><input type="checkbox" id="a-files"><span>이 컴퓨터의 파일 읽기</span></label>
-<div class="level"><span id="n-search">웹 검색</span><select id="a-search" aria-labelledby="n-search"></select></div>
-<div class="level"><span id="n-fetch">웹 페이지 읽기</span><select id="a-fetch" aria-labelledby="n-fetch"></select></div>
-<div id="a-links"></div>
-<p class="soft gap" id="a-none">연결된 도구를 찾으면 여기에 나옵니다. mcp.json에 적은 것도 나옵니다.</p>
-<p class="gap">여기서 허락한 일은 게임 서버가 요청이나 승인을 꾸며도 실행될 수 있습니다. ‘매번 묻기’의 승인 단추도 게임 화면에 뜹니다. 꼭 필요한 것만 허락하세요.</p>
+<section><h2>지금 하는 일</h2><ul id="tasks"></ul></section>
+<section><h2>최근 7일에 맡은 일</h2><div id="bars"></div></section>
 </div>
-<div class="row"><button class="main" id="access-save">저장</button><button type="button" id="access-undo">되돌리기</button></div>
-<p id="access-said" class="said" role="status"></p>
+<section><h2>끝난 일</h2><div class="scroll"><table><thead><tr><th>시각<th>대화<th>결과<th>걸린 시간<th>도구<th>읽은 토큰<th>쓴 토큰<th>AI</tr></thead><tbody id="history"></tbody></table></div><p class="soft" id="none">아직 끝난 일이 없습니다.</p></section>
+</div>
+<div role="tabpanel" id="access" aria-labelledby="tab-access" hidden>
+<p class="soft" id="all-off">모두 막고 있어 고를 것이 없습니다. 파일, 웹, 연결한 도구를 쓰게 하려면 위에서 ‘항목별로 허용’을 고르세요.</p>
+<section id="access-section" hidden><div class="head"><h2>항목별 허용</h2><button type="button" class="check">연결 다시 확인</button></div>
+<form id="access-form">
+<div class="scroll"><table id="grants"><thead>
+<tr><td></td><th colspan="3" scope="colgroup">읽기와 찾기</th><th colspan="3" scope="colgroup">보내기, 바꾸기, 지우기</th></tr>
+<tr><td></td><th>허용</th><th>묻고 허용</th><th>막기</th><th>허용</th><th>묻고 허용</th><th>막기</th></tr>
+</thead><tbody id="g-own"></tbody><tbody id="g-links"></tbody></table></div>
+<p class="soft gap" id="a-none">연결된 도구를 찾으면 여기에 나옵니다. mcp.json에 적은 것도 나옵니다.</p>
+<p class="soft gap">‘허용’한 일은 게임 서버가 요청을 꾸며도 묻지 않고 실행될 수 있습니다. ‘묻고 허용’은 이 화면에서 허락을 누를 때까지 하지 않습니다.</p>
+<div class="bar"><button class="main" id="access-save" disabled>저장</button><button type="button" id="access-undo" disabled>되돌리기</button><p id="access-said" class="said" role="status"></p></div>
 </form></section>
 <section id="folder-section"><h2>읽을 폴더</h2>
-<p class="soft gap" id="folder-about">비서가 일하는 폴더 말고 더 읽을 수 있는 곳입니다. 적은 폴더의 파일은 <b>승인 없이</b> 읽습니다. 다음에 시작하는 일부터 적용되고, 로컬 모델에는 적용되지 않습니다.</p>
+<p class="soft gap" id="folder-about">비서가 일하는 폴더 말고 더 읽을 수 있는 곳입니다. 위의 ‘이 컴퓨터의 파일’이 ‘허용’이면 여기서 정한 일을 <b>묻지 않고</b> 하고, ‘묻고 허용’이면 할 때마다 묻습니다. 다음에 시작하는 일부터 적용되고, 로컬 모델에는 적용되지 않습니다.</p>
 <form id="folder-form">
 <div id="folders"></div>
 <button type="button" id="folder-add" class="gap">폴더 더하기</button>
-<ul class="soft gap"><li>쓰기: 승인 없이 파일을 만들고 고칩니다. 덮어쓰기 전의 것은 휴지통에 남깁니다.</li><li>지우기: 승인 없이 휴지통(일하는 폴더의 .tessera/v2/trash)으로 옮깁니다.</li><li id="run-note">실행하기: 명령마다 게임에서 승인을 받습니다. 네트워크와 폴더 밖 쓰기는 막습니다.</li></ul>
+<ul class="soft gap"><li>쓰기: 파일을 만들고 고칩니다. 덮어쓰기 전의 것은 휴지통에 남깁니다.</li><li>지우기: 휴지통(일하는 폴더의 .tessera/v2/trash)으로 옮깁니다.</li><li id="run-note">실행하기: 명령마다 이 화면에서 허락을 받습니다. 네트워크와 폴더 밖 쓰기는 막습니다.</li></ul>
 <label class="f"><span>그 안에서 막을 경로 (한 줄에 하나, 폴더 안에서의 경로)</span><textarea id="blocks" rows="3" autocomplete="off" spellcheck="false" placeholder="data/**"></textarea></label>
 <p class="soft gap">막을 경로는 일하는 폴더와 위의 모든 폴더에 적용됩니다. 늘 막는 것: <span id="locked"></span></p>
 <p class="soft gap">저장하는 곳: <span id="folder-file"></span></p>
@@ -82,14 +104,21 @@ pre{margin:0;max-height:300px;overflow:auto;background:var(--fill);padding:12px;
 <p id="folder-said" class="said" role="status"></p>
 </form></section>
 </div>
-<div>
-<section><h2>지금 하는 일</h2><ul id="tasks"></ul></section>
-<section><h2>연결된 도구</h2><p id="health" class="gap"></p><ul id="links"></ul><div class="row" style="margin-top:10px"><button id="check">다시 확인</button></div></section>
+<div role="tabpanel" id="ai" aria-labelledby="tab-ai" hidden>
+<section><h2>AI</h2>
+<p class="soft gap" id="now"></p>
+<div class="row gap mid"><p id="health" class="soft"></p><button type="button" class="check">다시 확인</button></div>
+<form id="form">
+<fieldset id="kinds"><legend class="soft">어떤 AI를 쓸까요</legend></fieldset>
+<p class="soft gap" id="about"></p>
+<div id="fields"></div>
+<div class="row" id="buttons"></div>
+<p id="said" class="said" role="status"></p>
+</form></section>
 </div>
-</div>
-<section><h2>최근 7일에 맡은 일</h2><div id="bars"></div></section>
-<section><h2>끝난 일</h2><div class="scroll"><table><thead><tr><th>시각<th>대화<th>결과<th>걸린 시간<th>도구<th>읽은 토큰<th>쓴 토큰<th>AI</tr></thead><tbody id="history"></tbody></table></div><p class="soft" id="none">아직 끝난 일이 없습니다.</p></section>
+<div role="tabpanel" id="log" aria-labelledby="tab-log" hidden>
 <section><h2>기록</h2><pre id="lines" tabindex="0"></pre></section>
+</div>
 </main>
 <script>
 {
@@ -100,7 +129,7 @@ const TAG = (navigator.languages ?? [navigator.language]).find(v => OPEN.include
 const tr = (key, ...v) => (WORDS[key]?.[LANGS.indexOf(LANG) - 1] ?? key).replace(/\{(\d)\}/g, (s, i) => (i < v.length ? String(v[i]) : s))
 document.documentElement.lang = LANG
 if (LANG !== 'ko') { // 이미 적혀 있는 글을 옮긴다. 가운데가 굵은 문단은 따로 한다
-  const p = document.getElementById('folder-about'), parts = tr('비서가 일하는 폴더 말고 더 읽을 수 있는 곳입니다. 적은 폴더의 파일은 *승인 없이* 읽습니다. 다음에 시작하는 일부터 적용되고, 로컬 모델에는 적용되지 않습니다.').split('*')
+  const p = document.getElementById('folder-about'), parts = tr('비서가 일하는 폴더 말고 더 읽을 수 있는 곳입니다. 위의 ‘이 컴퓨터의 파일’이 ‘허용’이면 여기서 정한 일을 *묻지 않고* 하고, ‘묻고 허용’이면 할 때마다 묻습니다. 다음에 시작하는 일부터 적용되고, 로컬 모델에는 적용되지 않습니다.').split('*')
   p.childNodes.forEach((x, i) => { x.textContent = parts[i] })
   const walk = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT)
   while (walk.nextNode()) { const x = walk.currentNode, k = x.data.trim(); if (Object.hasOwn(WORDS, k)) x.data = x.data.replace(k, () => tr(k)) }
@@ -116,10 +145,41 @@ const n = v => (v || 0).toLocaleString(LOCALE)
 const short = v => (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v || 0))
 const dur = s => (s >= 3600 ? tr('{0}시간 {1}분', Math.floor(s / 3600), Math.floor(s % 3600 / 60)) : s >= 60 ? tr('{0}분 {1}초', Math.floor(s / 60), Math.round(s % 60)) : tr('{0}초', Math.round(s)))
 const END = { done: tr('끝'), error: tr('오류'), stop: tr('멈춤'), time: tr('시간 초과'), exit: tr('꺼짐'), drop: tr('대화 지움') }
-const LINK = { on: tr('연결됨'), login: tr('로그인 필요'), off: tr('연결 안 됨'), wait: tr('일할 때 연결') }
+const LINK = { login: tr('로그인 필요'), off: tr('연결 안 됨') }
 let S = null, first = true, asked = 0, models = [], rev = ''
 const telling = id => (text, err) => { $(id).textContent = text; $(id).className = 'said' + (err ? ' err' : '') }
-const say = telling('said'), sayFolder = telling('folder-said'), sayAccess = telling('access-said')
+const say = telling('said'), sayNote = telling('note'), sayFolder = telling('folder-said'), sayAccess = telling('access-said')
+
+// ---------- 탭 ----------
+const TABS = ['home', 'access', 'ai', 'log']
+function openTab(name, focus) { // 주소의 #에 적어, 새로 고쳐도 보던 탭이 열린다
+  for (const t of TABS) {
+    const on = t === name, b = $('tab-' + t)
+    $(t).hidden = !on
+    b.setAttribute('aria-selected', String(on))
+    b.tabIndex = on ? 0 : -1
+    if (on && focus) b.focus()
+  }
+  history.replaceState(null, '', '#' + name)
+  if (name === 'log') $('lines').scrollTop = $('lines').scrollHeight
+}
+for (const [i, t] of TABS.entries()) {
+  $('tab-' + t).onclick = () => { sayNote(''); openTab(t) }
+  $('tab-' + t).onkeydown = e => {
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    openTab(TABS[(to + TABS.length) % TABS.length], true)
+  }
+}
+window.onhashchange = () => { const to = location.hash.slice(1); if (TABS.includes(to)) openTab(to) }
+function mark(tab, text, title = '', bad = false) { const i = $('tab-' + tab).querySelector('i'); i.hidden = !text; i.textContent = text; i.title = title; i.className = bad ? 'bad' : '' }
+function markTabs() {
+  mark('home', S.tasks.length ? String(S.tasks.length) : '', tr('지금 하는 일'))
+  mark('access', touched ? '•' : '', tr('저장하지 않은 것이 있습니다'))
+  mark('ai', !S.ai.engine || (S.health && !S.health.ok) ? '!' : '', S.health?.why ?? '', true)
+  $('access-save').disabled = $('access-undo').disabled = !touched
+}
 
 // ---------- AI: 칸과 단추는 엔진이 알려 준 대로 그린다 ----------
 const chosen = () => document.querySelector('[name=engine]:checked')?.value
@@ -213,47 +273,104 @@ $('form').onsubmit = e => {
   if (name) busy($('save'), tr('저장하고 있습니다'), async () => { await api('save', { engine: name, options: values() }); await tick(); if (chosen() === name) showFields(); return tr('저장했습니다. 다음 일부터 쓸 AI: {0}, {1}', kindOf(name).title, S.ai.model || tr('기본 모델')) })
 }
 
-// ---------- 접근 수준 ----------
-const LEVEL = { off: tr('막음'), ask: tr('매번 묻기'), allow: tr('묻지 않기') }
-let touched = false, shown = ''
-const levelNow = () => document.querySelector('[name=level]:checked')?.value
-function choice(box, value) {
-  box.replaceChildren(...Object.entries(LEVEL).map(([k, t]) => { const o = el('option', t); o.value = k; return o }))
-  box.value = value
-  return box
+// ---------- 허락 묻기 ----------
+const sayAsk = telling('ask-said'), TITLE = document.title, cards = new Map()
+let resting
+function askCard(q) {
+  const d = el('div', undefined, 'ask'), top = el('div', undefined, 'top'), row = el('div', undefined, 'row'), yes = el('button', tr('허락'), 'main'), no = el('button', tr('거절'))
+  top.append(el('b', q.tool), el('span', tr('대화 {0} · {1}까지', q.talk.slice(0, 8), new Date(q.until).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })), 'soft'))
+  for (const [b, ok] of [[yes, true], [no, false]]) { b.type = 'button'; b.onclick = async () => { yes.disabled = no.disabled = true; sayAsk(''); try { await api('answer', { id: q.id, ok }) } catch (e) { sayAsk(e.message, true) } await tick() } }
+  row.append(yes, no)
+  d.append(top, el('pre', q.detail), row)
+  return d
 }
-function showLevel() {
-  const custom = levelNow() === 'custom'
-  $('custom').hidden = !custom
-  $('level-about').textContent = custom ? tr('아래에서 고른 것만 더 쓸 수 있습니다. 세계의 채팅에서는 맞춤이어도 세계의 도구만 씁니다.') : tr('세계의 도구만 씁니다. 이 컴퓨터의 파일과 명령, 웹, 연결한 도구에는 닿지 못합니다.')
+function showAsks() { // 있던 카드는 그대로 둔다. 다시 그리면 누르려던 단추가 다른 요청의 것으로 바뀔 수 있다
+  const now = new Map(S.asks.map(q => [q.id, q]))
+  for (const [id, d] of cards) if (!now.has(id)) { // 아래 카드가 올라온다. 두 번 누른 것이 다음 요청의 허락이 되지 않게 잠깐 막는다
+    d.remove()
+    cards.delete(id)
+    $('asks').inert = true
+    clearTimeout(resting)
+    resting = setTimeout(() => { $('asks').inert = false }, 700)
+  }
+  for (const [id, q] of now) if (!cards.has(id)) {
+    const d = askCard(q)
+    cards.set(id, d)
+    $('asks').append(d)
+    if (canNotify && Notification.permission === 'granted' && !document.hasFocus()) { const n = new Notification(tr('비서가 허락을 기다립니다'), { body: q.tool, tag: id }); n.onclick = () => { window.focus(); n.close() } } // 내용은 이 화면에서만 보인다
+  }
+  $('ask-section').hidden = !cards.size
+  document.title = (cards.size ? `(${cards.size}) ${tr('허락 요청')} · ` : '') + TITLE
+  $('notify').hidden = !canNotify || Notification.permission !== 'default' || S.access.level !== 'custom'
+}
+const canNotify = 'Notification' in window
+$('notify').onclick = async () => { await Notification.requestPermission(); showAsks() }
+
+// ---------- 접근 수준 ----------
+const LEVEL = [['allow', tr('허용')], ['ask', tr('묻고 허용')], ['off', tr('막기')]], DOES = [['read', tr('읽기와 찾기')], ['write', tr('보내기, 바꾸기, 지우기')]]
+let touched = false, shown = '', switching = false, stuck = false, grantNames = []
+function grantRow(id, title, now, { note = '', has = { read: ['allow', 'ask', 'off'], write: ['allow', 'ask', 'off'] } } = {}) { // 표의 한 줄. has는 이 줄에 있는 칸, note는 이름 아래의 글
+  const row = el('tr'), th = el('th', title)
+  th.scope = 'row'
+  if (note) th.append(el('small', note))
+  row.append(th, ...DOES.flatMap(([does, what]) => LEVEL.map(([value, text]) => {
+    const td = el('td')
+    if (!has[does]?.includes(value)) return td
+    const l = el('label'), i = el('input')
+    Object.assign(i, { type: 'radio', name: `g:${id}:${does}`, value, checked: now[does] === value, title: text })
+    i.setAttribute('aria-label', `${title}, ${what}: ${text}`)
+    l.append(i)
+    td.append(l)
+    return td
+  })))
+  return row
+}
+const picked = (id, does = 'read') => document.querySelector(`[name="g:${id}:${does}"]:checked`)?.value ?? 'off'
+function capRow(text) { const row = el('tr', undefined, 'cap'), th = el('th', text); th.colSpan = 7; row.append(th); return row }
+function showLevel() { // 스위치는 누르면 바로 적용한다. 항목을 고치는 중이어도 지금의 수준을 보인다
+  const custom = S.access.level === 'custom'
+  if (!switching) for (const x of document.querySelectorAll('[name=level]')) { x.disabled = false; x.checked = x.value === S.access.level }
+  $('access-section').hidden = !custom
+  $('all-off').hidden = custom
+  if (!switching && !stuck) $('level-about').textContent = custom ? tr('권한 탭에서 고른 것만 더 쓸 수 있습니다. 세계의 채팅에서는 맞춤이어도 세계의 도구만 씁니다.') : tr('세계의 도구만 씁니다. 골라 둔 항목은 지우지 않고 쓰지 않기만 합니다.')
+}
+for (const r of document.querySelectorAll('[name=level]')) r.onchange = async () => {
+  const all = document.querySelectorAll('[name=level]'), about = $('level-about')
+  switching = true
+  stuck = false
+  about.className = 'soft'
+  about.textContent = tr('저장하고 있습니다')
+  for (const x of all) x.disabled = true
+  try { await api('access', { ...S.access, level: r.value }); await tick(); if (r.value === 'custom') openTab('access') } catch (x) { stuck = true; about.className = 'err'; about.textContent = x.message } // 저장된 항목으로 바꾼다. 고치다 만 것은 저장을 눌러야 들어간다
+  switching = false
+  showLevel()
+  r.focus()
 }
 function showAccess() { // 고치는 중에는 덮어쓰지 않는다
-  const a = S.access, names = [...new Set([...S.links.map(x => x.name), ...Object.keys(a.links)])], key = JSON.stringify([a, names])
+  showLevel()
+  const a = S.access, names = [...new Set([...S.links.map(x => x.name), ...Object.keys(a.links)])].sort((x, y) => x.localeCompare(y)), state = name => S.links.find(x => x.name === name)?.state
+  const key = JSON.stringify([a, names.map(n => [n, state(n)])])
   if (touched || key === shown) return
   shown = key
-  document.querySelector(`[name=level][value=${a.level}]`).checked = true
-  $('a-files').checked = a.files
-  choice($('a-search'), a.search)
-  choice($('a-fetch'), a.fetch)
-  $('a-links').replaceChildren(...names.map(name => {
-    const d = el('div', undefined, 'level link'), now = Object.hasOwn(a.links, name) ? a.links[name] : { read: 'off', write: 'off' }
-    d.dataset.name = name
-    d.append(el('b', name), ...[['read', tr('읽기와 찾기')], ['write', tr('보내기, 바꾸기, 지우기')]].map(([k, t]) => { const l = el('label'), s = choice(el('select'), now[k]); s.dataset.does = k; s.setAttribute('aria-label', `${name}: ${t}`); l.append(el('span', t, 'soft'), s); return l }))
-    return d
-  }))
+  grantNames = names
+  const read = { read: ['allow', 'ask', 'off'] }
+  $('g-own').replaceChildren(capRow(tr('이 컴퓨터와 웹')),
+    grantRow('files', tr('이 컴퓨터의 파일'), { read: a.files }, { has: read, note: tr('바꾸기와 실행하기는 아래의 읽을 폴더에서 폴더마다 정합니다') }),
+    grantRow('search', tr('웹 검색'), { read: a.search }, { has: read }),
+    grantRow('fetch', tr('웹 페이지 읽기'), { read: a.fetch }, { has: read }))
+  $('g-links').replaceChildren(...(names.length ? [capRow(tr('연결된 도구'))] : []), ...names.map((name, n) => grantRow(n, name, Object.hasOwn(a.links, name) ? a.links[name] : { read: 'off', write: 'off' }, { note: ['login', 'off'].includes(state(name)) ? LINK[state(name)] : '' })))
   $('a-none').hidden = names.length > 0
-  showLevel()
 }
-$('access-form').onchange = () => { touched = true; showLevel() }
+$('access-form').onchange = () => { touched = true; sayAccess(''); markTabs() }
 $('access-form').onsubmit = async e => {
   e.preventDefault()
   $('access-save').disabled = true
   sayAccess(tr('저장하고 있습니다'))
-  const links = Object.fromEntries([...document.querySelectorAll('.level.link')].map(d => [d.dataset.name, Object.fromEntries([...d.querySelectorAll('select')].map(s => [s.dataset.does, s.value]))]).filter(([, x]) => x.read !== 'off' || x.write !== 'off'))
-  try { await api('access', { level: levelNow(), files: $('a-files').checked, search: $('a-search').value, fetch: $('a-fetch').value, links }); touched = false; await tick(); sayAccess(tr('저장했습니다. 전보다 좁혔으면 하던 일을 멈추고, 앞의 대화는 새로 시작합니다.')) } catch (x) { sayAccess(x.message, true) }
-  $('access-save').disabled = false
+  const links = Object.fromEntries(grantNames.map((name, n) => [name, { read: picked(n), write: picked(n, 'write') }]).filter(([, x]) => x.read !== 'off' || x.write !== 'off'))
+  try { await api('access', { level: S.access.level, files: picked('files'), search: picked('search'), fetch: picked('fetch'), links }); touched = false; await tick(); sayAccess(tr('저장했습니다. 전보다 좁혔으면 하던 일을 멈추고, 앞의 대화는 새로 시작합니다.')) } catch (x) { sayAccess(x.message, true) }
+  markTabs()
 }
-$('access-undo').onclick = () => { touched = false; shown = ''; sayAccess(''); showAccess() }
+$('access-undo').onclick = () => { touched = false; shown = ''; sayAccess(''); showAccess(); markTabs() }
 
 // ---------- 읽을 폴더 ----------
 function folderRow({ path = '', can = [] } = {}) {
@@ -315,8 +432,10 @@ function drawBars() {
 }
 let drawn = ''
 function draw() {
+  showAsks()
   showAccess()
-  $('folder-section').hidden = !(S.access.level === 'custom' && S.access.files)
+  markTabs()
+  $('folder-section').hidden = !(S.access.level === 'custom' && S.access.files !== 'off')
   const L = S.link
   $('link').textContent = L.on ? tr('{0}에 연결됨 · 켠 지 {1}', S.origin, dur(S.uptime)) : L.error || tr('연결하고 있습니다')
   $('link').className = L.on || !L.error ? 'soft' : 'err'
@@ -329,14 +448,13 @@ function draw() {
   if (!document.activeElement?.closest('#tasks')) $('tasks').replaceChildren(...(S.tasks.length ? S.tasks.map(t => {
     const li = el('li'), d = el('div'), b = el('button', tr('멈추기'))
     d.append(el('div', t.asking ? tr('주인의 승인을 기다리고 있어요') : t.step || tr('시작하고 있어요')), el('div', `${t.open ? tr('채팅') : tr('대화 {0}', t.talk.slice(0, 8))} · ${dur(t.sec)} · ${tr('도구 {0}번', t.tools)} · ${kindOf(t.engine)?.title ?? t.engine} ${t.model}`, 'soft'))
-    b.onclick = async () => { b.disabled = true; b.blur(); try { await api('stop', { talk: t.talk }) } catch (e) { say(e.message, true) } tick() }
+    b.onclick = async () => { b.disabled = true; b.blur(); try { await api('stop', { talk: t.talk }) } catch (e) { sayNote(e.message, true) } tick() }
     li.append(d, b)
     return li
   }) : [el('li', tr('맡은 일이 없습니다.'), 'soft')]))
   const h = S.health
-  $('health').textContent = h ? h.why : S.ai.engine ? tr('확인하고 있습니다') : ''
-  $('health').className = h && !h.ok ? 'gap err' : 'soft gap'
-  $('links').replaceChildren(...(S.links.length ? S.links.map(t => { const li = el('li'), a = S.access, l = a.level === 'custom' && Object.hasOwn(a.links, t.name) ? a.links[t.name] : null, cut = !l || (l.read === 'off' && l.write === 'off'); li.append(el('span', t.name), el('span', cut ? tr('허락하지 않음') : LINK[t.state] || t.state, cut || t.state === 'on' || t.state === 'wait' ? 'soft' : 'err')); return li }) : [el('li', tr('연결된 도구가 없습니다. mcp.json에 적은 것도 여기에 나옵니다.'), 'soft')]))
+  $('health').textContent = h ? h.why || tr('쓸 준비가 됐습니다.') : S.ai.engine ? tr('확인하고 있습니다') : ''
+  $('health').className = h && !h.ok ? 'err' : 'soft'
   const key = JSON.stringify([S.history.at(-1), S.days])
   if (key !== drawn) { // 바뀌었을 때만 다시 그려, 보고 있던 것이 사라지지 않게 한다
     drawn = key
@@ -354,12 +472,13 @@ function draw() {
 }
 async function tick() {
   try { S = await api('state') } catch { $('link').textContent = tr('비서가 꺼져 있습니다. 이 컴퓨터에서 ./start.sh로 켜세요'); $('link').className = 'err'; return }
-  if (first) { first = false; showKinds(); showFolders() }
+  if (first) { first = false; const to = location.hash.slice(1); openTab(TABS.includes(to) ? to : S.ai.engine ? 'home' : 'ai'); showKinds(); showFolders() }
   draw()
 }
-$('check').onclick = async () => { $('check').disabled = true; try { await api('check', {}); await tick() } catch (e) { say(e.message, true) } $('check').disabled = false }
+for (const b of document.querySelectorAll('.check')) b.onclick = async () => { b.disabled = true; sayNote(''); try { await api('check', {}); await tick() } catch (e) { sayNote(e.message, true) } b.disabled = false }
 tick()
 setInterval(() => { if (!document.hidden) tick() }, 2000)
+new EventSource('/api/alerts').onmessage = tick // 가려진 탭도 바로 안다
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick() })
 }
 </script></body></html>

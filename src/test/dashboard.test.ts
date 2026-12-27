@@ -32,7 +32,7 @@ const state = async (port: number) => JSON.parse((await raw(port, 'GET', '/api/s
 
 test('다른 웹 페이지나 다른 이름으로 온 요청은 받지 않는다', async t => {
   let hits = 0
-  const d = await openDashboard({ port: 0, state: () => ({ ok: 1 }), actions: { go: () => { hits++ }, boom: () => { throw new Error('터짐') } }, log() {} }), port = d.port!, json = { 'Content-Type': 'application/json' }
+  const d = await openDashboard({ port: 0, state: () => ({ ok: 1 }), actions: { go: () => { hits++ }, boom: () => { throw new Error('터짐') } }, watch: () => () => {}, log() {} }), port = d.port!, json = { 'Content-Type': 'application/json' }
   t.after(() => d.close())
   const go = async (h: Record<string, string>) => (await raw(port, 'POST', '/api/go', h, '{}')).status
   assert.equal(await go(json), 200)
@@ -50,7 +50,7 @@ test('다른 웹 페이지나 다른 이름으로 온 요청은 받지 않는다
   const page = await raw(port, 'GET', '/'), nonce = /script-src 'nonce-([^']+)'/.exec(String(page.headers['content-security-policy']))![1]!
   assert.ok(page.body.includes(`<script nonce="${nonce}">`))
   assert.ok(page.body.includes(`= {"open":${JSON.stringify(OPEN)},"langs":[`)) // 공개한 언어만 쓴다
-  const said: string[] = [], twice = await openDashboard({ port, state: () => ({}), actions: {}, log: (...a) => { said.push(a.join(' ')) } })
+  const said: string[] = [], twice = await openDashboard({ port, state: () => ({}), actions: {}, watch: () => () => {}, log: (...a) => { said.push(a.join(' ')) } })
   assert.equal(twice.port, null) // 포트가 겹쳐도 비서는 켜진다
   assert.match(said[0]!, /DASHBOARD_PORT/)
   await twice.close()
@@ -118,6 +118,21 @@ test('읽을 폴더: 넓거나 숨은 곳과 비서의 것은 열지 않고, 규
   assert.deepEqual(openPowers(settings, store, [own])().folders, [F(code, 'write', 'delete')])
 })
 
+test('허락을 물을 것이 생기면 화면에 바로 알린다. 다른 웹 페이지는 듣지 못한다', async t => {
+  let ring = () => {}, off = 0
+  const d = await openDashboard({ port: 0, state: () => ({}), actions: {}, watch: f => { ring = f; return () => { off++ } }, log() {} }), port = d.port!
+  t.after(() => d.close())
+  assert.equal((await raw(port, 'GET', '/api/alerts', { Origin: 'https://evil.example' })).status, 403)
+  assert.equal((await raw(port, 'GET', '/api/alerts', { 'Sec-Fetch-Site': 'cross-site' })).status, 403)
+  let got = ''
+  const q = http.get({ host: '127.0.0.1', port, path: '/api/alerts' }, r => { r.on('data', x => { got += x }); r.on('error', () => {}) })
+  await until(() => got, '연결')
+  ring()
+  await until(() => got.includes('data: ask\n\n'), '알림')
+  q.destroy()
+  await until(() => off, '그만 듣기')
+})
+
 test('접근 수준은 대시보드에서만 바꾸고, 좁히면 하던 일을 멈추고, 게임에는 수준만 알린다', async t => {
   const dir = temp(t), w = await fakeServer(), bin = path.join(dir, 'claude.sh')
   t.after(() => w.close())
@@ -127,7 +142,7 @@ test('접근 수준은 대시보드에서만 바꾸고, 좁히면 하던 일을 
   t.after(() => app.close())
   await until(async () => (await state(port)).links.length, '점검')
   assert.equal((await state(port)).access.level, 'basic')
-  const custom = { level: 'custom', files: true, search: 'off', fetch: 'off', links: { Slack: { read: 'ask', write: 'off' } } }
+  const custom = { level: 'custom', files: 'allow', search: 'off', fetch: 'off', links: { Slack: { read: 'ask', write: 'off' } } }
   assert.equal((await post(port, 'access', { ...custom, level: 'full' })).status, 400)
   assert.equal((await raw(port, 'POST', '/api/access', { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, JSON.stringify(custom))).status, 403)
   assert.equal((await state(port)).access.level, 'basic')
@@ -135,7 +150,7 @@ test('접근 수준은 대시보드에서만 바꾸고, 좁히면 하던 일을 
   await until(() => w.all('tools').some(m => m.level === 'custom'), '수준 알림')
   const a = w.say('오래')
   await until(async () => (await state(port)).tasks.length, '하는 일')
-  await post(port, 'access', { ...custom, files: false })
+  await post(port, 'access', { ...custom, files: 'off' })
   await until(() => w.said(a).includes('멈췄습니다.'), '멈춤')
   assert.doesNotMatch(JSON.stringify(w.got), /Slack/)
 })

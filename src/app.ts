@@ -12,8 +12,9 @@ import { openTalks } from './core/talks.ts'
 import { openDashboard } from './dashboard/server.ts'
 import { engines } from './engines/index.ts'
 import { openFiles } from './files.ts'
-import { covers, openAccess } from './policy/access.ts'
+import { BadAccess, covers, openAccess } from './policy/access.ts'
 import { openApprovals } from './policy/approvals.ts'
+import { openAsks } from './policy/asks.ts'
 import { openFolders } from './policy/folders.ts'
 import { openGate } from './policy/gate.ts'
 import { openPowers } from './policy/powers.ts'
@@ -51,13 +52,13 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
   const files = openFiles({ powers, trash: path.join(conf.data, 'trash'), secret: [fs.realpathSync.native(path.dirname(conf.data))] })
   const access = openAccess(path.join(conf.data, 'access.json'))
   log(`접근 수준: ${access.now().level === 'custom' ? '맞춤' : '기본(세계의 도구만)'}`)
-  const approvals = openApprovals(), history = openHistory(path.join(conf.data, 'history.json')), talks = openTalks(path.join(conf.data, 'talks'))
+  const approvals = openApprovals(), asks = openAsks({ log }), history = openHistory(path.join(conf.data, 'history.json')), talks = openTalks(path.join(conf.data, 'talks'))
   const report = openReport({ client, brain, own: Object.keys(conf.servers), access: access.now, history, log })
-  const gate = openGate({ approvals, permissions, cwd: conf.cwd, access: access.now, connections: report.names })
+  const gate = openGate({ approvals, asks, permissions, cwd: conf.cwd, access: access.now, connections: report.names })
   let warm = 0
 
   const desk = openDesk({
-    client, brain, talks, history, bridge, gate, approvals, files, powers, access: access.now, reads, log,
+    client, brain, talks, history, bridge, gate, approvals, asks, files, powers, access: access.now, reads, log,
     cwd: conf.cwd, most: conf.most, time: conf.time, prompts: { work: prompt('work'), chat: prompt('chat') },
     links: () => ({ servers: conf.servers, account: report.account() }), onLinks: report.learn, onDone: report.plan,
   })
@@ -75,11 +76,11 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
   // ---------- 대시보드 ----------
   const wire = { on: false, error: '' }
   const dashboard = conf.port === null ? { port: null, async close() {} } : await openDashboard({
-    port: conf.port, log,
+    port: conf.port, log, watch: asks.watch,
     state(lang) {
       const { queued, tasks } = desk.state(), read = folders.view()
       return {
-        origin: conf.url.origin, link: { ...wire, error: say(lang, wire.error) }, uptime: process.uptime(), ai: brain.view(lang), health: report.health && { ok: report.health.ok, why: say(lang, report.health.why ?? '') }, links: report.list(), access: access.view(),
+        origin: conf.url.origin, link: { ...wire, error: say(lang, wire.error) }, uptime: process.uptime(), ai: brain.view(lang), health: report.health && { ok: report.health.ok, why: say(lang, report.health.why ?? '') }, links: report.list(), access: access.view(), asks: asks.list(),
         folders: read.error ? { error: say(lang, read.error) } : read, queued, tasks: tasks.map(t => ({ ...t, step: redact(say(lang, t.step)) })), history: history.list.slice(-30), days: daysOf(history.list), lines,
       }
     },
@@ -93,14 +94,17 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       },
       access(a) {
         const was = access.now(), saved = access.save(a), now = access.now(), use = Object.keys(saved.links).filter(k => saved.links[k]!.read !== 'off' || saved.links[k]!.write !== 'off')
-        log(now.level === 'custom' ? `접근 수준을 바꿨습니다: 맞춤. 파일 ${now.files ? '허락' : '막음'}, 웹 검색 ${now.search}, 웹 페이지 ${now.fetch}, 연결 ${use.join(', ') || '없음'}` : '접근 수준을 바꿨습니다: 기본(세계의 도구만)')
+        log(now.level === 'custom' ? `접근 수준을 바꿨습니다: 맞춤. 파일 ${now.files}, 웹 검색 ${now.search}, 웹 페이지 ${now.fetch}, 연결 ${use.join(', ') || '없음'}` : '접근 수준을 바꿨습니다: 기본(세계의 도구만)')
         if (!covers(now, was)) desk.stopWork() // 하던 일은 앞의 수준으로 켜져 있다
         void report.tell()
       },
+      answer(a) { if (!asks.answer(a.id, a.ok)) throw new BadAccess('이미 끝난 요청입니다') },
       check: () => report.check(),
       stop(a) { if (typeof a.talk === 'string' && desk.has(a.talk)) desk.stop(a.talk, 'stop') },
     },
   })
+
+  asks.serve(dashboard.port !== null)
 
   // ---------- 서버의 소식 기다리기 ----------
   const leaving = new AbortController()

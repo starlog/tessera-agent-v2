@@ -104,6 +104,8 @@ export interface Job {
 export interface Reach {
   /** 일하는 폴더와 settings.json의 additionalDirectories를 읽는다 */
   files: boolean
+  /** 파일을 읽을 때마다 on.approve로 묻는다 */
+  ask?: boolean
   search: boolean
   fetch: boolean
   /** AI의 계정에 이어진 연결 가운데 쓸 것과 막을 것 */

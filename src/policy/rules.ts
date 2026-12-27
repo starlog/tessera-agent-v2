@@ -1,7 +1,7 @@
 // settings.json의 allow, ask, deny를 도구 하나에 맞춰 본다
 import type { Rule } from '../tools/tool.ts'
 
-export interface Permissions { allow?: unknown; ask?: unknown; deny?: unknown }
+export interface Permissions { allow?: unknown; ask?: unknown; deny?: unknown; additionalDirectories?: unknown }
 
 const plain = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
 

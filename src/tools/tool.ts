@@ -45,7 +45,7 @@ interface Definition<I extends object, P> {
   /** AI에게 줄 설명. 대화마다 읽히므로 한 줄로 짧게. 자세한 것은 help의 주제에 적는다 */
   about: string
   input: Schema<I>
-  /** ask면 게임의 승인 단추로 묻는다. settings.json이 바꿀 수 있다 */
+  /** ask면 게임의 승인 단추로 묻는다. local인 도구는 대시보드에서 묻는다. settings.json이 바꿀 수 있다 */
   rule: 'allow' | 'ask'
   /** 승인 화면과 기록에 보일 이름 */
   title: string

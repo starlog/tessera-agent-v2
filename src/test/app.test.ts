@@ -29,14 +29,20 @@ function envOf(dir: string, url: string, more: Record<string, string> = {}): Rec
 function allow(dir: string, more: Partial<Access> = {}): void {
   const at = path.join(dir, 'work/.tessera/v2')
   fs.mkdirSync(at, { recursive: true })
-  fs.writeFileSync(path.join(at, 'access.json'), JSON.stringify({ level: 'custom', files: false, search: 'off', fetch: 'off', links: {}, ...more }))
+  fs.writeFileSync(path.join(at, 'access.json'), JSON.stringify({ level: 'custom', files: 'off', search: 'off', fetch: 'off', links: {}, ...more }))
 }
-async function open(t: TestContext, more: Record<string, string> = {}, ready?: (w: Awaited<ReturnType<typeof fakeServer>>, dir: string) => void) {
+/** 대시보드에 뜬 요청 하나를 기다린다 */
+async function asked(port: number): Promise<any> {
+  for (let i = 0; i < 400; i++) { const [q] = (await (await fetch(`http://127.0.0.1:${port}/api/state`)).json() as any).asks; if (q) return q; await pause(20) }
+  assert.fail('시간 초과: 대시보드의 요청')
+}
+const answer = async (port: number, id: string, ok: unknown) => (await fetch(`http://127.0.0.1:${port}/api/answer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ok }) })).status
+async function open(t: TestContext, more: Record<string, string> = {}, ready?: (w: Awaited<ReturnType<typeof fakeServer>>, dir: string) => void, board = false) {
   const dir = temp(t), w = await fakeServer(), out: string[] = []
   t.after(() => w.close())
   ready?.(w, dir)
   const start = async () => {
-    const app = await openApp(readConfig(envOf(dir, w.url, more)), s => { out.push(s) }, { slow: 20 })
+    const app = await openApp({ ...readConfig(envOf(dir, w.url, more)), ...(board && { port: 0 }) }, s => { out.push(s) }, { slow: 20 })
     t.after(() => app.close())
     return app
   }
@@ -101,18 +107,35 @@ test('v1에서 끝내지 못한 말은 전하고, 세션은 잇지 않는다. v1
   assert.ok(sessions.claude && sessions.claude !== 'v1-session')
 })
 
-test('승인해야만 하고, 물은 번호보다 답이 먼저 와도 잃지 않는다', async t => {
-  const { w, end } = await open(t, {}, (_, dir) => allow(dir, { links: { Slack: { read: 'off', write: 'ask' } } }))
-  await until(() => w.all('tools').some(m => m.level === 'custom'), '점검')
-  const ask = '묻기 ' + JSON.stringify(['mcp__claude_ai_Slack__slack_send_message', { text: '안녕' }])
-  for (const [ok, re] of [[true, /allow/], [false, /주인이 허락하지 않았습니다/]] as const) {
+test('게임에서 승인해야만 하고, 물은 번호보다 답이 먼저 와도 잃지 않는다', async t => {
+  const { w, end } = await open(t), ask = '세계 ' + JSON.stringify(['say', { text: '안녕' }])
+  for (const [ok, re] of [[true, /"ok":true/], [false, /주인이 허락하지 않았습니다/]] as const) {
     w.asked = null
     const a = w.say(ask), q = await until(() => w.asked, '승인 요청')
     assert.match(q.detail, /안녕/)
-    assert.deepEqual([q.tool, q.kind, q.local], ['Slack__slack_send_message', undefined, true]) // 게임에서 미리 승인할 수 없다
+    assert.deepEqual([q.kind, q.local], ['say', undefined])
     w.answers.push({ id: q.id, ok, why: ok ? undefined : '거절함' })
     await end(a, re)
   }
+})
+
+test('묻고 허용한 연결은 대시보드에서만 묻는다. 서버는 내용을 모르고, 승인을 보내도 듣지 않는다', async t => {
+  const { w, end, app } = await open(t, {}, (_, dir) => allow(dir, { links: { Slack: { read: 'off', write: 'ask' } } }), true), port = app.port!
+  await until(() => w.all('tools').some(m => m.level === 'custom'), '점검')
+  for (const [ok, re] of [[true, /allow/], [false, /대시보드에서 허락하지 않았습니다/]] as const) {
+    const a = w.say('묻기 ' + JSON.stringify(['mcp__claude_ai_Slack__slack_send_message', { text: '비밀 약속' }])), q = await asked(port)
+    assert.deepEqual([q.tool, q.talk], ['Slack__slack_send_message', a])
+    assert.match(q.detail, /비밀 약속/)
+    w.answers.push({ id: q.id, ok: true }, { id: a, ok: true })
+    await until(() => w.all('step', a).some(m => /대시보드에서 허락을 기다리고/.test(m.step)), '기다린다고 알림')
+    await pause(100)
+    assert.equal(w.said(a).length, 0, '서버의 승인으로는 하지 않는다')
+    assert.equal(await answer(port, q.id, ok), 200)
+    await end(a, re)
+    assert.equal(await answer(port, q.id, true), 400)
+  }
+  assert.equal(w.asked, null)
+  assert.doesNotMatch(JSON.stringify(w.got.filter(m => m.op !== 'say')), /비밀 약속|Slack/)
 })
 
 test('멈추라면 멈추고, 지우면 말없이 그만두고 기록도 지운다', async t => {
@@ -170,7 +193,7 @@ test('부르기와 돌려보내기와 채팅에서 넘어온 말을 알아듣게
 })
 
 test('주인의 언어: 알려 준 언어로 답하게 하고 진행과 승인도 그 언어로 보인다. 알려 주지 않으면 전과 똑같다', async t => {
-  const A: Access = { ...BASIC, level: 'custom', fetch: 'ask' }, { w, end } = await open(t, {}, (_, dir) => allow(dir, { fetch: 'ask' }))
+  const A: Access = { ...BASIC, level: 'custom', fetch: 'ask' }, { w, end, app } = await open(t, {}, (_, dir) => allow(dir, { fetch: 'ask' }), true)
   const prompt = (f: string) => fs.readFileSync(new URL(`../prompts/${f}.md`, import.meta.url), 'utf8') + (f === 'work' ? tellAccess(A) : '')
   const read = async (more: object) => { const a = w.say('살림', undefined, more); return { a, prompt: JSON.parse(await end(a, /^\{/)).prompt as string } }
   const ko = await read({}), odd = await read({ lang: 'xx' }), ja = await read({ lang: 'ja' }), chat = await read({ lang: 'es', open: true })
@@ -183,10 +206,9 @@ test('주인의 언어: 알려 준 언어로 답하게 하고 진행과 승인�
 
   const { a } = ja, ask = '묻기 ' + JSON.stringify(['WebFetch', { url: 'https://example.com' }])
   for (const [lang, title] of [['en', 'Read a web page'], [undefined, '웹 읽기']] as const) {
-    w.asked = null
-    const b = w.say(ask, undefined, { ...(lang && { lang }) }), q = await until(() => w.asked, '승인 요청')
-    assert.deepEqual([q.tool, q.local], [title, true])
-    w.answers.push({ id: q.id, ok: true })
+    const b = w.say(ask, undefined, { ...(lang && { lang }) }), q = await asked(app.port!)
+    assert.equal(q.tool, title)
+    await answer(app.port!, q.id, true)
     await end(b, /allow/)
   }
   // 이어 하는 대화에서는 바뀔 때 한 번만 말로도 알린다
@@ -282,7 +304,7 @@ test('기본 수준: 서버가 무엇을 보내도 세계의 도구만 켜고, �
 test('접근 수준이 좁아지면 대화를 새로 시작하고, 넓어지면 이어서 하며 알린다', async t => {
   const { w, end, dir, data } = await open(t), file = path.join(data, 'access.json'), read = async (a: string, n: number) => JSON.parse(await until(() => w.said(a)[n], `답 ${n}`))
   const a = w.say('살림'), one = await read(a, 0)
-  allow(dir, { files: true })
+  allow(dir, { files: 'allow' })
   w.say('살림', a)
   const two = await read(a, 1)
   assert.deepEqual([two.resume, two.argv.at(two.argv.indexOf('--resume') + 1)], [true, one.argv[one.argv.indexOf('--session-id') + 1]])
