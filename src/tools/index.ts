@@ -37,6 +37,8 @@ import room_furnish from './room_furnish.ts'
 import land_decorate from './land_decorate.ts'
 import land_read from './land_read.ts'
 import land_shape from './land_shape.ts'
+import land_assets from './land_assets.ts'
+import land_return from './land_return.ts'
 import farm_do from './farm_do.ts'
 import land_music from './land_music.ts'
 import remind from './remind.ts'
@@ -59,7 +61,7 @@ export const tools: Tool[] = [
   items_delete, items_restore, wear, image_draw, texture_save, model_make, object_make, object_read,
   object_edit, script_test, motion_make, perform, body_read, garment_make, avatar_make, clothes_make,
   note_make, place, placed, scene_view, screenshot, move, renew, take_back,
-  script_log, room_plan, room_furnish, land_decorate, land_read, land_shape, farm_do, land_music,
+  script_log, room_plan, room_furnish, land_decorate, land_read, land_shape, land_assets, land_return, farm_do, land_music,
   remind, remember, forget, world_news, play, file_list, file_read, file_upload, file_write, file_edit,
   file_delete, file_run, hand_over,
 ]

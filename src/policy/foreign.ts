@@ -4,7 +4,7 @@ import path from 'node:path'
 import { within } from '../files.ts'
 
 /** 주인이 게임에서 미리 승인할 수 있는 일의 이름. 세계의 일만 있다. 이 컴퓨터와 웹, 연결의 일은 대시보드의 접근 수준에서 고른다. 서버(tessera의 public/js/agentdata.js)의 PRE와 같다 */
-export const PRE = ['say', 'place', 'renew', 'object_edit', 'items_delete', 'screenshot', 'land_decorate', 'land_shape', 'land_music', 'land_radio', 'farm_do', 'room_furnish', 'texture_save']
+export const PRE = ['say', 'place', 'renew', 'object_edit', 'items_delete', 'screenshot', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'land_radio', 'farm_do', 'room_furnish', 'texture_save']
 
 const LOOKING = new Set(['get', 'list', 'read', 'search', 'find', 'fetch', 'view', 'query'])
 const DOING = new Set(['send', 'create', 'update', 'delete', 'remove', 'write', 'set', 'add', 'post', 'reply', 'forward', 'move', 'trash', 'edit', 'insert', 'append', 'upload', 'publish', 'share', 'cancel', 'run', 'execute', 'replace', 'mark'])

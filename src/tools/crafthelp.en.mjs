@@ -63,6 +63,13 @@ Land points are 2m apart, so smaller shapes cannot be made. Make a path that peo
 Points on the boundary with neighboring land, land rented out, rented land, Sim land and the arrival point of a private island do not change. The reason is in left_as_is.
 things: objects whose ground changes, and the change [smallest, largest]. Objects do not move with the land, so they float or get buried. If a house is affected, avoid that spot. For those with placed, adjust with move's raise after the change; plant decorated plants again with land_decorate; tell the owner about the rest.
 undo: true reverts starting from the last change on this island (up to 5 times). Places changed by someone else afterwards stay.`,
+  assets: `Seeing and clearing the assets on the parcel the owner stands on. The same as Land info → Assets on screen.
+- Seeing: land_assets. Filter with owner: mine is the owner's, public is shared, others is everything of other people, someone-… is one person's. owners has the counts. find is part of a name; past 40, put next from the last answer in from. To see another parcel, the owner has to go there.
+- Other people's names are not shown. If the owner says by name whose things to clear, do not guess; confirm by the name and position of the objects. The owner's approval screen does show the names.
+- Looking closely: give scene_view at: [x, z] and a short distance. Fixing the owner's things: give object_edit that object.
+- Returning: up to 50 object values in land_return. Only those with can_return true. The owner's things go to the owner's inventory, other people's to theirs. They cannot be put back where they were, so list only what the owner told you to. If it is unclear what is meant, as in "tidy up", ask first.
+- To pick up one thing I placed, use take_back.
+- In the answer, refused has the reason (reason). Leave refused ones as they are and tell the owner. Do not look for another way around.`,
   play: `Games with the owner. No Til or items are staked.
 Treasure hunt: for "let's do a treasure hunt", give play game: "hunt", do: "start". mode in set is find (I hide and the owner finds; this one if empty) or hide (the owner hides and I find). If it was not said who hides, do not ask; use find.
 When you start with find, you get what is around the 3 treasures (near) and their direction (from_start). Then write the clues in order with do: "clues" and set: { clues: ["…", "…", "…"] }. Do not copy near as it is; write short riddles. Do not tell the owner the places or directions. If they say "give me another clue", change it to a slightly easier clue.
@@ -288,7 +295,7 @@ export const GROUPS = {
   object: { about: 'make and fix models, objects, scripts and notes', note: 'Guessed values and script syntax are refused. Before making an object, read all of help\'s model, object and script (except what you have already read in this conversation).' },
   motion: { about: 'make dances and gestures and show them' },
   clothes: { about: 'make clothes, shoes, accessories and avatars' },
-  home: { about: 'furnish the house, shape the land, garden', note: 'Only furniture themes in the fixed list work. Do not make up a name; first read help\'s furnish and choose.' },
+  home: { about: 'furnish the house, shape the land, see and return assets on the land, garden', note: 'Only furniture themes in the fixed list work. Do not make up a name; first read help\'s furnish and choose.' },
   see: { about: 'take a screenshot to see the owner, myself and what is on screen now' },
   play: { about: 'games such as treasure hunts, and the memory diary' },
 };

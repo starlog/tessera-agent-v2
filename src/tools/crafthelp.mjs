@@ -66,6 +66,13 @@ raise, level, smooth의 자리: at:[x,z] 가운데와 radius(원) 또는 size:[x
 이웃 땅과 맞닿은 경계선의 점, 빌려준 땅, 빌린 땅, 심의 땅, 개인 섬의 도착 지점은 바뀌지 않는다. left_as_is에 까닭이 있다.
 things: 밑의 땅이 달라지는 물건과 그 변화[가장 작은, 가장 큰]. 물건은 땅을 따라 움직이지 않아 뜨거나 묻힌다. 집이 걸리면 그 자리를 피한다. placed가 있는 것은 바꾼 뒤 move의 raise로 맞추고, 꾸민 식물은 land_decorate로 다시 심고, 나머지는 주인에게 알린다.
 undo: true는 이 섬에서 마지막에 바꾼 것부터 되돌린다(5번까지). 그 뒤에 다른 손이 바꾼 곳은 남는다.`,
+  assets: `주인이 선 구획에 놓인 에셋 보기와 치우기. 화면의 땅 정보 → 에셋과 같다.
+- 보기: land_assets. owner로 거른다. mine 주인의 것, public 공용, others 다른 사람의 것 모두, someone-…은 한 사람의 것이다. owners에 수가 있다. find는 이름의 일부, 40개가 넘으면 앞 답의 next를 from에 넣는다. 다른 구획을 보려면 주인이 그리로 가야 한다.
+- 다른 사람의 이름은 보이지 않는다. 누구의 것을 치울지 주인이 이름으로 말하면 짐작하지 말고 물건의 이름과 자리로 확인한다. 주인의 승인 화면에는 이름이 나온다.
+- 가까이 보기: scene_view에 at: [x, z]와 짧은 distance를 적는다. 주인의 것을 고치기: object_edit에 그 object를 적는다.
+- 돌려보내기: land_return에 object를 50개까지. can_return이 true인 것만 된다. 주인의 것은 주인의 인벤토리로, 남의 것은 그 사람의 인벤토리로 간다. 놓았던 자리로 되돌릴 수 없으므로 주인이 시킨 것만 적는다. "정리해 줘"처럼 무엇인지 분명하지 않으면 먼저 묻는다.
+- 내가 놓은 것 하나를 거두는 것은 take_back이다.
+- 답의 refused에 까닭(reason)이 있다. 거절된 것은 그대로 두고 주인에게 알린다. 다른 방법으로 돌아가지 않는다.`,
   play: `주인과 하는 놀이. 틸과 물건은 걸지 않는다.
 보물찾기: "보물찾기 하자"면 play에 game: "hunt", do: "start"를 적는다. set의 mode는 find(내가 숨기고 주인이 찾는다. 비우면 이것), hide(주인이 숨기고 내가 찾는다)다. 누가 숨길지 말하지 않았으면 묻지 말고 find로 한다.
 find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는다. 이어서 do: "clues"와 set: { clues: ["…", "…", "…"] }로 단서를 순서대로 짓는다. near를 그대로 적지 말고 짧은 수수께끼로 쓴다. 자리와 방향은 주인에게 말하지 않는다. "단서 더 줘"라고 하면 조금 쉬운 단서로 바꾼다.
@@ -301,7 +308,7 @@ export const GROUPS = {
   object: { about: '모델과 물체, 스크립트, 노트를 만들고 고치기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'renew', 'note_make', 'file_upload'], topics: ['image', 'model', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_motion', 'object_fx', 'script', 'script_seats', 'script_game', 'script_shop', 'test', 'scene'] },
   motion: { about: '춤과 몸짓을 만들고 해 보이기', tools: ['motion_make', 'perform'], topics: ['motion', 'object_motion'] },
   clothes: { about: '옷, 신발, 장신구, 아바타 만들기', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'accessory', 'avatar'] },
-  home: { about: '집에 가구 놓기, 땅 모양, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'farm'] },
+  home: { about: '집에 가구 놓기, 땅 모양, 땅에 놓인 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
   see: { about: '화면을 찍어 주인과 내 모습, 지금 보이는 것 보기', tools: ['screenshot'], topics: ['shot'] },
   play: { about: '보물찾기 같은 놀이와 추억 일기', tools: ['play'], topics: ['play', 'play_escape'] },
 };

@@ -200,6 +200,8 @@ export const EN: Record<string, string> = {
   '다른 구획 [x, z]': 'another parcel [x, z]',
   'help의 land': 'help land',
   '주인 땅의 높낮이를 바꾼다': 'Change the height of the owner\'s land',
+  '주인이 선 구획의 에셋': 'Assets on the parcel the owner stands on',
+  '에셋을 제 주인에게 돌려보낸다. 주인이 시킬 때만. help의 assets': 'Return assets to their own owners. Only when the owner says so. help assets',
   '세계에서 나간다': 'Leave the world',
   '둘레를 본다: 섬, 주인과 그 땅, 빈자리, 물체, 사람, 내 옷': 'Look around: island, owner and their land, free seats, objects, people, my clothes',
   '3D 모델을 만든다': 'Make a 3D model',
