@@ -7,12 +7,13 @@ import { openBridge } from './core/bridge.ts'
 import { openDesk } from './core/desk.ts'
 import { copyFromV1 } from './core/from-v1.ts'
 import { daysOf, openHistory } from './core/history.ts'
+import { openPrompts } from './core/prompts.ts'
 import { openReport } from './core/report.ts'
 import { openTalks } from './core/talks.ts'
 import { openDashboard } from './dashboard/server.ts'
 import { engines } from './engines/index.ts'
 import { openFiles } from './files.ts'
-import { BadAccess, covers, openAccess } from './policy/access.ts'
+import { BadAccess, covers, openAccess, tellAccess } from './policy/access.ts'
 import { openApprovals } from './policy/approvals.ts'
 import { openAsks } from './policy/asks.ts'
 import { openFolders } from './policy/folders.ts'
@@ -25,7 +26,6 @@ import { ServerError } from './protocol/server.ts'
 import { say } from './words.ts'
 
 const CHECK = 30 * 60_000, SLOWEST = 60_000, LINES = 200
-const prompt = (name: string) => fs.readFileSync(new URL(`./prompts/${name}.md`, import.meta.url), 'utf8')
 
 export interface App {
   /** 스스로 끝났을 때의 종료 코드. 3은 같은 키로 다른 프로그램이 켜진 것이다 */
@@ -55,11 +55,12 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
   const approvals = openApprovals(), asks = openAsks({ log }), history = openHistory(path.join(conf.data, 'history.json')), talks = openTalks(path.join(conf.data, 'talks'))
   const report = openReport({ client, brain, own: Object.keys(conf.servers), access: access.now, history, log })
   const gate = openGate({ approvals, asks, permissions, cwd: conf.cwd, access: access.now, connections: report.names, powers })
+  const prompts = openPrompts(path.join(conf.data, 'prompts.json'))
   let warm = 0
 
   const desk = openDesk({
     client, brain, talks, history, bridge, gate, approvals, asks, files, powers, access: access.now, reads, log,
-    cwd: conf.cwd, most: conf.most, time: conf.time, prompts: { work: prompt('work'), chat: prompt('chat') },
+    cwd: conf.cwd, most: conf.most, time: conf.time, prompts,
     links: () => ({ servers: conf.servers, account: report.account() }), onLinks: report.learn, onDone: report.plan,
   })
 
@@ -98,6 +99,12 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
         log(now.level === 'custom' ? `접근 수준을 바꿨습니다: 맞춤. 파일 ${now.files}, 웹 검색 ${now.search}, 웹 페이지 ${now.fetch}, 연결 ${use.join(', ') || '없음'}` : '접근 수준을 바꿨습니다: 기본(세계의 도구만)')
         if (!covers(now, was)) desk.stopWork() // 하던 일은 앞의 수준으로 켜져 있다
         void report.tell()
+      },
+      /** 길어서 상태에 넣지 않고 화면이 따로 묻는다. added: 비서 창의 지시 뒤에 저절로 붙는 접근 수준과 엔진의 글 */
+      prompts: () => ({ ...prompts.view(), added: [tellAccess(access.now()).trim(), brain.engine?.adds?.()].filter(Boolean).join('\n\n') }),
+      prompt(a) {
+        const k = prompts.save(a.name, a.text)
+        log(`비서에게 주는 지시를 ${prompts.mark(k) ? '고쳤습니다' : '기본값으로 돌렸습니다'}: ${k === 'work' ? '비서 창' : '채팅'}`)
       },
       answer(a) { if (!asks.answer(a.id, a.ok)) throw new BadAccess('이미 끝난 요청입니다') },
       check: () => report.check(),

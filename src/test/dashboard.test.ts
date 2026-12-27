@@ -46,7 +46,7 @@ test('다른 웹 페이지나 다른 이름으로 온 요청은 받지 않는다
   assert.equal((await raw(port, 'DELETE', '/')).status, 403)
   assert.equal((await raw(port, 'POST', '/api/go', json, '{깨짐')).status, 400)
   assert.equal((await raw(port, 'POST', '/api/boom', json, '{}')).status, 500)
-  assert.equal((await raw(port, 'POST', '/api/go', json, JSON.stringify('x'.repeat(30_000)))).status, 413)
+  assert.equal((await raw(port, 'POST', '/api/go', json, JSON.stringify('x'.repeat(200_000)))).status, 413)
   const page = await raw(port, 'GET', '/'), nonce = /script-src 'nonce-([^']+)'/.exec(String(page.headers['content-security-policy']))![1]!
   assert.ok(page.body.includes(`<script nonce="${nonce}">`))
   assert.ok(page.body.includes(`= {"open":${JSON.stringify(OPEN)},"langs":[`)) // 공개한 언어만 쓴다

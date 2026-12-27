@@ -32,7 +32,7 @@ export function example(model: Model = echo): Engine {
 
   return {
     name: 'example',
-    can: { resume: true, images: true, steer: true, chat: true },
+    can: { resume: true, images: true, steer: true, chat: true, rereads: true },
 
     async check() { return { ok: true } },
 

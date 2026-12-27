@@ -222,6 +222,37 @@ test('주인의 언어: 알려 준 언어로 답하게 하고 진행과 승인�
   await end(a, /^했습니다: 넷$/)
 })
 
+test('주인이 고친 지시: 다음 말부터 쓰고, 이어 하는 대화에는 한 번만 말로도 알리고, 기본값으로 돌린다', async t => {
+  const { w, end, app, data } = await open(t, {}, undefined, true), file = path.join(data, 'prompts.json'), base = fs.readFileSync(new URL('../prompts/work.md', import.meta.url), 'utf8')
+  const call = async (name: string, body: object) => { const r = await fetch(`http://127.0.0.1:${app.port}/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { code: r.status, body: await r.json() as any } }
+  const told = async (more: object = {}) => JSON.parse(await end(w.say('살림', undefined, more), /^\{/)).prompt as string
+  const a = w.say('하나')
+  await end(a, /^했습니다: 하나$/)
+  const first = (await call('prompts', {})).body
+  assert.deepEqual([first.work.text, first.work.own, first.chat.own], [base, false, false])
+  assert.equal(first.added, tellAccess(BASIC).trim())
+
+  assert.equal((await call('prompt', { name: 'work', text: '너는 고양이다.\r\n짧게.' })).code, 200)
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  assert.equal(await told(), '너는 고양이다.\n짧게.' + tellAccess(BASIC))
+  assert.ok((await told({ open: true })).startsWith('# Tessera 비서 · 채팅'), '채팅의 지시는 그대로다')
+  w.say('둘', a)
+  await end(a, /^했습니다: \(알림: 주인이 비서의 지시를 고쳤습니다[^]*너는 고양이다\.\n짧게\.\n\n## 주인의 말\n둘$/)
+  w.say('셋', a)
+  await end(a, /^했습니다: 셋$/)
+
+  for (const bad of [{ name: 'work', text: ' \n' }, { name: 'work', text: 'ㄱ'.repeat(40_001) }, { name: '__proto__', text: 'x' }, { name: 'work' }]) assert.equal((await call('prompt', bad)).code, 400)
+  assert.equal((await call('prompt', { name: 'chat', text: 'ㄱ'.repeat(40_000) })).code, 200)
+  fs.writeFileSync(file, JSON.stringify({ work: { text: '옛 글', from: '옛 기본값' } }))
+  assert.deepEqual((await call('prompts', {})).body.work, { text: '옛 글', base, own: true, old: true })
+
+  assert.equal((await call('prompt', { name: 'work', text: base })).code, 200)
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), {}, '기본값은 저장하지 않아 새 판의 글을 따라간다')
+  assert.equal(await told(), base + tellAccess(BASIC))
+  w.say('넷', a)
+  await end(a, /지시를 고쳤습니다[^]*# Tessera 비서\n[^]*## 주인의 말\n넷$/)
+})
+
 test('일하는 중에 언어가 바뀌면 그 말부터 따르고, 쉬는 대화도 마지막 언어로 안내한다', async t => {
   const { w, end, data } = await open(t), a = w.say('오래')
   await until(() => w.all('step', a).length, '시작')

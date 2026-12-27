@@ -24,6 +24,8 @@ export interface TalkRecord {
   lang?: Lang
   /** 엔진의 이름 → 그 엔진의 세션이 아는 주인의 언어. 한국어이면 적지 않는다. '?'는 일이 도중에 끝나 전해졌는지 모르는 것이다 */
   langs?: Record<string, Lang | '?'>
+  /** 엔진의 이름 → 그 엔진의 세션이 아는 지시(Prompts.mark). 기본값이면 적지 않는다 */
+  told?: Record<string, string>
 }
 
 export function openTalks(dir: string) {
@@ -55,6 +57,7 @@ export function openTalks(dir: string) {
       const t = get(talk), { sessions } = t
       Object.assign(t, { sessions: {}, turns: [], seen: {} })
       delete t.langs
+      delete t.told
       return sessions
     },
     /** 다른 엔진이 나눈 이야기 가운데 이 엔진이 모르는 것 */

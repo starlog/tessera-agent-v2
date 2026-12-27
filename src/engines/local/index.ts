@@ -15,11 +15,13 @@ const LOST = '(이 컴퓨터에 앞의 대화 기록이 없어 새로 시작합�
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** 로컬 모델은 할 수 있는 것과 없는 것을 분명히 적어 주어야 한다 */
+const addsNow = () => `지금은 ${new Date().toLocaleString('ko-KR', { dateStyle: 'full', timeStyle: 'short' })}이다. 웹 검색과 Slack, 메일 같은 연결은 지금 쓸 수 없다. 파일 쓰기, 고치기, 지우기와 명령 실행도 할 수 없다. 대시보드에서 허용해도 되지 않으니 허용해 달라고 하지 말고, 할 수 없다고 말한다. 도구 목록에 있는 것만 쓴다. 무엇을 하겠다고 말한 답에서는 도구도 함께 부른다. 도구 없이 말만 하면 거기서 일이 끝난다.`
+
 function systemOf(job: Job): string {
   if (job.mode === 'chat') return job.system // 기억은 주인만의 것이라 채팅에는 주지 않는다
   return [
     job.system,
-    `지금은 ${new Date().toLocaleString('ko-KR', { dateStyle: 'full', timeStyle: 'short' })}이다. 웹 검색과 Slack, 메일 같은 연결은 지금 쓸 수 없다. 파일 쓰기, 고치기, 지우기와 명령 실행도 할 수 없다. 대시보드에서 폴더를 체크해도 되지 않으니 체크해 달라고 하지 말고, 할 수 없다고 말한다. 도구 목록에 있는 것만 쓴다. 무엇을 하겠다고 말한 답에서는 도구도 함께 부른다. 도구 없이 말만 하면 거기서 일이 끝난다.`,
+    addsNow(),
     notesOf(job),
     job.memo ?? '',
   ].filter(Boolean).join('\n\n')
@@ -87,7 +89,8 @@ export function local(kind: Kind, { dir, options }: EngineHome): Engine {
   return {
     name: kind,
     // 그림을 못 보는 모델이면 converse가 뺀다
-    can: { resume: true, images: true, steer: true, chat: true },
+    can: { resume: true, images: true, steer: true, chat: true, rereads: true },
+    adds: addsNow,
 
     async check() {
       try { await look(placeOf(kind, options)); return { ok: true } } catch (e) { return { ok: false, why: why(e) } }

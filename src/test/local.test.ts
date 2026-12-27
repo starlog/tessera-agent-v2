@@ -366,6 +366,8 @@ test('엔진: 하는 일과 쓴 양을 알리고, 속사정은 빼며, 기록은
   await d.engine.run(d.job({ session: r.session }), d.on)
   assert.match(JSON.stringify(d.s.got.filter(g => g.url === '/v1/messages')[2]!.body.messages[0]), /앞의 대화 기록이 없어/)
   assert.match((await d.engine.run(d.job({ session: '../x' }), d.on)).error!, /올바르지 않은 대화/)
+  await d.engine.run(d.job({ session: r.session, system: '고친 지시' }), d.on)
+  assert.ok(d.said().system.startsWith('고친 지시\n\n' + d.engine.adds!().slice(0, 5)) && !d.said().system.includes('비서다'), '이어 하는 대화에서도 지시를 새로 읽는다')
 })
 
 test('엔진: 주인이 연결한 도구는 부를 때마다 묻는다. 채팅에서는 주지 않고 지시도 더하지 않는다', async t => {

@@ -49,6 +49,7 @@ test('이용자에게 보이는 글은 모두 표에 있다', () => {
   add('core/desk.ts', /say\(t\.lang, /, /notice\([^,]+, [^'`]*?/, /stepTo\([^'`\n]*/, /error: /, /'방금[^']*' : |\? '생각하고 있어요' : /)
   add('core/brain.ts', /: bad\(/, /\?\? bad\(/)
   add('app.ts', /const how = /)
+  add('core/prompts.ts', /new BadAccess\(/)
   add('policy/folders.ts', /\bbad\(/, /error: /)
   add('policy/foreign.ts', /\b[A-Z]\w+: /)
   add('protocol/client.ts', /'TimeoutError' \? /, /\? '게임[^']*' : /)

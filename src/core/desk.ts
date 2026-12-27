@@ -12,6 +12,7 @@ import { speak } from '../tools/index.ts'
 import { changed, CLIPPED, langOf, say, tongue, type Lang } from '../words.ts'
 import type { Brain } from './brain.ts'
 import type { Bridge } from './bridge.ts'
+import type { Prompts } from './prompts.ts'
 import { cut, wordsOf } from './events.ts'
 import type { History } from './history.ts'
 import type { Talks } from './talks.ts'
@@ -56,7 +57,8 @@ export interface DeskOptions {
   cwd: string
   most: number
   time: number
-  prompts: { work: string; chat: string }
+  /** 비서에게 주는 지시. 일을 시작할 때마다 읽는다 */
+  prompts: Prompts
   /** 주인이 대시보드에서 정한 접근 수준. 일을 시작할 때마다 읽는다 */
   access(): Access
   /** mcp.json의 MCP 서버와, AI의 계정에 이어진 연결의 이름 */
@@ -115,6 +117,15 @@ export function openDesk(o: DeskOptions) {
     const before = rec.left, news = talks.missed(talk, engine.name)
     // 이어 쓰는 세션은 처음 받은 지시를 그대로 볼 수 있어, 언어가 바뀌면 말로도 알린다
     const knew = rec.langs?.[engine.name] ?? 'ko', turned = rec.sessions[engine.name] && knew !== t.lang ? changed(t.lang) : ''
+    // 지시를 고친 것도 말로 전한다. 전했는지 모르면(도중에 끝나면) 다음에 다시 전한다
+    const kind = open ? 'chat' as const : 'work' as const, main = o.prompts.text(kind), mark = o.prompts.mark(kind)
+    const tells = (v: string) => { rec.told = { ...rec.told, [engine.name]: v }; if (!v) delete rec.told[engine.name] }
+    const fixed = rec.sessions[engine.name] && (rec.told?.[engine.name] ?? '') !== mark
+      ? engine.can.rereads ? '(알림: 주인이 비서의 지시를 고쳤습니다. 앞에서 한 답의 버릇을 따르지 말고, 지금 맨 앞에 적힌 지시를 새로 따르세요.)\n\n'
+        : `(알림: 주인이 비서의 지시를 고쳤습니다. 앞에 적힌 지시 대신 이것을 따릅니다.)\n\n${main.trim()}\n\n## 주인의 말\n`
+      : ''
+    if (!rec.sessions[engine.name]) tells(mark)
+    else if (fixed) tells('?')
     speaks(talk, t.lang)
     rec.at = from
     talks.leave(talk, asked) // 세션에 적히기 전에 꺼져도 잃지 않는다
@@ -139,8 +150,8 @@ export function openDesk(o: DeskOptions) {
       const mode = open ? 'chat' : 'work'
       box.begin({ mode, signal: halt.signal, images: engine.can.images, files: engine.can.files === true, lang: () => t.lang, onWait, onCall(tool, input) { t.tools++; tell(speak(tool, input)) } })
       const job: Job = {
-        text: `${before ? `(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n${before})\n\n` : ''}${news}${level}${turned}${asked}`,
-        system: (open ? o.prompts.chat : o.prompts.work + tellAccess(access)) + tongue(t.lang), cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
+        text: `${before ? `(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n${before})\n\n` : ''}${news}${fixed}${level}${turned}${asked}`,
+        system: main + (open ? '' : tellAccess(access)) + tongue(t.lang), cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
         ...(rec.sessions[engine.name] && { session: rec.sessions[engine.name] }),
         ...(!open && { memo }),
         ...(access.level === 'custom' && { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' ? { ask: 'all' as const } : o.powers().folders.some(f => f.ask.includes('read')) && { ask: 'some' as const }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } }),
@@ -173,7 +184,10 @@ export function openDesk(o: DeskOptions) {
     if (t.why === 'drop') return erase(talk, { [engine.name]: r.session })
     if (r.session) rec.sessions[engine.name] = r.session
     const good = !t.why && !r.error
-    if (good) talks.done(talk, engine.name, rec.left ?? asked, r.text)
+    if (good) {
+      talks.done(talk, engine.name, rec.left ?? asked, r.text)
+      tells(mark)
+    }
     if (t.lang !== 'ko' || knew !== 'ko') {
       const { [engine.name]: _, ...langs } = rec.langs ?? {}
       if (!good) langs[engine.name] = '?'

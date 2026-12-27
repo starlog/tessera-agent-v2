@@ -14,10 +14,14 @@ export interface Engine {
     chat: boolean
     /** 주인이 허락한 폴더를 스스로 읽을 수 있다. true면 본체가 그 폴더에 쓰고 실행하는 도구를 주고, 아니면 일하는 폴더를 읽는 도구만 준다 */
     files?: boolean
+    /** 이어 하는 대화에서도 job.system을 새로 읽는다. 아니면 지시가 바뀌었을 때 본체가 전문을 말로도 전한다 */
+    rereads?: boolean
   }
   /** 쓸 수 있는지 본다(설치, 로그인, 주소). 안 되면 why에 무엇을 하면 되는지 적는다. 되지만 알아 둘 것이 있어도 why에 적는다.
    * links는 AI의 계정에 이미 이어진 도구다. AI를 부르지 않고 알 수 있을 때만 준다 */
   check(): Promise<Health>
+  /** 비서 창의 지시 뒤에 이 엔진이 늘 덧붙이는 글. 대시보드에 보여 준다 */
+  adds?(): string
   /** 요금제의 사용률. AI를 부르지 않고 알 수 있을 때만 만든다. 모르면 빈 배열 */
   limits?(): Promise<Limit[]>
   /** 일 하나를 처리한다. 실패는 던지지 않고 Result.error로 알린다. signal이 꺼지면 바로 끝낸다 */

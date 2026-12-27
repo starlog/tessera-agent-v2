@@ -8,7 +8,7 @@ import { BadAccess } from '../policy/access.ts'
 import { BadFolder } from '../policy/folders.ts'
 import { langOf, screen, say, type Lang } from '../words.ts'
 
-const PAGE = new URL('./page.html', import.meta.url), BIG = 20_000
+const PAGE = new URL('./page.html', import.meta.url), BIG = 200_000
 
 /** 다른 웹 페이지가 이 주소로 요청하거나(CSRF) 이름을 바꿔 들어오는 것(DNS 리바인딩)을 막는다 */
 export function allowed(q: Pick<http.IncomingMessage, 'method' | 'url' | 'headers'>, port: number): boolean {
