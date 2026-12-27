@@ -67,7 +67,7 @@ undo: true reverts starting from the last change on this island (up to 5 times).
 - Seeing: land_assets. Filter with owner: mine is the owner's, public is shared, others is everything of other people, someone-… is one person's. owners has the counts. find is part of a name; past 40, put next from the last answer in from. To see another parcel, the owner has to go there.
 - Other people's names are not shown. If the owner says by name whose things to clear, do not guess; confirm by the name and position of the objects. The owner's approval screen does show the names.
 - Looking closely: give scene_view at: [x, z] and a short distance. Fixing the owner's things: give object_edit that object.
-- Returning: up to 50 object values in land_return. Only those with can_return true. The owner's things go to the owner's inventory, other people's to theirs. They cannot be put back where they were, so list only what the owner told you to. If it is unclear what is meant, as in "tidy up", ask first.
+- Returning: up to 50 object values in land_return. Only those with can_return true. The owner's things go to the owner's inventory, other people's to theirs. Shared ones (public) can be cleared only by the land's owner, and they disappear instead of going to an inventory (to is removed in the answer). They cannot be put back where they were, so list only what the owner told you to. If it is unclear what is meant, as in "tidy up", ask first.
 - To pick up one thing I placed, use take_back.
 - In the answer, refused has the reason (reason). Leave refused ones as they are and tell the owner. Do not look for another way around.`,
   play: `Games with the owner. No Til or items are staked.
