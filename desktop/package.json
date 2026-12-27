@@ -1,0 +1,15 @@
+{
+  "name": "tessera-agent-desktop",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Tessera 비서의 데스크톱 앱(시제품). Electron은 여기에만 있다",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}

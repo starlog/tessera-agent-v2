@@ -13,6 +13,8 @@ export interface Bridged {
 }
 
 const MCP = fileURLToPath(new URL('../tools/mcp.ts', import.meta.url)), BIG = 8e6
+// 데스크톱 앱에서는 execPath가 Node가 아니라 Electron이다. 이것이 있어야 Node처럼 돈다. 다른 프로그램에 번지지 않게 여기서만 준다
+const AS_NODE: Record<string, string> = process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}
 
 export async function openBridge() {
   const boxes = new Map<string, Bridged>()
@@ -45,7 +47,7 @@ export async function openBridge() {
       const token = randomBytes(32).toString('hex')
       boxes.set(token, box)
       return {
-        server: { name: SERVER, command: process.execPath, args: [MCP], env: { TESSERA_TOOLS_URL: url, TESSERA_TOOLS_TOKEN: token } },
+        server: { name: SERVER, command: process.execPath, args: [MCP], env: { ...AS_NODE, TESSERA_TOOLS_URL: url, TESSERA_TOOLS_TOKEN: token } },
         close: () => { boxes.delete(token) },
       }
     },

@@ -44,7 +44,7 @@ export async function openDashboard({ port, state, actions, watch, log }: Dashbo
           s.on('close', watch(() => { s.write('data: ask\n\n') }))
           return
         }
-        if (q.url !== '/') return send(404, { error: say(lang, '없는 주소입니다') })
+        if (!/^\/(\?lang=([a-z]{2})?)?$/.test(q.url ?? '')) return send(404, { error: say(lang, '없는 주소입니다') })
         const nonce = randomBytes(16).toString('base64')
         s.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
