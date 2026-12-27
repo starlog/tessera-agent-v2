@@ -13,7 +13,7 @@ AI 하나는 **엔진** 파일 하나입니다. 서버 연결, 대기열, 비서
    ```ts
    'my-ai': home => myAi(home),
    ```
-   `home.options`는 이용자가 이 엔진에 정한 값(모델, 주소 등)이고, `home.dir`은 이 엔진만 쓰는 폴더입니다. 필요 없으면 받지 않아도 됩니다.
+   `home.options`는 이용자가 이 엔진에 정한 값(모델, 주소 등)이고, `home.dir`은 이 엔진만 쓰는 폴더입니다. 필요 없으면 받지 않아도 됩니다. 스스로 도구를 쓰는 에이전트라면 `home.settings`(주인의 허락 규칙 파일)도 넘깁니다.
 4. 자기 AI를 흉내 내는 가짜를 만들어 공통 시험을 돌립니다. `src/test/engines.test.ts`에 보기가 있습니다.
    ```ts
    contract('my-ai', scene => myAi(fake[scene]))
@@ -39,12 +39,14 @@ AI 하나는 **엔진** 파일 하나입니다. 서버 연결, 대기열, 비서
 - **`can.chat`은 확실할 때만 `true`로 합니다.** 세계의 채팅은 다른 사람도 듣습니다. 비서의 도구 말고는 파일, 웹, 다른 연결을 하나도 쓰지 못할 때만 켜세요.
 - **`can.files`는 에이전트가 허락된 폴더를 스스로 읽을 수 있을 때만 `true`로 합니다.** 그러면 본체가 파일을 쓰고 실행하는 도구를 줍니다. 적지 않으면 일하는 폴더를 읽는 도구만 줍니다.
 - `job.servers`는 주인이 `mcp.json`에 적은 MCP 서버입니다. MCP를 쓰는 에이전트에는 그대로 넘기고, 모델 API를 직접 부른다면 `src/engines/mcp.ts`의 `openServers()`로 도구를 받습니다. 그 도구는 부르기 전에 `on.approve()`로 묻습니다. 엔진이 `settings.json`을 보지 않으면 `unchecked: true`를 붙입니다.
+- `job.memo`는 주인에 대한 기억입니다. 지시문 뒤에 붙입니다. 대화를 이을 때 처음 지시문을 그대로 쓰는 AI라면, 바뀌었을 때 주인의 말 앞에 적어 알립니다(`src/engines/claude/index.ts`의 `news`). 채팅에서는 쓰지 않습니다.
+- `job.off`는 주인이 막은 연결입니다. AI의 계정에 이미 이어진 도구가 있다면 이 이름의 것을 쓰지 못하게 합니다.
 - 세션을 파일로 남기면 `forget()`에서 지웁니다.
 - 실패는 던지지 말고 `error`로 돌려줍니다. 무엇을 하면 되는지 적어 주세요.
 - `signal`이 꺼지면 바로 끝내고, 실행한 프로그램도 함께 끕니다.
 - 엔진이 실행하는 프로그램에 `TESSERA_KEY`를 넘기지 않습니다. 환경 변수는 `src/engines/env.ts`의 `safeEnv()`로 만듭니다.
 
-모델 API를 직접 부르는 엔진의 큰 보기는 `src/engines/local/`입니다. 문맥 줄이기, 도구 묶음, 말만 하고 끝내는 모델 되돌리기가 들어 있습니다.
+프로그램을 켜 두고 MCP로 도구를 주는 엔진의 큰 보기는 `src/engines/claude/`, 모델 API를 직접 부르는 엔진의 큰 보기는 `src/engines/local/`입니다. 문맥 줄이기, 도구 묶음, 말만 하고 끝내는 모델 되돌리기가 들어 있습니다.
 
 ## ACP를 지원하는 에이전트
 [Agent Client Protocol](https://agentclientprotocol.com)은 에이전트를 부리는 공개 규격입니다. 세션 시작, 멈추기, 승인 요청이 있고 MCP 서버도 넘길 수 있습니다. 문서에 따르면 Hermes Agent는 `hermes acp`로, Codex는 `codex-acp` 어댑터로 쓸 수 있습니다. 이 저장소에서 시험해 본 것은 아닙니다.

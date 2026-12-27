@@ -46,7 +46,7 @@ export function example(model: Model = echo): Engine {
         for (let i = 0; i < STEPS; i++) {
           job.signal.throwIfAborted()
           on.step('생각하고 있어요')
-          const reply = await untilStopped(model([{ role: 'system', text: job.system }, ...messages], job.tools.list(), job.signal), job.signal)
+          const reply = await untilStopped(model([{ role: 'system', text: job.system + (job.memo ?? '') }, ...messages], job.tools.list(), job.signal), job.signal)
           messages.push({ role: 'assistant', text: reply.text })
 
           if (reply.tool) {

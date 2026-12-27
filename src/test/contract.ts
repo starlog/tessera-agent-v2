@@ -13,20 +13,21 @@ export type Scene = 'echo' | 'tool' | 'hang' | 'fail'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
-function toolbox(result: ToolResult, bridge?: Bridge) {
+function toolbox(result: ToolResult, bridge: Bridge) {
   const calls: { name: string; input: unknown }[] = []
   const box: Omit<Toolbox, 'mcp'> = {
     list: () => [{ name: 'say', about: '소리 내어 말한다', schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } }],
     async call(name, input) { calls.push({ name, input }); return result },
   }
-  const tools: Toolbox = { ...box, mcp() { if (!bridge) throw new Error('이 시험에는 도구가 없다'); return bridge.add(box).server } }
+  let link: ReturnType<Bridge['add']> | undefined
+  const tools: Toolbox = { ...box, mcp() { return (link ??= bridge.add(box)).server } }
   return { tools, calls }
 }
 
 const quiet: Events = { step() {}, note() {}, usage() {}, async approve() { return { ok: false, why: '거절함' } } }
-const jobOf = (more: Partial<Job> = {}): Job => ({
+const jobOf = (bridge: Bridge, more: Partial<Job> = {}): Job => ({
   text: '첫째 말', system: '비서다', cwd: process.cwd(), mode: 'work',
-  tools: toolbox({ content: [] }).tools, signal: new AbortController().signal, onMore() {}, ...more,
+  tools: toolbox({ content: [] }, bridge).tools, signal: new AbortController().signal, onMore() {}, ...more,
 })
 
 export function contract(name: string, open: (scene: Scene) => Engine | Promise<Engine>) {
@@ -39,54 +40,55 @@ export function contract(name: string, open: (scene: Scene) => Engine | Promise<
       } finally { await engine.close?.(); await bridge.close() }
     })
 
-  check('쓸 수 있는지 알리고 답한다', 'echo', async e => {
-    assert.deepEqual(await e.check(), { ok: true })
-    const r = await e.run(jobOf(), quiet)
+  check('쓸 수 있는지 알리고 답한다', 'echo', async (e, bridge) => {
+    const c = await e.check()
+    assert.ok(c.ok, c.why)
+    const r = await e.run(jobOf(bridge), quiet)
     assert.equal(r.error, undefined)
     assert.match(r.text, /첫째 말/)
   })
 
   check('도구를 부르고 결과를 AI에게 준다', 'tool', async (e, bridge) => {
     const { tools, calls } = toolbox({ content: [{ type: 'text', text: '말했습니다' }] }, bridge)
-    const r = await e.run(jobOf({ tools }), quiet)
+    const r = await e.run(jobOf(bridge, { tools }), quiet)
     assert.deepEqual(calls, [{ name: 'say', input: { text: '안녕' } }])
     assert.match(r.text, /말했습니다/)
   })
 
   check('거절된 것도 AI에게 알리고 일을 마친다', 'tool', async (e, bridge) => {
     const { tools } = toolbox({ content: [{ type: 'text', text: '주인이 거절했습니다' }], error: true }, bridge)
-    const r = await e.run(jobOf({ tools }), quiet)
+    const r = await e.run(jobOf(bridge, { tools }), quiet)
     assert.equal(r.error, undefined)
     assert.match(r.text, /거절했습니다/)
   })
 
-  check('멈추라고 하면 곧 끝낸다', 'hang', async e => {
+  check('멈추라고 하면 곧 끝낸다', 'hang', async (e, bridge) => {
     const halt = new AbortController(), from = Date.now()
     setTimeout(() => halt.abort(), 50)
-    await e.run(jobOf({ signal: halt.signal }), quiet)
+    await e.run(jobOf(bridge, { signal: halt.signal }), quiet)
     assert.ok(Date.now() - from < 5000, '멈추는 데 5초가 넘게 걸렸다')
   })
 
-  check('오류는 던지지 않고 알린다', 'fail', async e => {
-    const r = await e.run(jobOf(), quiet)
+  check('오류는 던지지 않고 알린다', 'fail', async (e, bridge) => {
+    const r = await e.run(jobOf(bridge), quiet)
     assert.ok(r.error, 'Result.error가 비었다')
   })
 
-  check('앞의 대화를 잇는다', 'echo', async e => {
-    const { session } = await e.run(jobOf(), quiet)
+  check('앞의 대화를 잇는다', 'echo', async (e, bridge) => {
+    const { session } = await e.run(jobOf(bridge), quiet)
     assert.ok(session, 'Result.session이 비었다')
-    const r = await e.run(jobOf({ text: '둘째 말', session }), quiet)
+    const r = await e.run(jobOf(bridge, { text: '둘째 말', session }), quiet)
     assert.match(r.text, /첫째 말/)
     assert.match(r.text, /둘째 말/)
   }, 'resume')
 
-  check('일하는 중에 온 말을 받는다', 'echo', async e => {
-    const r = await e.run(jobOf({ onMore(take) { setTimeout(() => take('덧붙인 말'), 10) } }), quiet)
+  check('일하는 중에 온 말을 받는다', 'echo', async (e, bridge) => {
+    const r = await e.run(jobOf(bridge, { onMore(take) { setTimeout(() => take('덧붙인 말'), 10) } }), quiet)
     assert.match(r.text, /덧붙인 말/)
   }, 'steer')
 
   check('도구가 준 그림을 AI에게 준다', 'tool', async (e, bridge) => {
     const { tools } = toolbox({ content: [{ type: 'image', data: PNG, mimeType: 'image/png' }] }, bridge)
-    assert.match((await e.run(jobOf({ tools }), quiet)).text, /image\/png/)
+    assert.match((await e.run(jobOf(bridge, { tools }), quiet)).text, /image\/png/)
   }, 'images')
 }

@@ -1,13 +1,14 @@
 // 쓸 수 있는 엔진의 목록. 새 엔진은 여기에 한 줄로 더한다
+import { claude } from './claude/index.ts'
 import { local } from './local/index.ts'
 import type { Engine, EngineHome } from './types.ts'
 
 type Open = (home: EngineHome) => Engine
 
 export const engines: Record<string, Open> = {
+  claude,
   ollama: home => local('ollama', home),
   lmstudio: home => local('lmstudio', home),
-  // claude는 옮기는 중이다
 }
 
 /** 기본 엔진은 없다. 어떤 AI를 쓸지는 이용자가 정한다 */

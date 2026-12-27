@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
+    "defaultMode": "default",
+    "disableAutoMode": "disable",
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "WebSearch",
+      "mcp__claude_ai_Slack__slack_search_public",
+      "mcp__claude_ai_Slack__slack_search_channels",
+      "mcp__claude_ai_Slack__slack_search_users",
+      "mcp__claude_ai_Slack__slack_read_channel",
+      "mcp__claude_ai_Slack__slack_read_thread"
+    ],
+    "ask": [
+      "mcp__claude_ai_Slack__slack_search_public(content_types:*files*)",
+      "mcp__claude_ai_Slack__slack_search_channels(channel_types:*private*)",
+      "mcp__claude_ai_Slack__slack_read_channel(channel_id:D*)",
+      "mcp__claude_ai_Slack__slack_read_channel(channel_id:U*)",
+      "mcp__claude_ai_Slack__slack_read_channel(channel_id:W*)",
+      "mcp__claude_ai_Slack__slack_read_channel(channel_id:G*)",
+      "mcp__claude_ai_Slack__slack_read_thread(channel_id:D*)",
+      "mcp__claude_ai_Slack__slack_read_thread(channel_id:U*)",
+      "mcp__claude_ai_Slack__slack_read_thread(channel_id:W*)",
+      "mcp__claude_ai_Slack__slack_read_thread(channel_id:G*)"
+    ],
+    "deny": [
+      "Bash",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Read(./.tessera/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/mcp.json)",
+      "Read(**/.mcp.json)",
+      "mcp__tessera",
+      "mcp__tessera-agent"
+    ]
+  }
+}

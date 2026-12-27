@@ -1,0 +1,233 @@
+// 이용자가 설치하고 로그인한 Claude Code를 claude -p로 부리는 엔진.
+// 비서의 도구는 본체의 승인 문이 지키고, 그 밖의 도구는 settings.json과 on.approve가 지킨다
+import { createHash, randomUUID } from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+import { openBridge, type Bridge } from '../../core/bridge.ts'
+import { safeEnv } from '../env.ts'
+import type { Engine, EngineHome, Events, Job, Result, ToolResult } from '../types.ts'
+import { startAgent, type Agent, type Ears } from './agent.ts'
+import { check, limits, stateOf, type Program } from './status.ts'
+
+const THINK = '생각하고 있어요'
+const LOST = '(이 컴퓨터에 앞의 대화 기록이 없어 새로 시작합니다. 앞의 내용이 필요하면 주인에게 물으세요.)\n\n'
+const STOPPED = '멈췄습니다'
+const TEMP = /^(mcp-.*\.json|prompt-.*\.md)$/
+
+/** 일하는 중에 화면에 보일 말. 비서의 도구는 ToolInfo.doing을 쓴다 */
+const DOING: Record<string, string> = {
+  Read: '파일을 읽고 있어요', Grep: '파일을 찾아보고 있어요', Glob: '파일을 찾아보고 있어요',
+  WebSearch: '웹에서 찾아보고 있어요', WebFetch: '웹 페이지를 읽고 있어요',
+  Agent: '여러 갈래로 나눠 알아보고 있어요', ToolSearch: '쓸 도구를 고르고 있어요',
+}
+
+/** 채팅의 답은 남도 듣는다. 비공개 자료에 닿는 길을 모두 뺀다: claude.ai 커넥터와 다른 MCP, 내장 도구, 설정과 CLAUDE.md, 스킬, 자동 기억 */
+const chatArgs = (own: string) => [
+  '--strict-mcp-config', '--tools', '', '--setting-sources', '', '--disable-slash-commands',
+  '--settings', JSON.stringify({ permissions: { defaultMode: 'default', disableAutoMode: 'disable', disableBypassPermissionsMode: 'disable', allow: [own] } }),
+]
+const CHAT_ENV = { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' }
+
+interface Desk {
+  agent: Agent
+  /** 이것이 달라지면 새로 켠다 */
+  sig: string
+  session: string
+  /** 지금 하는 일. 승인을 물을 곳이다 */
+  on: Events | null
+  timer?: NodeJS.Timeout
+  wipe(): void
+}
+
+export function claude({ dir, options, settings }: EngineHome): Engine {
+  const text = (k: string) => (typeof options[k] === 'string' ? options[k].trim() : '')
+  const count = (k: string, or: number, most: number) => { const n = Number(options[k] ?? or); return Number.isFinite(n) ? Math.min(most, Math.max(0, n)) : or }
+  const bin = text('bin') || 'claude', model = text('model')
+  const warmFor = count('warm', 5, 60) * 60_000 // 답한 뒤 켜 두는 시간(분). 이어서 말하면 도구 목록이 문맥에 다시 쌓이지 않는다
+  const most = count('keep', 2, 10) // 켜 둘 수
+  const env = { ...safeEnv(), MCP_TOOL_TIMEOUT: String(20 * 60_000) } // 승인을 오래 기다릴 수 있다
+
+  const warm = new Map<string, Desk>(), busy = new Set<Desk>(), ending = new Map<string, Promise<void>>()
+  let bridge: Promise<Bridge> | null = null, closed = false
+
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  for (const f of fs.readdirSync(dir)) if (TEMP.test(f)) fs.rmSync(path.join(dir, f), { force: true }) // 갑자기 꺼져 남은 것
+  const cwdOf = (): Program => ({ bin, env, cwd: dir })
+
+  // ---------- 세션마다 알려 준 기억 ----------
+  // claude는 대화를 이을 때 처음 받은 지시문을 그대로 쓴다. 그 뒤에 바뀐 기억은 말로 알려야 한다. 내용은 적지 않고 같은지만 알 수 있게 남긴다
+  const TOLD = path.join(dir, 'told.json'), hash = (s: string) => createHash('sha256').update(s).digest('hex')
+  const told = new Map<string, string>()
+  try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(TOLD, 'utf8')))) told.set(k, String(v)) } catch { /* 처음 */ }
+  function remember(session: string, aside: string | null): void {
+    if (aside === null ? !told.delete(session) : told.get(session) === hash(aside)) return
+    if (aside !== null) { told.delete(session); told.set(session, hash(aside)) }
+    while (told.size > 1000) told.delete(told.keys().next().value!)
+    fs.writeFileSync(TOLD + '.tmp', JSON.stringify(Object.fromEntries(told)), { mode: 0o600 })
+    fs.renameSync(TOLD + '.tmp', TOLD)
+  }
+  function asideOf(job: Job): string {
+    if (job.mode === 'chat') return ''
+    const off = job.off?.length ? `\n\n주인이 비서 창의 연결 탭에서 막은 연결: ${job.off.join(', ')}. 이것이 있어야 하는 일이면 할 수 없다고 하고, 비서 → 연결에서 켜면 된다고 알린다.\n` : ''
+    return off + (job.memo ?? '')
+  }
+
+  /** 막은 연결은 settings.json을 옮겨 적은 파일에 더해 준다. 규칙의 경로가 같은 뜻이 되도록 같은 폴더에 둔다 */
+  function settingsFor(off: string[]): { file: string; raw: string } {
+    if (!settings) throw new Error('settings.json의 경로가 없습니다. 허락 규칙 없이 켜지 않습니다')
+    const raw = fs.readFileSync(settings, 'utf8'), all = JSON.parse(raw)
+    if (!off.length) return { file: settings, raw }
+    all.deniedMcpServers = [...(Array.isArray(all.deniedMcpServers) ? all.deniedMcpServers : []), ...off.map(n => ({ serverName: `claude.ai ${n}` }))]
+    const file = settings.replace(/(\.json)?$/, '.link.json'), next = JSON.stringify(all, null, 2) + '\n'
+    fs.writeFileSync(file + '.tmp', next, { mode: 0o600 })
+    fs.renameSync(file + '.tmp', file)
+    return { file, raw: next }
+  }
+
+  // ---------- 켜고 끄기 ----------
+  /** 같은 세션을 두 곳에서 쓰지 않도록, 다 꺼질 때까지 새로 켜지 않는다 */
+  function leave(d: Desk, how: 'end' | 'kill'): void {
+    clearTimeout(d.timer)
+    if (warm.get(d.session) === d) warm.delete(d.session)
+    d.agent[how]()
+    const gone = d.agent.gone.then(() => { if (ending.get(d.session) === gone) ending.delete(d.session) })
+    ending.set(d.session, gone)
+  }
+  function park(d: Desk): void {
+    if (!warmFor || !most || closed || d.agent.dead) return leave(d, 'end')
+    d.wipe()
+    warm.set(d.session, d)
+    d.timer = setTimeout(() => leave(d, 'end'), warmFor)
+    d.timer.unref()
+    void d.agent.gone.then(() => { if (warm.get(d.session) === d) { clearTimeout(d.timer); warm.delete(d.session) } })
+    if (warm.size > most) leave(warm.values().next().value!, 'end')
+  }
+
+  /** claude가 허락되지 않은 도구를 쓰려 할 때 부르는 도구. 조금이라도 어긋나면 거절한다 */
+  async function permit(d: { on: Events | null }, own: string, input: unknown): Promise<ToolResult> {
+    const { tool_name: tool, input: values = {} } = (input ?? {}) as { tool_name?: unknown; input?: unknown }
+    let a: { ok: boolean; why?: string } = { ok: false }
+    if (typeof tool !== 'string' || !d.on) a.why = '확인할 수 없어 거절했습니다'
+    else if (tool.startsWith(own + '__')) a.ok = true // 비서의 도구는 부를 때 본체가 묻는다
+    else try { a = await d.on.approve({ tool, input: values }) } catch { a.why = '승인을 물을 수 없습니다' }
+    return { content: [{ type: 'text', text: JSON.stringify(a.ok === true ? { behavior: 'allow', updatedInput: values } : { behavior: 'deny', message: a.why || '거절함' }) }] }
+  }
+
+  async function start(job: Job, session: string, old: boolean, sig: string, file: string): Promise<Desk> {
+    const studio = job.tools.mcp(), own = `mcp__${studio.name}`, chat = job.mode === 'chat', id = randomUUID()
+    const config = path.join(dir, `mcp-${id}.json`), prompt = path.join(dir, `prompt-${id}.md`)
+    const now: { on: Events | null } = { on: null }
+    const spec = ({ command, args, env }: typeof studio) => ({ type: 'stdio', command, args, env })
+    let shut = () => {}
+    const servers: Record<string, unknown> = {}
+    if (!chat) {
+      bridge ??= openBridge()
+      const door = (await bridge).add({
+        list: () => [{ name: 'request', about: '도구를 써도 되는지 주인에게 묻는다. Claude Code가 부르며 모델이 직접 부르지 않는다', schema: { type: 'object', properties: { tool_name: { type: 'string' }, input: { type: 'object' }, tool_use_id: { type: 'string' } }, required: ['tool_name', 'input'] } }],
+        call: (_, input) => permit(now, own, input),
+      })
+      shut = door.close
+      Object.assign(servers, job.servers, { approval: spec(door.server) })
+    }
+    servers[studio.name] = spec(studio)
+
+    // 토큰과 기억은 명령줄에 적지 않는다. 명령줄은 이 컴퓨터의 다른 사용자도 볼 수 있다
+    fs.writeFileSync(config, JSON.stringify({ mcpServers: servers }), { mode: 0o600 })
+    fs.writeFileSync(prompt, job.system + asideOf(job), { mode: 0o600 })
+    const wipe = () => { for (const f of [config, prompt]) fs.rmSync(f, { force: true }) }
+    const agent = startAgent(bin, [
+      '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages', '--verbose',
+      '--permission-mode', 'default', old ? '--resume' : '--session-id', session,
+      '--append-system-prompt-file', prompt, '--mcp-config', config,
+      ...(chat ? chatArgs(own) : ['--setting-sources', 'project,local', '--settings', file, '--permission-prompt-tool', 'mcp__approval__request', '--allowedTools', own]),
+      ...(model ? ['--model', model] : []),
+    ], { cwd: job.cwd, env: chat ? { ...env, ...CHAT_ENV } : env })
+    void agent.gone.then(() => { wipe(); shut() })
+    return Object.assign(now, { agent, sig, session, wipe })
+  }
+
+  async function run(job: Job, on: Events): Promise<Result> {
+    if (model.startsWith('-') || /\s/.test(model)) throw new Error('모델 이름이 올바르지 않습니다')
+    const chat = job.mode === 'chat', set = chat ? { file: '', raw: '' } : settingsFor(job.off ?? [])
+    const names = job.tools.list().map(t => t.name), doing = new Map(job.tools.list().map(t => [`mcp__${job.tools.mcp().name}__${t.name}`, t.doing]))
+    const sig = JSON.stringify([job.mode, job.cwd, job.system, set.raw, names, job.tools.mcp(), job.servers]), aside = asideOf(job)
+    let session = job.session, begun = false, d: Desk | null = null
+    const more: string[] = [], said: string[] = [] // said는 새로 켜게 되면 다시 할 말이다
+
+    job.onMore(s => { said.push(s); if (d && begun) d.agent.add(s); else more.push(s) })
+    const halt = () => { if (d) leave(d, 'kill') }
+    job.signal.addEventListener('abort', halt)
+    const ears: Ears = {
+      onTool: name => on.step(doing.get(name) ?? DOING[name] ?? (name.startsWith('mcp__') ? `${name.replace(/^mcp__(claude_ai_)?/, '').split('__')[0]!.replaceAll('_', ' ')}에서 일을 보고 있어요` : '일하고 있어요')),
+      onThink: () => on.step(THINK),
+      onNote: s => on.note(s),
+      onUsage: u => on.usage(u),
+      onStart(id, servers) {
+        session = id || d!.session
+        const mine = Object.keys(job.servers ?? {}), list = servers.flatMap(s => { const state = stateOf(s.status); return mine.includes(s.name) && state !== 'wait' ? [{ name: s.name, state }] : [] })
+        if (!chat && list.length) on.links?.(list)
+      },
+    }
+
+    try {
+      for (let lost = false; ; lost = true) {
+        const old = lost ? undefined : job.session, kept = old && warm.get(old)
+        if (kept && kept.sig === sig && !kept.agent.dead) {
+          clearTimeout(kept.timer)
+          warm.delete(kept.session)
+          d = kept
+        } else {
+          if (kept) leave(kept, 'end')
+          if (old) await ending.get(old)
+          if (job.signal.aborted) return { text: '', error: STOPPED, ...(session && { session }) }
+          d = await start(job, old ?? randomUUID(), !!old, sig, set.file)
+        }
+        busy.add(d)
+        d.on = on
+        if (job.signal.aborted) halt() // 켜는 사이에 멈췄다
+        const news = old && !chat && told.get(old) !== hash(aside) ? `(알림: 비서의 기억이나 막은 연결이 바뀌었습니다. 앞에 적힌 것 대신 이것을 봅니다.)${aside || '\n지금은 적어 둔 기억도 막은 연결도 없습니다.'}\n\n## 주인의 말\n` : ''
+        begun = true
+        const first = (lost ? LOST : '') + news + job.text, heard = await d.agent.turn([first, ...(lost ? said : more.splice(0))], ears)
+        begun = false
+        busy.delete(d)
+        d.on = null
+
+        if (job.signal.aborted) return { text: '', error: STOPPED, ...(session && { session }) }
+        if (heard.alive) {
+          const { text } = heard, id = session ?? d.session
+          d.session = id
+          if (!chat) remember(id, aside)
+          if (chat) leave(d, 'end')
+          else park(d)
+          return { text, session: id }
+        }
+        if (old && /No conversation found/i.test(heard.error ?? '')) { session = undefined; remember(old, null); continue }
+        return { text: heard.text, error: heard.error ?? 'claude가 꺼졌습니다', ...(session && { session }) }
+      }
+    } finally { job.signal.removeEventListener('abort', halt) }
+  }
+
+  return {
+    name: 'claude',
+    can: { resume: true, images: true, steer: true, chat: true, files: true },
+    check: () => check(cwdOf()),
+    limits: () => limits(cwdOf()),
+    async run(job, on) {
+      try { return await run(job, on) } catch (e) { return { text: '', error: e instanceof Error ? e.message : String(e), ...(job.session && { session: job.session }) } }
+    },
+    /** 켜 둔 것과 남긴 표시를 지운다. Claude Code가 스스로 적은 대화 기록(~/.claude)은 건드리지 않는다 */
+    async forget(session) {
+      const d = warm.get(session)
+      if (d) leave(d, 'end')
+      remember(session, null)
+      await ending.get(session)
+    },
+    async close() {
+      closed = true
+      for (const d of [...warm.values()]) leave(d, 'end')
+      for (const d of [...busy]) leave(d, 'kill')
+      await Promise.all(ending.values())
+      await (await bridge)?.close()
+    },
+  }
+}

@@ -15,8 +15,11 @@ export interface Engine {
     /** 주인이 허락한 폴더를 스스로 읽을 수 있다. true면 본체가 그 폴더에 쓰고 실행하는 도구를 주고, 아니면 일하는 폴더를 읽는 도구만 준다 */
     files?: boolean
   }
-  /** 쓸 수 있는지 본다(설치, 로그인, 주소). 안 되면 why에 무엇을 하면 되는지 적는다 */
-  check(): Promise<{ ok: boolean; why?: string }>
+  /** 쓸 수 있는지 본다(설치, 로그인, 주소). 안 되면 why에 무엇을 하면 되는지 적는다. 되지만 알아 둘 것이 있어도 why에 적는다.
+   * links는 AI의 계정에 이미 이어진 도구다. AI를 부르지 않고 알 수 있을 때만 준다 */
+  check(): Promise<{ ok: boolean; why?: string; links?: Link[] }>
+  /** 요금제의 사용률. AI를 부르지 않고 알 수 있을 때만 만든다. 모르면 빈 배열 */
+  limits?(): Promise<Limit[]>
   /** 일 하나를 처리한다. 실패는 던지지 않고 Result.error로 알린다. signal이 꺼지면 바로 끝낸다 */
   run(job: Job, on: Events): Promise<Result>
   /** 주인이 대화를 지웠다. 이 세션에 남긴 것을 지운다 */
@@ -31,6 +34,8 @@ export interface EngineHome {
   dir: string
   /** 이용자가 이 엔진에 정한 값(모델, 주소 등). 엔진이 검사한다 */
   options: Record<string, unknown>
+  /** 주인의 허락 규칙(settings.json)의 경로. 스스로 도구를 쓰는 에이전트에 넘긴다 */
+  settings?: string
 }
 
 export interface Job {
@@ -38,6 +43,8 @@ export interface Job {
   text: string
   /** 비서의 지시문 */
   system: string
+  /** 주인에 대한 기억. 지시문 뒤에 붙인다. 일마다 바뀔 수 있으므로, 지시문을 처음에만 받는 AI에는 바뀌었을 때 말로 알린다 */
+  memo?: string
   /** 이 엔진이 전에 준 세션 번호 */
   session?: string
   /** 일하는 폴더 */
@@ -47,6 +54,8 @@ export interface Job {
   tools: Toolbox
   /** 주인이 mcp.json에 적은 MCP 서버. 그 도구를 부르기 전에는 on.approve로 묻는다. chat에서는 주지 않는다 */
   servers?: Record<string, ServerSpec>
+  /** 주인이 막은 연결의 이름. AI의 계정에 이어진 것이라도 쓰지 못하게 한다 */
+  off?: string[]
   signal: AbortSignal
   /** 일하는 중에 온 말을 받을 함수를 건다. can.steer일 때만 쓴다 */
   onMore(take: (text: string) => void): void
@@ -86,6 +95,8 @@ export interface Ask {
 }
 /** mcp.json에 적힌 모양 그대로다 */
 export interface ServerSpec { type?: string; command?: string; args?: string[]; env?: Record<string, string>; url?: string; headers?: Record<string, string> }
+/** percent는 0~100, reset은 다시 0이 되는 때(밀리초). 모르면 0 */
+export interface Limit { kind: 'session' | 'week' | 'model'; name?: string; percent: number; reset: number }
 export interface Link { name: string; state: 'on' | 'login' | 'off'; why?: string }
 
 /** 비서의 도구. 승인은 본체가 실행 직전에 확인하므로 엔진은 신경 쓰지 않아도 된다 */
