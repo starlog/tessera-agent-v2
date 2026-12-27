@@ -10,7 +10,7 @@ export default tool({
   doing: '명령을 실행하려는 참이에요',
   destroys: true,
   needs: 'run',
-  detail: (input, { files }) => files.ask(input),
+  detail: (input, { files, tr }) => files.ask(input, tr),
   run(input, { files, signal, log }) {
     log(`file_run: ${input.dir}`)
     return files.run(input, signal)

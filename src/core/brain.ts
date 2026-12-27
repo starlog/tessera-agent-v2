@@ -1,6 +1,7 @@
 // 어떤 AI를 쓸지 정하고 엔진을 켜 둔다. 대시보드에서 바꾸면 다음 일부터 새 엔진이 맡고, 하던 일은 앞의 엔진이 마친다
 import type { Engine, EngineHome, EngineKind, ModelChoice } from '../engines/types.ts'
 import { loadJson, saveJson } from '../store.ts'
+import { say, type Lang } from '../words.ts'
 
 /** 이용자가 고칠 수 있는 문제다. 글을 그대로 화면에 보인다 */
 export class BadChoice extends Error {}
@@ -76,12 +77,12 @@ export function openBrain({ kinds, file, first, home }: BrainOptions) {
     /** 답한 뒤 켜 둘 시간. 게임에서 정하므로 적어 두지 않는다 */
     warm(minutes: number): void { for (const o of Object.values(options)) o.warm = minutes },
 
-    /** 화면에 보일 것. 토큰은 있는지만 알린다 */
-    view: () => ({
+    /** 화면에 보일 것. 토큰은 있는지만 알린다. 엔진이 적은 글은 여기서 옮긴다 */
+    view: (lang?: Lang) => ({
       engine: name, model: model(),
       kinds: Object.entries(kinds).map(([k, x]) => ({
-        name: k, title: x.title ?? k, about: x.about ?? '', listed: !!x.models, buttons: (x.buttons ?? []).map(({ id, label, doing }) => ({ id, label, doing })),
-        fields: fieldsOf(k).map(f => ({ ...f, ...(f.type === 'secret' ? { saved: !!options[k]![f.key] } : { value: options[k]![f.key] ?? f.initial ?? '' }) })),
+        name: k, title: x.title ?? k, about: say(lang, x.about ?? ''), listed: !!x.models, buttons: (x.buttons ?? []).map(({ id, label, doing }) => ({ id, label: say(lang, label), doing: say(lang, doing) })),
+        fields: fieldsOf(k).map(f => ({ ...f, label: say(lang, f.label), ...(f.type === 'secret' ? { saved: !!options[k]![f.key] } : { value: options[k]![f.key] ?? f.initial ?? '' }) })),
       })),
     }),
     async save(k: unknown, given: unknown): Promise<void> {

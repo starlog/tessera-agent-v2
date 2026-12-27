@@ -160,6 +160,54 @@ test('부르기와 돌려보내기와 채팅에서 넘어온 말을 알아듣게
   assert.deepEqual(w.all('step', c), [])
 })
 
+test('주인의 언어: 알려 준 언어로 답하게 하고 진행과 승인도 그 언어로 보인다. 알려 주지 않으면 전과 똑같다', async t => {
+  const { w, end } = await open(t), prompt = (f: string) => fs.readFileSync(new URL(`../prompts/${f}.md`, import.meta.url), 'utf8')
+  const read = async (more: object) => { const a = w.say('살림', undefined, more); return { a, prompt: JSON.parse(await end(a, /^\{/)).prompt as string } }
+  const ko = await read({}), odd = await read({ lang: 'xx' }), ja = await read({ lang: 'ja' }), chat = await read({ lang: 'es', open: true })
+  assert.equal(ko.prompt, prompt('work'))
+  assert.equal(odd.prompt, prompt('work'))
+  assert.ok(ja.prompt.startsWith(prompt('work') + '\n\n## 답하는 언어\n주인의 화면 언어는 일본어다'))
+  assert.ok(chat.prompt.startsWith(prompt('chat') + '\n\n## 답하는 언어\n주인의 화면 언어는 스페인어다'))
+  assert.equal(w.all('step', ko.a)[0].step, '맡긴 일을 읽고 있어요')
+  assert.equal(w.all('step', ja.a)[0].step, '頼まれたことを読んでいます')
+
+  const { a } = ja, ask = '묻기 ' + JSON.stringify(['WebFetch', { url: 'https://example.com' }])
+  for (const [lang, title] of [['en', 'Read a web page'], [undefined, '웹 읽기']] as const) {
+    w.asked = null
+    const b = w.say(ask, undefined, { ...(lang && { lang }) }), q = await until(() => w.asked, '승인 요청')
+    assert.deepEqual([q.tool, q.kind], [title, 'WebFetch'])
+    w.answers.push({ id: q.id, ok: true })
+    await end(b, /allow/)
+  }
+  // 이어 하는 대화에서는 바뀔 때 한 번만 말로도 알린다
+  w.say('하나', a, { lang: 'ja' })
+  await end(a, /^했습니다: 하나$/)
+  w.say('둘', a, { lang: 'en' })
+  await end(a, /^했습니다: \(알림: 주인의 화면 언어가 영어로 바뀌었습니다[^]*\n\n둘$/)
+  w.say('셋', a)
+  await end(a, /^했습니다: \(알림: 주인의 화면 언어가 한국어로[^]*\n\n셋$/)
+  w.say('넷', a)
+  await end(a, /^했습니다: 넷$/)
+})
+
+test('일하는 중에 언어가 바뀌면 그 말부터 따르고, 쉬는 대화도 마지막 언어로 안내한다', async t => {
+  const { w, end, data } = await open(t), a = w.say('오래')
+  await until(() => w.all('step', a).length, '시작')
+  await pause(400)
+  w.say('이것도', a, { lang: 'zh' })
+  await until(() => w.all('step', a).some(m => m.step === '正在阅读你刚说的话'), '덧붙임')
+  w.stops.push(a)
+  await end(a, /^已停止。$/)
+  await until(() => !w.stops.length, '받음')
+  w.stops.push(a)
+  await until(() => w.said(a).length === 2, '쉬는 대화')
+  assert.equal(w.said(a)[1], '已停止。')
+  const file = fs.readdirSync(path.join(data, 'engines/claude')).find(f => f.endsWith('.fake'))!
+  assert.match(JSON.parse(fs.readFileSync(path.join(data, 'engines/claude', file), 'utf8')).heard.at(-1), /^\(알림: 주인의 화면 언어가 중국어\(간체\)로[^]*\n\n이것도$/)
+  w.say('다시 한국어', a) // 멈춘 일에서 이미 전해졌을 수 있으므로 되돌아온 것도 알린다
+  await end(a, /주인의 화면 언어가 한국어로[^]*다시 한국어$/)
+})
+
 test('시간 제한을 넘으면 멈추고, AI의 오류는 안내로 알린다', async t => {
   const { w, dir, end } = await open(t, { TIMEOUT_MIN: '1' })
   assert.throws(() => readConfig(envOf(dir, w.url, { TIMEOUT_MIN: '0' })), BadConfig)
@@ -167,6 +215,7 @@ test('시간 제한을 넘으면 멈추고, AI의 오류는 안내로 알린다'
   const a = w.say('안 되는 일')
   await end(a, /^오류가 나서 끝내지 못했습니다\.\n한도를 다 썼습니다/)
   assert.equal(w.all('say', a).at(-1).sys, true)
+  await end(w.say('안 되는 일', undefined, { lang: 'en' }), /^An error stopped this from finishing\.\n한도를 다 썼습니다/)
 })
 
 test('연결이 끊기면 다시 잇고, 답은 끝까지 다시 보낸다', async t => {

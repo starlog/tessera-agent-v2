@@ -4,7 +4,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eceaf2);--soft:light-dark(#5b5a63,#a9a8b8);--rule:light-dark(#d5d5dc,#34364a);--fill:light-dark(#f3f3f6,#181a29);--blue:light-dark(#1d2bd8,#98a3ff);--on:light-dark(#fff,#0d0e18);--red:light-dark(#b3261e,#ff9d94)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}:lang(ja) body,:lang(zh) body{word-break:normal}
 header,main{max-width:1200px;margin:auto;padding:24px max(16px,3vw)}
 header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding-bottom:0}
 h1{font-size:26px;line-height:1.2;margin:0}h2{font-size:19px;margin:0 0 12px}p{margin:0}
@@ -52,7 +52,7 @@ pre{margin:0;max-height:300px;overflow:auto;background:var(--fill);padding:12px;
 <p id="said" class="said" role="status"></p>
 </form></section>
 <section><h2>읽을 폴더</h2>
-<p class="soft gap">비서가 일하는 폴더 말고 더 읽을 수 있는 곳입니다. 적은 폴더의 파일은 <b>승인 없이</b> 읽습니다. 다음에 시작하는 일부터 적용되고, 로컬 모델에는 적용되지 않습니다.</p>
+<p class="soft gap" id="folder-about">비서가 일하는 폴더 말고 더 읽을 수 있는 곳입니다. 적은 폴더의 파일은 <b>승인 없이</b> 읽습니다. 다음에 시작하는 일부터 적용되고, 로컬 모델에는 적용되지 않습니다.</p>
 <form id="folder-form">
 <div id="folders"></div>
 <button type="button" id="folder-add" class="gap">폴더 더하기</button>
@@ -75,18 +75,30 @@ pre{margin:0;max-height:300px;overflow:auto;background:var(--fill);padding:12px;
 </main>
 <script>
 {
+// 화면의 말은 브라우저의 언어를 따르되 공개한 언어(open)만 쓴다. 표는 words.ts의 SCREEN이고 한국어 원문이 열쇠다
+const { open: OPEN = ['ko'], langs: LANGS = ['ko'], words: WORDS = {} } = /*WORDS*/{}
+const langOf = v => String(v).toLowerCase().split('-')[0]
+const TAG = (navigator.languages ?? [navigator.language]).find(v => OPEN.includes(langOf(v))) ?? (OPEN.includes('en') ? 'en' : 'ko'), LANG = langOf(TAG), LOCALE = LANG === 'ko' ? 'ko-KR' : TAG
+const tr = (key, ...v) => (WORDS[key]?.[LANGS.indexOf(LANG) - 1] ?? key).replace(/\{(\d)\}/g, (s, i) => (i < v.length ? String(v[i]) : s))
+document.documentElement.lang = LANG
+if (LANG !== 'ko') { // 이미 적혀 있는 글을 옮긴다. 가운데가 굵은 문단은 따로 한다
+  const p = document.getElementById('folder-about'), parts = tr('비서가 일하는 폴더 말고 더 읽을 수 있는 곳입니다. 적은 폴더의 파일은 *승인 없이* 읽습니다. 다음에 시작하는 일부터 적용되고, 로컬 모델에는 적용되지 않습니다.').split('*')
+  p.childNodes.forEach((x, i) => { x.textContent = parts[i] })
+  const walk = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT)
+  while (walk.nextNode()) { const x = walk.currentNode, k = x.data.trim(); if (Object.hasOwn(WORDS, k)) x.data = x.data.replace(k, () => tr(k)) }
+}
 const $ = id => document.getElementById(id)
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e }
 async function api(path, body) {
-  const r = await fetch('/api/' + path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), o = await r.json()
+  const r = await fetch('/api/' + path, { headers: { 'X-Lang': LANG, ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { method: 'POST', body: JSON.stringify(body) }) }), o = await r.json()
   if (!r.ok) throw new Error(o.error || 'HTTP ' + r.status)
   return o
 }
-const n = v => (v || 0).toLocaleString('ko-KR')
+const n = v => (v || 0).toLocaleString(LOCALE)
 const short = v => (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v || 0))
-const dur = s => (s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : s >= 60 ? `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초` : `${Math.round(s)}초`)
-const END = { done: '끝', error: '오류', stop: '멈춤', time: '시간 초과', exit: '꺼짐', drop: '대화 지움' }
-const LINK = { on: '연결됨', login: '로그인 필요', off: '연결 안 됨', wait: '일할 때 연결' }
+const dur = s => (s >= 3600 ? tr('{0}시간 {1}분', Math.floor(s / 3600), Math.floor(s % 3600 / 60)) : s >= 60 ? tr('{0}분 {1}초', Math.floor(s / 60), Math.round(s % 60)) : tr('{0}초', Math.round(s)))
+const END = { done: tr('끝'), error: tr('오류'), stop: tr('멈춤'), time: tr('시간 초과'), exit: tr('꺼짐'), drop: tr('대화 지움') }
+const LINK = { on: tr('연결됨'), login: tr('로그인 필요'), off: tr('연결 안 됨'), wait: tr('일할 때 연결') }
 let S = null, first = true, asked = 0, models = [], rev = ''
 const telling = id => (text, err) => { $(id).textContent = text; $(id).className = 'said' + (err ? ' err' : '') }
 const say = telling('said'), sayFolder = telling('folder-said')
@@ -111,8 +123,8 @@ async function loadModels() {
   if (!box) return
   const now = box.value, options = values()
   const fill = none => {
-    const L = models.map(m => { const o = el('option', m.name + (m.warn ? ' (비서로 쓰기 어려움)' : '')); o.value = m.id; return o })
-    if (now && !models.some(m => m.id === now)) { const o = el('option', `${now} (목록에 없음)`); o.value = now; L.unshift(o) }
+    const L = models.map(m => { const o = el('option', m.warn ? tr('{0} (비서로 쓰기 어려움)', m.name) : m.name); o.value = m.id; return o })
+    if (now && !models.some(m => m.id === now)) { const o = el('option', tr('{0} (목록에 없음)', now)); o.value = now; L.unshift(o) }
     if (!now) { const o = el('option', none); o.value = ''; L.unshift(o) }
     box.replaceChildren(...L)
     box.value = now
@@ -122,8 +134,8 @@ async function loadModels() {
     const r = await api('models', { engine: name, options })
     if (mine !== asked) return
     models = r.models
-    fill(models.length ? '모델을 고르세요' : '설치된 모델이 없습니다')
-  } catch (e) { if (mine === asked) { models = []; fill('목록을 받지 못했습니다'); say(e.message, true) } }
+    fill(models.length ? tr('모델을 고르세요') : tr('설치된 모델이 없습니다'))
+  } catch (e) { if (mine === asked) { models = []; fill(tr('목록을 받지 못했습니다')); say(e.message, true) } }
 }
 async function busy(button, words, f) {
   button.disabled = true
@@ -140,12 +152,12 @@ function showFields() {
   for (const f of k?.fields ?? []) {
     const listed = f.type === 'model' && k.listed, label = el('label', undefined, 'f'), box = el(listed ? 'select' : 'input')
     box.dataset.key = f.key
-    if (listed) { const o = el('option', f.value || '불러오는 중'); o.value = f.value; box.append(o); box.onchange = aboutModel }
+    if (listed) { const o = el('option', f.value || tr('불러오는 중')); o.value = f.value; box.append(o); box.onchange = aboutModel }
     else {
       box.type = { number: 'number', secret: 'password' }[f.type] ?? 'text'
       box.autocomplete = 'off'
       box.spellcheck = false
-      if (f.type === 'secret') box.placeholder = f.saved ? '저장되어 있음' : ''
+      if (f.type === 'secret') box.placeholder = f.saved ? tr('저장되어 있음') : ''
       else box.value = f.value
       if (f.type === 'url') box.onchange = loadModels
       if (f.hints) { const d = el('datalist'); d.id = 'hints-' + f.key; d.append(...f.hints.map(h => { const o = el('option'); o.value = h; return o })); box.setAttribute('list', d.id); label.append(d) }
@@ -153,18 +165,18 @@ function showFields() {
     label.prepend(el('span', f.label), box)
     L.push(label)
     if (listed) { const p = el('p', '', 'soft gap'); p.id = 'model-note'; p.style.marginTop = '-6px'; L.push(p) }
-    if (f.type === 'secret' && f.saved) { const c = el('label', undefined, 'clear'), i = el('input'); i.type = 'checkbox'; i.dataset.clear = f.key; c.append(i, '저장된 토큰 지우기'); L.push(c) }
+    if (f.type === 'secret' && f.saved) { const c = el('label', undefined, 'clear'), i = el('input'); i.type = 'checkbox'; i.dataset.clear = f.key; c.append(i, tr('저장된 토큰 지우기')); L.push(c) }
   }
   $('fields').replaceChildren(...L)
   const B = []
-  if (k) { const b = el('button', '저장', 'main'); b.id = 'save'; B.push(b) }
+  if (k) { const b = el('button', tr('저장'), 'main'); b.id = 'save'; B.push(b) }
   for (const x of k?.buttons ?? []) {
     const b = el('button', x.label)
     b.type = 'button'
     b.onclick = () => busy(b, x.doing, async () => { const { said } = await api('press', { engine: k.name, id: x.id, options: values() }); if (chosen() === k.name) await loadModels(); return said })
     B.push(b)
   }
-  if (k?.listed) { const b = el('button', '목록 새로 고침'); b.type = 'button'; b.onclick = () => busy(b, '목록을 받고 있습니다', async () => { await loadModels(); return '' }); B.push(b) }
+  if (k?.listed) { const b = el('button', tr('목록 새로 고침')); b.type = 'button'; b.onclick = () => busy(b, tr('목록을 받고 있습니다'), async () => { await loadModels(); return '' }); B.push(b) }
   $('buttons').replaceChildren(...B)
   if (k?.listed) loadModels()
 }
@@ -180,17 +192,17 @@ function showKinds() {
 $('form').onsubmit = e => {
   e.preventDefault()
   const name = chosen()
-  if (name) busy($('save'), '저장하고 있습니다', async () => { await api('save', { engine: name, options: values() }); await tick(); if (chosen() === name) showFields(); return `저장했습니다. 다음 일부터 쓸 AI: ${kindOf(name).title}, ${S.ai.model || '기본 모델'}` })
+  if (name) busy($('save'), tr('저장하고 있습니다'), async () => { await api('save', { engine: name, options: values() }); await tick(); if (chosen() === name) showFields(); return tr('저장했습니다. 다음 일부터 쓸 AI: {0}, {1}', kindOf(name).title, S.ai.model || tr('기본 모델')) })
 }
 
 // ---------- 읽을 폴더 ----------
 function folderRow({ path = '', can = [] } = {}) {
-  const d = el('div', undefined, 'folder'), i = el('input'), r = el('div', undefined, 'row'), x = el('button', '빼기')
+  const d = el('div', undefined, 'folder'), i = el('input'), r = el('div', undefined, 'row'), x = el('button', tr('빼기'))
   Object.assign(i, { value: path, placeholder: '~/src/world', spellcheck: false, autocomplete: 'off' })
-  i.setAttribute('aria-label', '폴더의 전체 경로')
+  i.setAttribute('aria-label', tr('폴더의 전체 경로'))
   x.type = 'button'
   x.onclick = () => d.remove()
-  for (const [k, t] of [['write', '쓰기'], ['delete', '지우기'], ['run', '실행하기']]) {
+  for (const [k, t] of [['write', tr('쓰기')], ['delete', tr('지우기')], ['run', tr('실행하기')]]) {
     const l = el('label', undefined, 'pick'), c = el('input')
     Object.assign(c, { type: 'checkbox', value: k, checked: can.includes(k), disabled: k === 'run' && !S.folders.canRun })
     l.append(c, t)
@@ -205,7 +217,7 @@ function showFolders() { // 고치는 중에 덮어쓰지 않게 처음과 저�
   $('folder-save').disabled = !!r.error
   if (r.error) return sayFolder(r.error, true)
   $('folders').replaceChildren(...(r.folders.length ? r.folders : [{}]).map(folderRow))
-  if (!r.canRun) $('run-note').textContent = '실행하기: macOS에서만 됩니다.'
+  if (!r.canRun) $('run-note').textContent = tr('실행하기: macOS에서만 됩니다.')
   $('blocks').value = r.blocks.join('\n')
   $('locked').textContent = r.locked.join(', ')
   $('folder-file').textContent = r.file
@@ -214,9 +226,9 @@ function showFolders() { // 고치는 중에 덮어쓰지 않게 처음과 저�
 $('folder-form').onsubmit = async e => {
   e.preventDefault()
   $('folder-save').disabled = true
-  sayFolder('저장하고 있습니다')
+  sayFolder(tr('저장하고 있습니다'))
   const folders = [...document.querySelectorAll('.folder')].map(d => ({ path: d.querySelector('input').value, can: [...d.querySelectorAll('[type=checkbox]:checked')].map(c => c.value) }))
-  try { await api('folders', { rev, folders, blocks: $('blocks').value.split('\n') }); S = await api('state'); showFolders(); sayFolder('저장했습니다. 다음에 시작하는 일부터 적용됩니다.') } catch (x) { sayFolder(x.message, true) }
+  try { await api('folders', { rev, folders, blocks: $('blocks').value.split('\n') }); S = await api('state'); showFolders(); sayFolder(tr('저장했습니다. 다음에 시작하는 일부터 적용됩니다.')) } catch (x) { sayFolder(x.message, true) }
   $('folder-save').disabled = false
 }
 $('folder-add').onclick = () => { const d = folderRow(); $('folders').append(d); d.querySelector('input').focus() }
@@ -229,8 +241,8 @@ function drawBars() {
   tip.id = 'tip'
   tip.hidden = true
   $('bars').replaceChildren(...S.days.map(one => {
-    const x = el('div', undefined, 'day'), bar = el('i'), d = new Date(one.at), name = `${d.getMonth() + 1}/${d.getDate()}`
-    const text = `${name} · 맡은 일 ${one.jobs}개 · 오류 ${one.errors}개 · ${dur(one.sec)}`
+    const x = el('div', undefined, 'day'), bar = el('i'), d = new Date(one.at), name = LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()}` : d.toLocaleDateString(LOCALE, { month: 'numeric', day: 'numeric' })
+    const text = tr('{0} · 맡은 일 {1}개 · 오류 {2}개 · {3}', name, one.jobs, one.errors, dur(one.sec))
     bar.style.height = `${one.jobs / top * 65}%`
     x.tabIndex = 0
     x.setAttribute('role', 'img')
@@ -244,25 +256,25 @@ function drawBars() {
 let drawn = ''
 function draw() {
   const L = S.link
-  $('link').textContent = L.on ? `${S.origin}에 연결됨 · 켠 지 ${dur(S.uptime)}` : L.error || '연결하고 있습니다'
+  $('link').textContent = L.on ? tr('{0}에 연결됨 · 켠 지 {1}', S.origin, dur(S.uptime)) : L.error || tr('연결하고 있습니다')
   $('link').className = L.on || !L.error ? 'soft' : 'err'
-  $('now').textContent = S.ai.engine ? `지금: ${kindOf(S.ai.engine)?.title}, ${S.ai.model || '기본 모델'}. 바꾸면 다음에 시작하는 일부터 쓰고, 하던 대화는 이어집니다.` : '아직 고르지 않았습니다. 고르고 저장하면 게임에 연결합니다.'
+  $('now').textContent = S.ai.engine ? tr('지금: {0}. 바꾸면 다음에 시작하는 일부터 쓰고, 하던 대화는 이어집니다.', `${kindOf(S.ai.engine)?.title}, ${S.ai.model || tr('기본 모델')}`) : tr('아직 고르지 않았습니다. 고르고 저장하면 게임에 연결합니다.')
   const today = S.days.at(-1)
   $('stats').replaceChildren(...[
-    ['오늘 끝낸 일', `${today.done}개`], ['오늘 오류', `${today.errors}개`], ['평균 걸린 시간, 오늘', today.jobs ? dur(today.sec / today.jobs) : '없음'],
-    ['읽은 토큰, 오늘', short(today.input)], ['쓴 토큰, 오늘', short(today.output)], ['하는 일 + 기다리는 일', `${S.tasks.length} + ${S.queued}`],
+    [tr('오늘 끝낸 일'), tr('{0}개', today.done)], [tr('오늘 오류'), tr('{0}개', today.errors)], [tr('평균 걸린 시간, 오늘'), today.jobs ? dur(today.sec / today.jobs) : tr('없음')],
+    [tr('읽은 토큰, 오늘'), short(today.input)], [tr('쓴 토큰, 오늘'), short(today.output)], [tr('하는 일 + 기다리는 일'), `${S.tasks.length} + ${S.queued}`],
   ].map(([t, v]) => { const d = el('div'); d.append(el('b', v), el('span', t, 'soft')); return d }))
   if (!document.activeElement?.closest('#tasks')) $('tasks').replaceChildren(...(S.tasks.length ? S.tasks.map(t => {
-    const li = el('li'), d = el('div'), b = el('button', '멈추기')
-    d.append(el('div', t.asking ? '주인의 승인을 기다리고 있어요' : t.step || '시작하고 있어요'), el('div', `${t.open ? '채팅' : `대화 ${t.talk.slice(0, 8)}`} · ${dur(t.sec)} · 도구 ${t.tools}번 · ${kindOf(t.engine)?.title ?? t.engine} ${t.model}`, 'soft'))
+    const li = el('li'), d = el('div'), b = el('button', tr('멈추기'))
+    d.append(el('div', t.asking ? tr('주인의 승인을 기다리고 있어요') : t.step || tr('시작하고 있어요')), el('div', `${t.open ? tr('채팅') : tr('대화 {0}', t.talk.slice(0, 8))} · ${dur(t.sec)} · ${tr('도구 {0}번', t.tools)} · ${kindOf(t.engine)?.title ?? t.engine} ${t.model}`, 'soft'))
     b.onclick = async () => { b.disabled = true; b.blur(); try { await api('stop', { talk: t.talk }) } catch (e) { say(e.message, true) } tick() }
     li.append(d, b)
     return li
-  }) : [el('li', '맡은 일이 없습니다.', 'soft')]))
+  }) : [el('li', tr('맡은 일이 없습니다.'), 'soft')]))
   const h = S.health
-  $('health').textContent = h ? h.why : S.ai.engine ? '확인하고 있습니다' : ''
+  $('health').textContent = h ? h.why : S.ai.engine ? tr('확인하고 있습니다') : ''
   $('health').className = h && !h.ok ? 'gap err' : 'soft gap'
-  $('links').replaceChildren(...(S.links.length ? S.links.map(t => { const li = el('li'), cut = S.off.includes(t.name); li.append(el('span', t.name), el('span', cut ? '게임에서 막아 둠' : LINK[t.state] || t.state, cut || t.state === 'on' || t.state === 'wait' ? 'soft' : 'err')); return li }) : [el('li', '연결된 도구가 없습니다. mcp.json에 적은 것도 여기에 나옵니다.', 'soft')]))
+  $('links').replaceChildren(...(S.links.length ? S.links.map(t => { const li = el('li'), cut = S.off.includes(t.name); li.append(el('span', t.name), el('span', cut ? tr('게임에서 막아 둠') : LINK[t.state] || t.state, cut || t.state === 'on' || t.state === 'wait' ? 'soft' : 'err')); return li }) : [el('li', tr('연결된 도구가 없습니다. mcp.json에 적은 것도 여기에 나옵니다.'), 'soft')]))
   const key = JSON.stringify([S.history.at(-1), S.days])
   if (key !== drawn) { // 바뀌었을 때만 다시 그려, 보고 있던 것이 사라지지 않게 한다
     drawn = key
@@ -270,7 +282,7 @@ function draw() {
     $('none').hidden = S.history.length > 0
     $('history').replaceChildren(...S.history.toReversed().map(x => {
       const r = el('tr')
-      for (const v of [new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.talk, END[x.end] || x.end, dur(x.sec), `${x.tools}번`, n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
+      for (const v of [new Date(x.at).toLocaleString(LOCALE, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.talk, END[x.end] || x.end, dur(x.sec), tr('{0}번', x.tools), n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
       if (x.end === 'error') r.children[2].className = 'err'
       return r
     }))
@@ -279,7 +291,7 @@ function draw() {
   if (p.textContent !== t) { p.textContent = t; if (low) p.scrollTop = p.scrollHeight }
 }
 async function tick() {
-  try { S = await api('state') } catch { $('link').textContent = '비서가 꺼져 있습니다. 이 컴퓨터에서 ./start.sh로 켜세요'; $('link').className = 'err'; return }
+  try { S = await api('state') } catch { $('link').textContent = tr('비서가 꺼져 있습니다. 이 컴퓨터에서 ./start.sh로 켜세요'); $('link').className = 'err'; return }
   if (first) { first = false; showKinds(); showFolders() }
   draw()
 }

@@ -13,7 +13,7 @@ export default tool({
     if (off || url !== undefined) return
     await listed(server, 'music', { song: 'songs', radio: 'radios' }, { song, radio }, (song === undefined) === (radio === undefined) ? 'song이나 radio를 하나만 적으세요' : null)
   },
-  detail: input => (input.url === undefined ? '' : '목록에 없는 인터넷 방송입니다. 듣는 사람의 IP 주소가 그 방송 서버에 전해집니다(듣기 전에 한 사람씩 묻습니다).\n')
-    + plainDetail('지금 서 있는 내 땅의 음악을 바꿉니다. 그 땅에 있는 모두가 듣습니다.', input),
+  detail: (input, { tr }) => (input.url === undefined ? '' : tr('목록에 없는 인터넷 방송입니다. 듣는 사람의 IP 주소가 그 방송 서버에 전해집니다(듣기 전에 한 사람씩 묻습니다).') + '\n')
+    + plainDetail(tr('지금 서 있는 내 땅의 음악을 바꿉니다. 그 땅에 있는 모두가 듣습니다.'), input),
   kind: ({ url }) => (url === undefined ? 'land_music' : 'land_radio'),
 })

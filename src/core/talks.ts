@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { loadJson, saveJson } from '../store.ts'
+import type { Lang } from '../words.ts'
 
 const TURNS = 30, LONG = 4000, LEFT = 20_000, NEWS = 12_000
 
@@ -16,6 +17,10 @@ export interface TalkRecord {
   turns: { n: number; by: string; asked: string; answer: string }[]
   /** 엔진의 이름 → 그 엔진이 아는 마지막 이야기 */
   seen: Record<string, number>
+  /** 주인이 마지막으로 쓴 화면 언어. 한국어이면 적지 않는다 */
+  lang?: Lang
+  /** 엔진의 이름 → 그 엔진의 세션이 아는 주인의 언어. 한국어이면 적지 않는다. '?'는 일이 도중에 끝나 전해졌는지 모르는 것이다 */
+  langs?: Record<string, Lang | '?'>
 }
 
 export function openTalks(dir: string) {

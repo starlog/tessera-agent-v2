@@ -15,8 +15,8 @@ export default tool({
     if (!seen) throw new BadTool('모르는 물건입니다. object_read로 먼저 찾아보세요')
     return seen
   },
-  detail: ({ set, undo }, _, seen) => (undo
-    ? `내 물건 ${quoted(seen)}을(를) 마지막으로 고치기 전으로 되돌립니다. 다른 사람에게도 보입니다.`
-    : plainDetail(`내 물건 ${quoted(seen)}을(를) 고칩니다. 다른 사람에게도 보입니다. 되돌려 달라고 할 수 있습니다.`, set ?? {})),
+  detail: ({ set, undo }, { tr }, seen) => (undo
+    ? tr('내 물건 {0}을(를) 마지막으로 고치기 전으로 되돌립니다. 다른 사람에게도 보입니다.', quoted(seen))
+    : plainDetail(tr('내 물건 {0}을(를) 고칩니다. 다른 사람에게도 보입니다. 되돌려 달라고 할 수 있습니다.', quoted(seen)), set ?? {})),
   run: ({ object, set, undo }, { server }) => server.make('object_edit', { object, ...(undo ? { undo } : { set }) }),
 })

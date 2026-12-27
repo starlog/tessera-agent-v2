@@ -20,6 +20,7 @@ import { readRules } from './policy/read-rules.ts'
 import { redact } from './policy/redact.ts'
 import { Disconnected, openClient, type LinkSettings } from './protocol/client.ts'
 import { ServerError } from './protocol/server.ts'
+import { say } from './words.ts'
 
 const CHECK = 30 * 60_000, SLOWEST = 60_000, LINES = 200
 const prompt = (name: string) => fs.readFileSync(new URL(`./prompts/${name}.md`, import.meta.url), 'utf8')
@@ -73,17 +74,17 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
   const wire = { on: false, error: '' }
   const dashboard = conf.port === null ? { port: null, async close() {} } : await openDashboard({
     port: conf.port, log,
-    state: () => {
-      const { queued, tasks } = desk.state()
+    state(lang) {
+      const { queued, tasks } = desk.state(), read = folders.view()
       return {
-        origin: conf.url.origin, link: wire, uptime: process.uptime(), ai: brain.view(), health: report.health && { ok: report.health.ok, why: report.health.why ?? '' }, links: report.list(), off,
-        folders: folders.view(), queued, tasks: tasks.map(t => ({ ...t, step: redact(t.step) })), history: history.list.slice(-30), days: daysOf(history.list), lines,
+        origin: conf.url.origin, link: { ...wire, error: say(lang, wire.error) }, uptime: process.uptime(), ai: brain.view(lang), health: report.health && { ok: report.health.ok, why: say(lang, report.health.why ?? '') }, links: report.list(), off,
+        folders: read.error ? { error: say(lang, read.error) } : read, queued, tasks: tasks.map(t => ({ ...t, step: redact(say(lang, t.step)) })), history: history.list.slice(-30), days: daysOf(history.list), lines,
       }
     },
     actions: {
       async save(a) { await brain.save(a.engine, a.options); log(`AI를 바꿨습니다: ${brain.title()} · ${brain.model() || '기본 모델'}`); void report.check() },
-      models: async a => ({ models: await brain.models(a.engine, a.options) }),
-      press: async a => ({ said: await brain.press(a.engine, a.id, a.options) }),
+      models: async (a, lang) => ({ models: (await brain.models(a.engine, a.options)).map(m => ({ ...m, ...(m.about && { about: m.about.split(' · ').map(s => say(lang, s)).join(' · ') }), ...(m.warn && { warn: say(lang, m.warn) }) })) }),
+      press: async (a, lang) => ({ said: say(lang, await brain.press(a.engine, a.id, a.options)) }),
       folders(a) {
         const r = folders.save(a), name = { write: '쓰기', delete: '지우기', run: '실행하기' }
         log(`비서가 읽을 폴더를 바꿨습니다: ${r.folders.map(x => `${x.path}(${['읽기', ...x.can.map(k => name[k])].join(', ')})`).join(', ') || '없음'}. 막은 경로 ${r.blocks.length}개`)

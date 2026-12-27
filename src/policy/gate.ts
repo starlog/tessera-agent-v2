@@ -2,6 +2,7 @@
 import type { Ask } from '../engines/types.ts'
 import type { Question, TalkServer } from '../protocol/server.ts'
 import { BadTool, plainDetail, type Ready, type Tool } from '../tools/tool.ts'
+import { t, type Lang } from '../words.ts'
 import type { Approvals } from './approvals.ts'
 import { foreignKind, foreignTitle, strays } from './foreign.ts'
 import { redact } from './redact.ts'
@@ -13,6 +14,8 @@ export interface Asker {
   mode: 'work' | 'chat'
   server: Pick<TalkServer, 'ask'>
   signal: AbortSignal
+  /** 주인의 화면 언어. 없으면 한국어 */
+  lang?: Lang
 }
 export interface GateOptions {
   approvals: Approvals
@@ -52,7 +55,7 @@ export function openGate({ approvals, permissions, cwd, connections }: GateOptio
       if (rule === 'allow') rule = ready.rule ?? 'allow'
       if (rule === 'allow') return
       if (rule === 'deny') throw new BadTool('막아 둔 도구입니다')
-      await askOwner({ tool: tool.title, detail: ready.detail(), ...(ready.kind && { kind: ready.kind }), ...(ready.items !== undefined && { items: ready.items }) }, to)
+      await askOwner({ tool: t(to.lang, tool.title), detail: ready.detail(), ...(ready.kind && { kind: ready.kind }), ...(ready.items !== undefined && { items: ready.items }) }, to)
     },
 
     /** 에이전트에 내장되었거나 주인이 연결한 도구. 에이전트가 물어 온 것만 온다(Events.approve) */
@@ -65,7 +68,7 @@ export function openGate({ approvals, permissions, cwd, connections }: GateOptio
         if (unchecked && rule === 'allow') return { ok: true }
         const detail = tool === 'Bash' ? `${values.description ? `${values.description}\n` : ''}${values.command}` : plainDetail(undefined, input ?? {})
         const kind = foreignKind(tool, connections())
-        await askOwner({ tool: foreignTitle(tool), detail, ...(kind && { kind }) }, to) // allow여도 규칙을 아는 에이전트가 물어 왔으면 묻는다. 스스로 걸러 낸 까닭이 있다
+        await askOwner({ tool: t(to.lang, foreignTitle(tool)), detail, ...(kind && { kind }) }, to) // allow여도 규칙을 아는 에이전트가 물어 왔으면 묻는다. 스스로 걸러 낸 까닭이 있다
         return { ok: true }
       } catch (e) {
         return { ok: false, why: e instanceof BadTool ? e.message : '확인하지 못해 거절했습니다' }

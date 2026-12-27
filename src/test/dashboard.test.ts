@@ -15,6 +15,7 @@ import { openDashboard } from '../dashboard/server.ts'
 import type { Engine, EngineKind } from '../engines/types.ts'
 import { BadFolder, openFolders } from '../policy/folders.ts'
 import { openPowers } from '../policy/powers.ts'
+import { OPEN } from '../words.ts'
 import { fakeServer, KEY } from './fake-server.ts'
 
 const FAKE = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url)), SETTINGS = fileURLToPath(new URL('../../settings.json', import.meta.url))
@@ -48,6 +49,7 @@ test('다른 웹 페이지나 다른 이름으로 온 요청은 받지 않는다
   assert.equal((await raw(port, 'POST', '/api/go', json, JSON.stringify('x'.repeat(30_000)))).status, 413)
   const page = await raw(port, 'GET', '/'), nonce = /script-src 'nonce-([^']+)'/.exec(String(page.headers['content-security-policy']))![1]!
   assert.ok(page.body.includes(`<script nonce="${nonce}">`))
+  assert.ok(page.body.includes(`= {"open":${JSON.stringify(OPEN)},"langs":[`)) // 공개한 언어만 쓴다
   const said: string[] = [], twice = await openDashboard({ port, state: () => ({}), actions: {}, log: (...a) => { said.push(a.join(' ')) } })
   assert.equal(twice.port, null) // 포트가 겹쳐도 비서는 켜진다
   assert.match(said[0]!, /DASHBOARD_PORT/)
@@ -128,6 +130,23 @@ test('조용한 서버에서도 연결되면 바로 연결됨으로 보인다', 
   assert.deepEqual((await state(app.port!)).link, { on: true, error: '' })
 })
 
+test('화면이 알린 언어로 엔진의 글, 오류, 하는 일을 옮긴다. 알리지 않거나 모르는 언어면 한국어다', async t => {
+  const dir = temp(t), w = await fakeServer()
+  t.after(() => w.close())
+  const conf = readConfig({ TESSERA_URL: w.url, TESSERA_KEY: KEY, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json') })
+  const app = await openApp({ ...conf, port: 0 }, () => {}, { slow: 20 }), port = app.port!
+  t.after(() => app.close())
+  const see = async (lang?: string) => JSON.parse((await raw(port, 'GET', '/api/state', { ...(lang && { 'X-Lang': lang }) })).body)
+  const fail = async (lang?: string) => JSON.parse((await raw(port, 'POST', '/api/save', { 'Content-Type': 'application/json', ...(lang && { 'X-Lang': lang }) }, JSON.stringify({ engine: 'ollama', options: { context: 5 } }))).body).error
+  await until(async () => (await see()).link.error, '안내')
+  const ko = await see(), en = await see('en'), field = (s: any) => s.ai.kinds[1].fields[0].label
+  assert.deepEqual([ko.link.error, field(ko)], ['쓸 AI를 고르지 않아 아직 연결하지 않았습니다', '서버 주소'])
+  assert.deepEqual([en.link.error, field(en)], ['Not connected yet because no AI is chosen', 'Server address'])
+  assert.doesNotMatch(JSON.stringify(en.ai), /[가-힣]/)
+  assert.deepEqual((await see('xx')).ai, ko.ai)
+  assert.deepEqual([await fail(), await fail('zh')], ['문맥 크기는 24000 이상이어야 합니다', '上下文大小必须不小于 24000'])
+})
+
 test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르면 연결하고, 도중에 바꿔도 이어진다', async t => {
   const dir = temp(t), w = await fakeServer(), bin = path.join(dir, 'claude.sh'), out: string[] = []
   t.after(() => w.close())
@@ -180,10 +199,11 @@ test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르�
   assert.equal((await state(port)).tasks[0].engine, 'claude')
   await post(port, 'stop', { talk: b })
   await until(() => w.said(b).includes('멈췄습니다.'), '멈춤')
-  w.say('이어서', a)
+  w.say('이어서', a, { lang: 'ja' })
   assert.equal(await until(() => w.said(a)[2], '로컬의 답'), '로컬이 답했어요')
   const asked = heard.findLast(x => x.url === '/v1/messages')
   assert.equal(asked.auth, 'Bearer local-sekret')
+  assert.match(asked.body.system, /주인의 화면 언어는 일본어다/) // 어느 엔진이든 같은 지시를 받는다
   assert.match(JSON.stringify(asked.body.messages), /다른 모델이 비서로서 나눈 말[^]*이어서/)
 
   const s = await state(port), all = JSON.stringify(s)

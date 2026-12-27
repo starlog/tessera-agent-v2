@@ -19,6 +19,7 @@ import { ACTS } from '../tools/act.ts'
 import { BODY_PARTS, bodyPart, GROUPS, HELP, SCRIPT_TOPICS, scriptPart } from '../tools/crafthelp.mjs'
 import { speak, tools } from '../tools/index.ts'
 import { connect } from './mcp-client.ts'
+import type { Lang } from '../words.ts'
 
 const KEY = 'tagent_' + 'a'.repeat(48)
 type Decide = boolean | null | 'later'
@@ -281,6 +282,27 @@ test('주인의 물건 고치기: 읽은 것만, 이름을 보여 주고 승인�
   assert.match(w.asked[2]!.detail, /내가 놓은 물건 '우리 집'/)
   assert.match(w.asked[4]!.detail, /이미 세계에 놓은 물건/)
   assert.deepEqual(w.did('renew').map(a => a.owned), [true, undefined, undefined])
+})
+
+test('승인 글은 주인의 언어로 보이고, 이름과 입력은 옮기지 않는다. 일하는 중에 언어가 바뀌면 따른다', async t => {
+  let lang: Lang = 'en'
+  const w = await room(t, { lang: () => lang })
+  w.can = ['run', 'write']
+  w.replies.object_read = { objects: [{ object: 'o1', name: '저장', x: 1, z: 2 }] }
+  w.replies.room_plan = { plan: 'p1', items: [{ n: 1, name: '소파', price: 120 }, { n: 2, name: '의자', price: 0, from_inventory: true }] }
+  await w.say('room_plan', { theme: 'cozy' })
+  await w.say('object_read')
+  await w.say('say', { text: '안녕' })
+  await w.say('object_edit', { object: 'o1', undo: true })
+  await w.say('room_furnish', { plan: 'p1' })
+  lang = 'ja'
+  await w.say('file_run', { dir: w.yard, command: 'true' })
+  assert.deepEqual(w.asked.map(q => [q.tool, q.detail]), [
+    ['Speak', 'The avatar speaks out loud. Everyone nearby hears it.\n\n{\n  "text": "안녕"\n}'],
+    ['Edit my object', "Undoes the last edit to your object '저장'(x 1, z 2). Other people can see it."],
+    ['Decorate a home', 'Places furniture in your home. Items: 2. Total cost: 120 Til.\n\n- 소파: 120 Til\n- 의자: from your inventory'],
+    ['コマンドを実行', `このパソコンでコマンドを実行します。フォルダの外への書き込みとネットワークは遮断されています。\nフォルダ: ${w.yard}\nフォルダ内のファイル: 変更できる、削除できない\n\ntrue`],
+  ])
 })
 
 test('목록에 없는 곡과 테마는 묻지 않고 목록과 함께 돌려보낸다. 방송 주소는 따로 알린다', async t => {

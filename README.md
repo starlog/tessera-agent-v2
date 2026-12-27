@@ -48,7 +48,7 @@ v1과 같은 `WORK_DIR`로 처음 켤 때 한 번, v1의 대화 세션과 끝내
 - v1의 모델 설정(`llm.json`)은 옮기지 않습니다. 대시보드에서 다시 고릅니다.
 
 ## 개발
-새 AI는 [새 AI 붙이기](docs/add-engine.md), 새 도구는 [도구 더하기](docs/add-tool.md)를 보세요.
+새 AI는 [새 AI 붙이기](docs/add-engine.md), 새 도구는 [도구 더하기](docs/add-tool.md), 보이는 글의 번역은 [다국어](docs/languages.md)를 보세요.
 
 빌드는 없고, 실행과 시험에는 `npm install`도 필요 없습니다.
 

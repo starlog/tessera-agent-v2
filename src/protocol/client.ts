@@ -10,7 +10,7 @@ export class Disconnected extends ServerError {
   constructor(message: string, taken: boolean) { super(409, message); this.taken = taken }
 }
 
-export interface Message { talk: string; n: number; text: string; open?: boolean; via?: boolean; before?: string[]; event?: string; how?: string; stay?: boolean }
+export interface Message { talk: string; n: number; text: string; open?: boolean; via?: boolean; before?: string[]; event?: string; how?: string; stay?: boolean; /** 주인의 화면 언어. 한국어이면 오지 않는다. 검사는 langOf가 한다 */ lang?: unknown }
 export interface LinkSettings { off?: unknown; warm?: unknown; n?: number }
 export interface News {
   msgs: Message[]

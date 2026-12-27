@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { readRules, type ReadRules } from './policy/read-rules.ts'
 import { redact } from './policy/redact.ts'
+import { t } from './words.ts'
 
 /** 할 수 없는 일이다. AI에게 까닭과 고칠 것을 알린다 */
 export class BadFile extends Error {}
@@ -186,9 +187,9 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
 
   return {
     /** 명령을 실행하기 전에 승인 화면에 보일 글 */
-    ask(a: { dir: string; command: string }): string {
-      const o = place(a), may = (k: Power, word: string) => (o.can.includes(k) ? `${word} 있음` : `${word} 없음`)
-      return `이 컴퓨터에서 명령을 실행합니다. 폴더 밖에 쓰기와 네트워크는 막혀 있습니다.\n폴더: ${o.file}\n폴더 안 파일: ${may('write', '바꿀 수')}, ${may('delete', '지울 수')}\n\n${a.command}`
+    ask(a: { dir: string; command: string }, tr = (key: string, ...v: unknown[]): string => t('ko', key, ...v)): string {
+      const o = place(a), may = (k: Power, yes: string, no: string) => tr(o.can.includes(k) ? yes : no)
+      return `${tr('이 컴퓨터에서 명령을 실행합니다. 폴더 밖에 쓰기와 네트워크는 막혀 있습니다.')}\n${tr('폴더: {0}', o.file)}\n${tr('폴더 안 파일: {0}, {1}', may('write', '바꿀 수 있음', '바꿀 수 없음'), may('delete', '지울 수 있음', '지울 수 없음'))}\n\n${a.command}`
     },
 
     write(a: { path: string; content: string }) {

@@ -5,6 +5,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { BadChoice } from '../core/brain.ts'
 import { BadFolder } from '../policy/folders.ts'
+import { langOf, screen, say, type Lang } from '../words.ts'
 
 const PAGE = new URL('./page.html', import.meta.url), BIG = 20_000
 
@@ -19,8 +20,9 @@ export function allowed(q: Pick<http.IncomingMessage, 'method' | 'url' | 'header
 
 export interface DashboardOptions {
   port: number
-  state(): object
-  actions: Record<string, (a: Record<string, unknown>) => unknown>
+  /** lang은 보는 사람의 언어다. 화면이 X-Lang으로 알린다 */
+  state(lang: Lang): object
+  actions: Record<string, (a: Record<string, unknown>, lang: Lang) => unknown>
   log(...a: unknown[]): void
 }
 
@@ -28,29 +30,30 @@ export interface DashboardOptions {
 export async function openDashboard({ port, state, actions, log }: DashboardOptions): Promise<{ port: number | null; close(): Promise<void> }> {
   const portOf = () => (server.address() as AddressInfo).port
   const server = http.createServer(async (q, s) => {
+    const lang = langOf(q.headers['x-lang'])
     const send = (code: number, o: object) => { s.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).end(JSON.stringify(o)) }
     try {
-      if (!allowed(q, portOf())) { q.resume(); return send(403, { error: '허락되지 않은 요청입니다' }) }
+      if (!allowed(q, portOf())) { q.resume(); return send(403, { error: say(lang, '허락되지 않은 요청입니다') }) }
       if (q.method === 'GET') {
-        if (q.url === '/api/state') return send(200, state())
-        if (q.url !== '/') return send(404, { error: '없는 주소입니다' })
+        if (q.url === '/api/state') return send(200, state(lang))
+        if (q.url !== '/') return send(404, { error: say(lang, '없는 주소입니다') })
         const nonce = randomBytes(16).toString('base64')
         s.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
           'Content-Security-Policy': `default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
-        }).end(fs.readFileSync(PAGE, 'utf8').replace('<script>', `<script nonce="${nonce}">`))
+        }).end(fs.readFileSync(PAGE, 'utf8').replace('<script>', `<script nonce="${nonce}">`).replace('/*WORDS*/{}', screen))
         return
       }
       const name = q.url?.replace(/^\/api\//, '') ?? '', parts: Buffer[] = []
       let size = 0
-      for await (const d of q) { size += d.length; if (size > BIG) { send(413, { error: '너무 큽니다' }); return void q.destroy() } parts.push(d) }
-      if (!Object.hasOwn(actions, name)) return send(404, { error: '없는 주소입니다' })
+      for await (const d of q) { size += d.length; if (size > BIG) { send(413, { error: say(lang, '너무 큽니다') }); return void q.destroy() } parts.push(d) }
+      if (!Object.hasOwn(actions, name)) return send(404, { error: say(lang, '없는 주소입니다') })
       const a = JSON.parse(Buffer.concat(parts).toString() || '{}')
-      send(200, (await actions[name]!(a && typeof a === 'object' && !Array.isArray(a) ? a : {})) as object ?? { ok: true })
+      send(200, (await actions[name]!(a && typeof a === 'object' && !Array.isArray(a) ? a : {}, lang)) as object ?? { ok: true })
     } catch (e) {
       const mine = e instanceof BadChoice || e instanceof BadFolder || e instanceof SyntaxError
       if (!mine) log('대시보드 오류:', e)
-      if (!s.headersSent) send(mine ? 400 : 500, { error: e instanceof Error ? e.message : String(e) })
+      if (!s.headersSent) send(mine ? 400 : 500, { error: say(lang, e instanceof Error ? e.message : String(e)) })
     }
   })
   const on = await new Promise<boolean>(ok => {

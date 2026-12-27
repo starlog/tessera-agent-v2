@@ -34,6 +34,8 @@ export interface ToolContext {
   reads(): ReadRules
   signal: AbortSignal
   log(...a: unknown[]): void
+  /** 승인 화면의 글을 주인의 언어로 옮긴다. 한국어 원문이 열쇠이고, {0}은 값의 자리다. 번역은 src/words.ts에 적는다 */
+  tr(key: string, ...values: unknown[]): string
   /** 채팅에서 비서 창으로 넘겼다 */
   handedOver(): void
 }
@@ -63,9 +65,9 @@ interface Definition<I extends object, P> {
   stricter?(ctx: ToolContext): Rule
   /** 승인을 묻기 전에 한다. 안 될 일이면 여기서 BadTool을 던져 주인에게 묻지 않는다. 돌려준 값은 승인 화면과 실행이 함께 쓰므로 본 것과 하는 일이 같다 */
   prepare?(input: I, ctx: ToolContext): P | Promise<P>
-  /** 승인 화면에서 입력 앞에 붙일 말 */
+  /** 승인 화면에서 입력 앞에 붙일 말. 주인의 언어로 옮겨 보인다 */
   note?: string
-  /** 승인 화면의 글을 통째로 정한다. 실제로 할 일이 모두 보여야 한다 */
+  /** 승인 화면의 글을 통째로 정한다. 실제로 할 일이 모두 보여야 한다. 글은 ctx.tr로 옮긴다 */
   detail?(input: I, ctx: ToolContext, ready: P): string
   /** 미리 승인할 수 있는 일의 이름. 적지 않으면 rule이 ask일 때 도구의 이름이다. 서버의 PRE와 같아야 한다 */
   kind?(input: I): string
@@ -126,7 +128,7 @@ export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool
       const ready = await d.prepare?.(input, ctx) as P
       const kind = d.kind ? d.kind(input) : d.rule === 'ask' ? d.name : undefined
       return {
-        detail: () => (d.detail ? d.detail(input, ctx, ready) : plainDetail(d.note, input)),
+        detail: () => (d.detail ? d.detail(input, ctx, ready) : plainDetail(d.note && ctx.tr(d.note), input)),
         ...(kind && { kind }),
         ...(d.items && { items: d.items(input) }),
         ...(d.stricter && { rule: d.stricter(ctx) }),

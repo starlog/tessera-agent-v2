@@ -9,6 +9,7 @@ import { ServerError, type TalkServer } from '../protocol/server.ts'
 import { BadInput } from '../schema.ts'
 import { tools as all } from '../tools/index.ts'
 import { BadTool, newMemory, type Tool, type ToolContext } from '../tools/tool.ts'
+import { t, type Lang } from '../words.ts'
 import type { Bridge } from './bridge.ts'
 
 export interface ToolJob {
@@ -18,6 +19,8 @@ export interface ToolJob {
   images: boolean
   /** Engine.can.files. 허락한 폴더에 쓰고 실행하는 도구를 준다. 아니면 일하는 폴더를 읽는 도구를 준다 */
   files: boolean
+  /** 주인의 화면 언어. 일하는 중에 바뀔 수 있어 부를 때마다 묻는다. 없으면 한국어 */
+  lang?(): Lang
   onCall?(tool: Tool, input: unknown): void
 }
 export interface ToolboxOptions {
@@ -61,8 +64,9 @@ export function openToolbox(o: ToolboxOptions) {
       if (!tool) return say(tools.some(t => t.name === name) ? '여기서는 쓸 수 없는 도구입니다' : `${name.slice(0, 40)}: 없는 도구입니다`)
       now.onCall?.(tool, input)
       await o.before?.()
-      const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, handedOver: () => { handed = true } }
-      const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal }
+      const lang = now.lang?.() ?? 'ko'
+      const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, tr: (key, ...v) => t(lang, key, ...v), handedOver: () => { handed = true } }
+      const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal, lang }
       const ready = await tool.open(input, ctx)
       try { await o.gate.pass(tool, ready, to) } catch (e) {
         if (e instanceof BadTool) return say(e.message, true)

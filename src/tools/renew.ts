@@ -14,8 +14,8 @@ export default tool({
     const seen = memory.objects.get(placed)
     return seen && !seen.mine ? seen : null
   },
-  detail: (input, _, owned) => plainDetail(owned
-    ? `내가 놓은 물건 ${quoted(owned)}을(를) 비서가 새로 만든 것으로 바꿉니다. 있던 것은 인벤토리로 돌아옵니다. 다른 사람에게도 보입니다.`
-    : '이미 세계에 놓은 물건을 고친 것으로 바꿉니다. 다른 사람에게도 보입니다. 고친 물건은 인벤토리에서 먼저 볼 수 있습니다.', input),
+  detail: (input, { tr }, owned) => plainDetail(owned
+    ? tr('내가 놓은 물건 {0}을(를) 비서가 새로 만든 것으로 바꿉니다. 있던 것은 인벤토리로 돌아옵니다. 다른 사람에게도 보입니다.', quoted(owned))
+    : tr('이미 세계에 놓은 물건을 고친 것으로 바꿉니다. 다른 사람에게도 보입니다. 고친 물건은 인벤토리에서 먼저 볼 수 있습니다.'), input),
   run: (input, { server }, owned) => server.make('renew', { ...input, ...(owned && { owned: true }) }),
 })

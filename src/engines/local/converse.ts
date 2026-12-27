@@ -1,4 +1,5 @@
 // 일 하나를 끝까지 한다: 모델에게 말한다 → 부른 도구를 돌린다 → 결과를 주고 다시 말한다
+import { CLIPPED } from '../../words.ts'
 import type { ToolResult } from '../types.ts'
 import { fit, sizeOf } from './fit.ts'
 import { newPush, spoken } from './manner.ts'
@@ -128,7 +129,7 @@ export async function converse(t: Talk): Promise<string[]> {
       messages.push({ role: 'assistant', content: [words(said || '(답 없음)')] })
       t.onSave?.()
       if (said) out.push(said)
-      if (answer.stop === 'max_tokens') out.push('(답이 길어 여기서 끊겼습니다)')
+      if (answer.stop === 'max_tokens') out.push(CLIPPED)
       const extra = t.more?.() ?? []
       if (!extra.length) return out
       add(messages, extra.map(words))

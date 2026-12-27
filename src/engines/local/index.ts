@@ -49,7 +49,7 @@ const n = (v: number) => v.toLocaleString('ko-KR')
 const aboutOf = (m: LocalModel): string => [
   m.tools && '도구 사용 가능', m.vision === false ? '그림을 보지 못해 미리보기를 확인할 수 없음' : m.vision && '그림 보기 가능',
   m.max && `문맥 최대 ${n(m.max)}`, m.size && `${(m.size / 1e9).toFixed(1)} GB`,
-  m.isLoaded ? `지금 ${m.loaded ? `문맥 ${n(m.loaded)}으로 ` : ''}불러와 있음` : '첫 일에서 불러오므로 시간이 걸림',
+  m.isLoaded ? (m.loaded ? `지금 문맥 ${n(m.loaded)}으로 불러와 있음` : '지금 불러와 있음') : '첫 일에서 불러오므로 시간이 걸림',
 ].filter(Boolean).join(' · ')
 
 export const localKind = (kind: Kind): EngineKind => ({
@@ -73,8 +73,8 @@ export const localKind = (kind: Kind): EngineKind => ({
     {
       id: 'test', label: '시험하기', doing: '모델에 말을 걸고 있습니다. 처음에는 불러오느라 몇 분 걸릴 수 있습니다',
       async run(o) {
-        const r = await tryOut(placeOf(kind, o))
-        return `${(r.ms / 1000).toFixed(1)}초 만에 답했습니다. ${r.tools ? '도구도 쓸 수 있습니다.' : '하지만 도구를 부르지 않았습니다. 비서로 쓰기 어려울 수 있습니다.'}`
+        const r = await tryOut(placeOf(kind, o)), sec = (r.ms / 1000).toFixed(1)
+        return r.tools ? `${sec}초 만에 답했습니다. 도구도 쓸 수 있습니다.` : `${sec}초 만에 답했습니다. 하지만 도구를 부르지 않았습니다. 비서로 쓰기 어려울 수 있습니다.`
       },
     },
     ...(kind === 'lmstudio' ? [{

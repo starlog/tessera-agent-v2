@@ -51,10 +51,10 @@ export function openFolders({ settings, store, cwd, own }: { settings: string; s
     if (at) bad(`${v}: 앞의 ${head[0]}/를 빼세요. ${at} 안에서의 경로를 적어야 막힙니다`)
     return v
   }
-  function listOf(v: unknown, what: string): string[] {
-    if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) return bad(`${what}을 읽을 수 없습니다`)
+  function blocksOf(v: unknown): string[] {
+    if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) return bad('막을 경로을 읽을 수 없습니다')
     const L = [...new Set(v.map((x: string) => x.trim()).filter(Boolean))]
-    return L.length > MOST ? bad(`${what}은 ${MOST}개까지 적을 수 있습니다`) : L
+    return L.length > MOST ? bad(`막을 경로은 ${MOST}개까지 적을 수 있습니다`) : L
   }
 
   return {
@@ -76,7 +76,7 @@ export function openFolders({ settings, store, cwd, own }: { settings: string; s
         next.set(f, ALL.filter(k => x.can.includes(k)))
       }
       if (next.size > MOST) bad(`폴더는 ${MOST}개까지 적을 수 있습니다`)
-      const folders = [...next.keys()], blocks = listOf(a.blocks, '막을 경로').map(v => (now.blocks.includes(v) ? v : blockOf(v, folders)))
+      const folders = [...next.keys()], blocks = blocksOf(a.blocks).map(v => (now.blocks.includes(v) ? v : blockOf(v, folders)))
 
       p.additionalDirectories = folders
       p.deny = [...strings(p.deny).filter(r => !free(r)), ...blocks.map(v => `Read(${v})`)]

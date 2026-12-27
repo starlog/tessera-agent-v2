@@ -71,5 +71,8 @@ AI 하나는 **엔진** 파일 하나입니다. 서버 연결, 대기열, 비서
 
 프로그램을 켜 두고 MCP로 도구를 주는 엔진의 큰 보기는 `src/engines/claude/`, 모델 API를 직접 부르는 엔진의 큰 보기는 `src/engines/local/`입니다. 문맥 줄이기, 도구 묶음, 말만 하고 끝내는 모델 되돌리기가 들어 있습니다.
 
+## 이용자의 언어
+엔진이 할 일은 없습니다. 답할 언어는 본체가 `job.system`과 `job.text`에 적어 주고, `on.step`과 `error`, `why`에 적은 한국어 글은 본체가 이용자의 언어로 옮깁니다. 번역은 `src/words.ts`에 더하고, 없으면 한국어로 보입니다. 자세한 것은 [다국어](languages.md)에 있습니다.
+
 ## ACP를 지원하는 에이전트
 [Agent Client Protocol](https://agentclientprotocol.com)은 에이전트를 부리는 공개 규격입니다. 세션 시작, 멈추기, 승인 요청이 있고 MCP 서버도 넘길 수 있습니다. 문서에 따르면 Hermes Agent는 `hermes acp`로, Codex는 `codex-acp` 어댑터로 쓸 수 있습니다. 이 저장소에서 시험해 본 것은 아닙니다.

@@ -7,6 +7,7 @@ import type { ReadRules } from '../policy/read-rules.ts'
 import { redact } from '../policy/redact.ts'
 import type { Client, Message } from '../protocol/client.ts'
 import { speak } from '../tools/index.ts'
+import { changed, CLIPPED, langOf, say, tongue, type Lang } from '../words.ts'
 import type { Brain } from './brain.ts'
 import type { Bridge } from './bridge.ts'
 import { cut, wordsOf } from './events.ts'
@@ -26,6 +27,9 @@ interface Task {
   from: number
   halt: AbortController
   why?: Why
+  /** 주인의 화면 언어. 일하는 중에 온 말이 바꿀 수 있다 */
+  lang: Lang
+  /** 하는 일. 한국어 원문이고, 보일 때 옮긴다 */
   step: string
   tools: number
   /** 이 일을 맡은 AI. 도중에 다른 AI를 골라도 하던 일은 끝까지 맡는다 */
@@ -61,7 +65,7 @@ export interface DeskOptions {
 export function openDesk(o: DeskOptions) {
   const { client, brain, talks, log } = o
   const tasks = new Map<string, Task>(), running = new Set<Promise<void>>(), boxes = new Map<string, ReturnType<typeof openToolbox>>()
-  const queue: { talk: string; text: string; open: boolean }[] = []
+  const queue: { talk: string; text: string; open: boolean; lang: Lang }[] = []
   let closed = false
 
   // ---------- 서버에 올리기 ----------
@@ -69,8 +73,8 @@ export function openDesk(o: DeskOptions) {
   let chain: Promise<unknown> = Promise.resolve()
   const inOrder = (f: () => Promise<unknown>) => (chain = chain.then(f).catch(e => log('올리지 못했습니다:', e)))
   const post = (talk: string, text: string, more: object = {}) => inOrder(() => client.sure('say', { talk, text: redact(text), ...more }))
-  const notice = (talk: string, text: string) => post(talk, text, { sys: true })
-  const stepTo = (talk: string, step: string) => inOrder(() => client.call('step', { talk, step: redact(step) }))
+  const notice = (talk: string, lang: Lang, text: string) => post(talk, say(lang, text), { sys: true })
+  const stepTo = (talk: string, lang: Lang, step: string) => inOrder(() => client.call('step', { talk, step: redact(say(lang, step)) }))
 
   function boxOf(talk: string) {
     let b = boxes.get(talk)
@@ -95,15 +99,18 @@ export function openDesk(o: DeskOptions) {
       delete rec.left
     }
     const before = rec.left, news = talks.missed(talk, engine.name)
+    // 이어 쓰는 세션은 처음 받은 지시를 그대로 볼 수 있어, 언어가 바뀌면 말로도 알린다
+    const knew = rec.langs?.[engine.name] ?? 'ko', turned = rec.sessions[engine.name] && knew !== t.lang ? changed(t.lang) : ''
+    speaks(talk, t.lang)
     rec.at = from
     talks.leave(talk, asked) // 세션에 적히기 전에 꺼져도 잃지 않는다
     talks.save(talk)
 
     function tell(step: string): void {
       t.step = step
-      timer ??= setTimeout(() => { timer = null; if (tasks.get(talk) === t) stepTo(talk, t.step) }, STEP)
+      timer ??= setTimeout(() => { timer = null; if (tasks.get(talk) === t) stepTo(talk, t.lang, t.step) }, STEP)
     }
-    inOrder(() => client.sure('step', { talk, step: '맡긴 일을 읽고 있어요' })) // 서버는 이 신호로 일이 진행 중임을 안다
+    inOrder(() => client.sure('step', { talk, step: say(t.lang, '맡긴 일을 읽고 있어요') })) // 서버는 이 신호로 일이 진행 중임을 안다
     const most = open ? Math.min(CHAT_TIME, o.time) : o.time, limit = setTimeout(() => end(t, 'time'), most)
     const memo = open ? '' : await memories(talk), box = boxOf(talk), { servers, off } = o.links()
     const allowed = Object.fromEntries(Object.entries(servers).filter(([k]) => !off.includes(k)))
@@ -112,10 +119,10 @@ export function openDesk(o: DeskOptions) {
     if (!t.why && open && !engine.can.chat) r = { text: '', error: `${engine.name}은 채팅에서 쓸 수 없는 AI입니다. 비서 창에서 말을 걸어 주세요` }
     else if (!t.why) {
       const mode = open ? 'chat' : 'work'
-      box.begin({ mode, signal: halt.signal, images: engine.can.images, files: engine.can.files === true, onCall(tool, input) { t.tools++; tell(speak(tool, input)) } })
+      box.begin({ mode, signal: halt.signal, images: engine.can.images, files: engine.can.files === true, lang: () => t.lang, onCall(tool, input) { t.tools++; tell(speak(tool, input)) } })
       const job: Job = {
-        text: `${before ? `(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n${before})\n\n` : ''}${news}${asked}`,
-        system: open ? o.prompts.chat : o.prompts.work, cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
+        text: `${before ? `(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n${before})\n\n` : ''}${news}${turned}${asked}`,
+        system: (open ? o.prompts.chat : o.prompts.work) + tongue(t.lang), cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
         ...(rec.sessions[engine.name] && { session: rec.sessions[engine.name] }),
         ...(!open && { memo, servers: allowed, off }),
         onMore(take) { if (engine.can.steer) t.add = take },
@@ -130,7 +137,7 @@ export function openDesk(o: DeskOptions) {
           },
           usage(u) { used.input += u.input; used.output += u.output; ctx = u.context ?? ctx },
           links: o.onLinks,
-          approve: a => o.gate.foreign(a, { talk, mode, server: client.talk(talk), signal: halt.signal }),
+          approve: a => o.gate.foreign(a, { talk, mode, server: client.talk(talk), signal: halt.signal, lang: t.lang }),
         })
       } catch (e) { r = { text: '', error: e instanceof Error ? e.message : String(e) }; log('엔진이 오류를 던졌습니다:', e) }
       ;({ handed } = box.end())
@@ -146,22 +153,34 @@ export function openDesk(o: DeskOptions) {
     o.history.add({ at: from, talk: talk.slice(0, 8), end: ended, sec, tools: t.tools, ...used, engine: engine.name, ...(t.model && { model: t.model }) })
     if (t.why === 'drop') return erase(talk, { [engine.name]: r.session })
     if (r.session) rec.sessions[engine.name] = r.session
-    if (!t.why && !r.error) talks.done(talk, engine.name, rec.left ?? asked, r.text)
+    const good = !t.why && !r.error
+    if (good) talks.done(talk, engine.name, rec.left ?? asked, r.text)
+    if (t.lang !== 'ko' || knew !== 'ko') {
+      const { [engine.name]: _, ...langs } = rec.langs ?? {}
+      if (!good) langs[engine.name] = '?'
+      else if (t.lang !== 'ko') langs[engine.name] = t.lang
+      rec.langs = langs
+    }
     talks.save(talk)
     if (t.why === 'exit') return
     o.onDone()
 
-    if (t.why) return void notice(talk, t.why === 'stop' ? '멈췄습니다.' : `시간 제한(${most / 60_000}분)을 넘어 멈췄습니다.`)
-    const fault = r.error?.slice(-1500)
+    if (t.why) return void notice(talk, t.lang, t.why === 'stop' ? '멈췄습니다.' : `시간 제한(${most / 60_000}분)을 넘어 멈췄습니다.`)
+    const fault = r.error && say(t.lang, r.error).slice(-1500), answer = r.text.replaceAll(CLIPPED, say(t.lang, CLIPPED))
     if (open) { // 오류는 소리 내어 말하지 않는다
-      const said = r.text.trim() || (handed ? '비서 창에서 답할게요.' : '')
-      return void (fault || !said ? notice(talk, `답하지 못했습니다.${fault ? `\n${fault}` : ''}`) : post(talk, said.slice(0, 11_000), { ctx }))
+      const said = answer.trim() || (handed ? say(t.lang, '비서 창에서 답할게요.') : '')
+      return void (fault || !said ? post(talk, say(t.lang, '답하지 못했습니다.') + (fault ? `\n${fault}` : ''), { sys: true }) : post(talk, said.slice(0, 11_000), { ctx }))
     }
-    const parts = cut(r.text || (fault ? '' : '(답이 비어 있습니다)'))
+    const parts = cut(answer || (fault ? '' : say(t.lang, '(답이 비어 있습니다)')))
     parts.forEach((s, i) => { post(talk, s, { end: i === parts.length - 1 && !fault, ctx }) })
-    if (fault) notice(talk, `오류가 나서 끝내지 못했습니다.\n${fault}`)
+    if (fault) post(talk, `${say(t.lang, '오류가 나서 끝내지 못했습니다.')}\n${fault}`, { sys: true })
   }
 
+  function speaks(talk: string, lang: Lang): void {
+    const rec = talks.get(talk)
+    if (lang === 'ko') delete rec.lang
+    else rec.lang = lang
+  }
   async function erase(talk: string, more: Record<string, string | undefined> = {}): Promise<void> {
     const { sessions } = talks.get(talk)
     boxes.get(talk)?.close()
@@ -178,12 +197,12 @@ export function openDesk(o: DeskOptions) {
       if (!engine) return
       const i = queue.findIndex(q => !tasks.has(q.talk) && (q.open || !full()))
       if (i < 0) return
-      const [q] = queue.splice(i, 1), t: Task = { talk: q!.talk, open: q!.open, from: Date.now(), halt: new AbortController(), step: '', tools: 0, engine, model: brain.model() }
+      const [q] = queue.splice(i, 1), t: Task = { talk: q!.talk, open: q!.open, from: Date.now(), halt: new AbortController(), lang: q!.lang, step: '', tools: 0, engine, model: brain.model() }
       tasks.set(t.talk, t)
       const job = work(t, q!.text).catch(e => {
         log('오류:', e)
         tasks.delete(t.talk)
-        notice(t.talk, '연결 프로그램의 오류로 끝내지 못했습니다.')
+        notice(t.talk, t.lang, '연결 프로그램의 오류로 끝내지 못했습니다.')
       }).finally(() => { running.delete(job); next() })
       running.add(job)
     }
@@ -199,24 +218,26 @@ export function openDesk(o: DeskOptions) {
     take(m: Message): void {
       const text = wordsOf(m)
       if (text === null || closed) return
-      const t = tasks.get(m.talk)
+      const t = tasks.get(m.talk), lang = langOf(m.lang)
       if (t?.add && !t.why) { // 하는 일에 덧붙인다
-        t.add(text)
+        t.add((t.lang === lang ? '' : changed(lang)) + text)
+        t.lang = lang
+        speaks(m.talk, lang)
         talks.leave(m.talk, text)
         talks.save(m.talk)
-        return void stepTo(m.talk, m.event ? '생각하고 있어요' : '방금 한 말도 읽고 있어요')
+        return void stepTo(m.talk, lang, m.event ? '생각하고 있어요' : '방금 한 말도 읽고 있어요')
       }
       const q = queue.find(x => x.talk === m.talk)
-      if (q) q.text += '\n\n' + text
-      else queue.push({ talk: m.talk, text, open: m.open === true })
+      if (q) { q.text += '\n\n' + text; q.lang = lang }
+      else queue.push({ talk: m.talk, text, open: m.open === true, lang })
       next()
-      if (queue.some(x => x.talk === m.talk)) stepTo(m.talk, '앞의 일을 마치고 바로 할게요')
+      if (queue.some(x => x.talk === m.talk)) stepTo(m.talk, lang, '앞의 일을 마치고 바로 할게요')
     },
     stop(talk: string, why: 'stop' | 'drop'): void {
-      const i = queue.findIndex(q => q.talk === talk), t = tasks.get(talk)
+      const i = queue.findIndex(q => q.talk === talk), t = tasks.get(talk), lang = queue[i]?.lang
       if (i >= 0) queue.splice(i, 1)
       if (t) { if (why === 'drop') t.why = why; end(t, why) } // 멈추는 중에 지워도 지운다
-      else if (why === 'stop') notice(talk, '멈췄습니다.')
+      else if (why === 'stop') notice(talk, lang ?? talks.get(talk).lang ?? 'ko', '멈췄습니다.')
       else erase(talk).catch(e => log('대화를 지우지 못했습니다:', e))
     },
     /** 연결이 새로 맺어져 하던 일을 그만둔다. 서버도 그렇게 알고 있다 */

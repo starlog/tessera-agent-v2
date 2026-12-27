@@ -18,8 +18,8 @@ export default tool({
     if (!items.length) throw new BadTool('놓을 가구가 없습니다')
     return { plan: p.plan, items, total: items.reduce((sum, x) => sum + x.price, 0) }
   },
-  detail: (_, __, order) => (order
-    ? `집에 가구 ${order.items.length}개를 놓습니다. 모두 ${order.total}틸을 씁니다.\n\n${order.items.map(x => `- ${x.name}: ${x.from_inventory ? '인벤토리의 것' : `${x.price}틸`}`).join('\n')}`
-    : '비서가 놓은 가구 가운데 손대지 않은 것을 인벤토리로 거둡니다. 산 값은 돌아오지 않습니다.'),
+  detail: (_, { tr }, order) => (order
+    ? `${tr('집에 가구 {0}개를 놓습니다. 모두 {1}틸을 씁니다.', order.items.length, order.total)}\n\n${order.items.map(x => `- ${x.name}: ${x.from_inventory ? tr('인벤토리의 것') : tr('{0}틸', x.price)}`).join('\n')}`
+    : tr('비서가 놓은 가구 가운데 손대지 않은 것을 인벤토리로 거둡니다. 산 값은 돌아오지 않습니다.')),
   run: (_, { server }, order) => server.make('room_furnish', order ? { plan: order.plan, pick: order.items.map(x => x.n - 1), total: order.total } : { undo: true }),
 })
