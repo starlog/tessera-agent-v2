@@ -1,18 +1,19 @@
-// AI의 로그인과 연결, 사용률을 살펴 주인의 비서 창에 알린다. AI를 부르지 않으므로 토큰이 들지 않는다. 이름과 상태만 보내고 주소나 계정은 보내지 않는다
+// AI의 로그인과 연결, 사용률을 살핀다. AI를 부르지 않으므로 토큰이 들지 않는다. 게임에는 로그인, 모델, 접근 수준과 사용률만 알린다. 어떤 연결이 있는지는 이 컴퓨터의 대시보드에만 보인다
 import type { Health, Link } from '../engines/types.ts'
+import type { Access } from '../policy/access.ts'
 import type { Client } from '../protocol/client.ts'
 import type { Brain } from './brain.ts'
 import type { History } from './history.ts'
 
 const WEEK = 7 * 24 * 60 * 60_000, MINUTE = 60_000
 
-export function openReport({ client, brain, own, history, log }: { client: Client; brain: Brain; own: string[]; history: History; log(...a: unknown[]): void }) {
+export function openReport({ client, brain, own, access, history, log }: { client: Client; brain: Brain; own: string[]; access(): Access; history: History; log(...a: unknown[]): void }) {
   const mine = new Map<string, Link['state'] | 'wait'>(own.map(n => [n, 'wait'])) // mcp.json의 것은 일을 할 때 비로소 연결된다
   let health: Health | null = null, checking: Promise<void> | null = null, again = false, planned = 0, was = ''
 
   const list = () => [...[...mine].map(([name, state]) => ({ name, state })), ...(health?.links ?? []).map(({ name, state }) => ({ name, state }))]
   async function send(): Promise<void> {
-    if (health) await client.call('tools', { login: health.login ?? 'ok', model: brain.badge(), list: list() }).catch(e => log('점검 결과를 올리지 못했습니다:', e))
+    if (health) await client.call('tools', { login: health.login ?? 'ok', model: brain.badge(), level: access().level, list: [] }).catch(e => log('점검 결과를 올리지 못했습니다:', e))
   }
   async function plan(now = false): Promise<void> { // now가 아니면 1분에 한 번까지
     if (!health || (!now && Date.now() - planned < MINUTE)) return
@@ -36,7 +37,7 @@ export function openReport({ client, brain, own, history, log }: { client: Clien
     const now = JSON.stringify([health, list()])
     if (now !== was) {
       if (health.why) log(`확인하세요: ${health.why}`)
-      for (const [state, title] of [['on', '쓸 수 있는 도구'], ['login', '로그인이 필요한 도구'], ['off', '연결하지 못한 도구'], ['wait', '일을 맡길 때 연결할 도구']] as const) {
+      for (const [state, title] of [['on', '연결된 도구'], ['login', '로그인이 필요한 도구'], ['off', '연결하지 못한 도구'], ['wait', '일을 맡길 때 연결할 도구']] as const) {
         const names = list().filter(x => x.state === state).map(x => x.name)
         if (names.length) log(`${title}: ${names.join(', ')}`)
       }
@@ -48,6 +49,10 @@ export function openReport({ client, brain, own, history, log }: { client: Clien
   return {
     list,
     names: () => list().map(x => x.name),
+    /** AI의 계정에 이어진 연결 */
+    account: () => (health?.links ?? []).map(x => x.name),
+    /** 접근 수준이 바뀐 것을 게임에 알린다 */
+    tell: send,
     get health() { return health },
     plan: () => { plan().catch(e => log('사용량을 읽지 못했습니다:', e)) },
     /** 살피는 중에 또 부르면 끝난 뒤 한 번 더 한다 */
@@ -59,9 +64,7 @@ export function openReport({ client, brain, own, history, log }: { client: Clien
     },
     /** 일을 하며 알게 된 연결의 상태 */
     learn(links: Link[]): void {
-      const news = links.filter(l => mine.has(l.name) && mine.get(l.name) !== l.state)
-      for (const l of news) mine.set(l.name, l.state)
-      if (news.length) void send()
+      for (const l of links) if (mine.has(l.name)) mine.set(l.name, l.state)
     },
   }
 }

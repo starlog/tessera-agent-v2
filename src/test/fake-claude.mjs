@@ -28,7 +28,8 @@ const config = JSON.parse(fs.readFileSync(opt('--mcp-config'), 'utf8')).mcpServe
 if (resume && !fs.existsSync(file)) { console.error(`No conversation found with session ID: ${sid}`); process.exit(1) }
 // 진짜처럼, 이어 할 때는 처음 받은 지시문을 그대로 쓴다
 const state = resume ? JSON.parse(fs.readFileSync(file, 'utf8')) : { prompt: fs.readFileSync(opt('--append-system-prompt-file'), 'utf8'), heard: [] }
-put({ type: 'system', subtype: 'init', session_id: sid, mcp_servers: Object.keys(config).map(name => ({ name, status: 'connected' })) })
+const plain = s => s.replace(/[^a-zA-Z0-9_-]/g, '_'), tools = [...(opt('--tools') ?? 'Bash,Read,Write').split(',').filter(Boolean), ...Object.keys(config).map(k => `mcp__${plain(k)}__x`), ...(E.FAKE_EXTRA ? [E.FAKE_EXTRA] : [])]
+put({ type: 'system', subtype: 'init', session_id: sid, tools, mcp_servers: Object.keys(config).map(name => ({ name, status: 'connected' })) })
 
 const wait = ms => new Promise(ok => setTimeout(ok, ms)), mine = { parent_tool_use_id: null }
 const end = (result, is_error = false) => put({ type: 'result', is_error, result, usage: { input_tokens: 10, cache_read_input_tokens: 5, output_tokens: 3 } })
@@ -49,7 +50,7 @@ async function answer(text) {
   if (E.FAKE_SCENE === 'fail') return end('한도를 다 썼습니다', true)
   if (E.FAKE_SCENE === 'tool') return end(textOf(await call('studio', 'say', { text: '안녕' })))
   if (E.FAKE_SCENE === 'echo') { await wait(60); return end(heard.join(' / ')) }
-  if (text.startsWith('묻기 ')) { const [tool_name, input] = JSON.parse(text.slice(3)); return end(textOf(await call('approval', 'request', { tool_name, input }))) }
+  if (text.startsWith('묻기 ')) { const [tool_name, input] = JSON.parse(text.slice(3)); if (!config.approval) return end('물을 곳이 없습니다'); return end(textOf(await call('approval', 'request', { tool_name, input }))) }
   if (text === '차근차근') {
     say('벽부터 쌓아 볼게요.'); use('a', 'mcp__studio__say'); say('남이 한 말', { parent_tool_use_id: 'a' })
     put({ type: 'user', ...mine, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a', content: 'ok' }] } })

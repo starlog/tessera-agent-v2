@@ -1,9 +1,10 @@
-// 웹 대시보드. 이 컴퓨터에서만 열린다(127.0.0.1). 상태를 보이고 AI와 폴더를 고른다. 대화의 글과 토큰은 보이지 않는다
+// 웹 대시보드. 이 컴퓨터에서만 열린다(127.0.0.1). 상태를 보이고 AI와 접근 수준, 폴더를 고른다. 대화의 글과 토큰은 보이지 않는다
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { BadChoice } from '../core/brain.ts'
+import { BadAccess } from '../policy/access.ts'
 import { BadFolder } from '../policy/folders.ts'
 import { langOf, screen, say, type Lang } from '../words.ts'
 
@@ -51,7 +52,7 @@ export async function openDashboard({ port, state, actions, log }: DashboardOpti
       const a = JSON.parse(Buffer.concat(parts).toString() || '{}')
       send(200, (await actions[name]!(a && typeof a === 'object' && !Array.isArray(a) ? a : {}, lang)) as object ?? { ok: true })
     } catch (e) {
-      const mine = e instanceof BadChoice || e instanceof BadFolder || e instanceof SyntaxError
+      const mine = e instanceof BadChoice || e instanceof BadFolder || e instanceof BadAccess || e instanceof SyntaxError
       if (!mine) log('대시보드 오류:', e)
       if (!s.headersSent) send(mine ? 400 : 500, { error: say(lang, e instanceof Error ? e.message : String(e)) })
     }

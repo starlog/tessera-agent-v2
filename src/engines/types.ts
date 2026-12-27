@@ -10,7 +10,7 @@ export interface Engine {
     images: boolean
     /** 일하는 중에 온 말을 받는다(Job.onMore). 아니면 본체가 다음 차례로 미룬다 */
     steer: boolean
-    /** Job.tools 말고는 아무 도구도 쓰지 못하게 할 수 있다. 확실할 때만 true. 세계의 채팅은 남도 들으므로 이것이 true인 엔진만 쓴다 */
+    /** Job.tools 말고는 아무 도구도 쓰지 못하게 할 수 있다. 확실할 때만 true. 세계의 채팅과 기본 접근 수준에서는 이것이 true인 엔진만 쓴다 */
     chat: boolean
     /** 주인이 허락한 폴더를 스스로 읽을 수 있다. true면 본체가 그 폴더에 쓰고 실행하는 도구를 주고, 아니면 일하는 폴더를 읽는 도구만 준다 */
     files?: boolean
@@ -92,13 +92,22 @@ export interface Job {
   /** chat: 세계의 채팅. tools 말고는 쓰지 않는다 */
   mode: 'work' | 'chat'
   tools: Toolbox
-  /** 주인이 mcp.json에 적은 MCP 서버. 그 도구를 부르기 전에는 on.approve로 묻는다. chat에서는 주지 않는다 */
+  /** 주인이 대시보드에서 허락한 것. 없으면(기본 수준과 채팅) tools 말고는 아무것도 쓰지 못하게 한다. 에이전트에 내장된 도구도 여기 적힌 것만 켠다 */
+  reach?: Reach
+  /** 주인이 mcp.json에 적은 MCP 서버 가운데 허락한 것. 그 도구를 부르기 전에는 on.approve로 묻는다. chat에서는 주지 않는다 */
   servers?: Record<string, ServerSpec>
-  /** 주인이 막은 연결의 이름. AI의 계정에 이어진 것이라도 쓰지 못하게 한다 */
-  off?: string[]
   signal: AbortSignal
   /** 일하는 중에 온 말을 받을 함수를 건다. can.steer일 때만 쓴다 */
   onMore(take: (text: string) => void): void
+}
+
+export interface Reach {
+  /** 일하는 폴더와 settings.json의 additionalDirectories를 읽는다 */
+  files: boolean
+  search: boolean
+  fetch: boolean
+  /** AI의 계정에 이어진 연결 가운데 쓸 것과 막을 것 */
+  links: { use: string[]; off: string[] }
 }
 
 export interface Events {
@@ -110,7 +119,7 @@ export interface Events {
   usage(u: Usage): void
   /** Job.servers에 연결해 본 결과 */
   links?(list: Link[]): void
-  /** 에이전트에 내장된 도구를 써도 되는지 주인에게 묻는다. Job.tools의 도구는 본체가 묻으므로 부르지 않는다. 안 되면 why를 AI에게 알린다 */
+  /** 에이전트에 내장된 도구나 연결한 도구를 써도 되는지 묻는다. 부를 때마다 묻고, 주인에게 물을지는 본체가 접근 수준을 보고 정한다. Job.tools의 도구는 본체가 묻으므로 부르지 않는다. 안 되면 why를 AI에게 알린다 */
   approve(ask: Ask): Promise<{ ok: boolean; why?: string }>
 }
 
@@ -130,8 +139,6 @@ export interface Usage {
 export interface Ask {
   tool: string
   input: unknown
-  /** 엔진이 settings.json을 보지 않고 부를 때마다 묻는다. 그러면 allow에 적힌 것은 주인에게 묻지 않고 허락한다 */
-  unchecked?: boolean
 }
 /** mcp.json에 적힌 모양 그대로다 */
 export interface ServerSpec { type?: string; command?: string; args?: string[]; env?: Record<string, string>; url?: string; headers?: Record<string, string> }

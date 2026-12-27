@@ -1,6 +1,7 @@
 // 대화마다 남기는 것: 엔진별 세션 번호, 맡았지만 끝내지 못한 말, 그리고 엔진을 바꿨을 때 알려 줄 앞의 이야기
 import fs from 'node:fs'
 import path from 'node:path'
+import type { Access } from '../policy/access.ts'
 import { loadJson, saveJson } from '../store.ts'
 import type { Lang } from '../words.ts'
 
@@ -14,6 +15,8 @@ export interface TalkRecord {
   /** 마지막으로 일을 시작한 때 */
   at: number
   n: number
+  /** 마지막으로 일할 때의 접근 수준. 좁아지면 대화를 새로 시작한다 */
+  access?: Access
   turns: { n: number; by: string; asked: string; answer: string }[]
   /** 엔진의 이름 → 그 엔진이 아는 마지막 이야기 */
   seen: Record<string, number>
@@ -46,6 +49,13 @@ export function openTalks(dir: string) {
       t.turns = [...t.turns, { n: ++t.n, by, asked: asked.slice(0, LONG), answer: answer.slice(0, LONG) }].slice(-TURNS)
       t.seen[by] = t.n
       delete t.left
+    },
+    /** 나눈 이야기와 세션을 잊는다. 끝내지 못한 말은 주인이 한 말이므로 남긴다. 잊은 세션을 돌려준다 */
+    renew(talk: string): Record<string, string> {
+      const t = get(talk), { sessions } = t
+      Object.assign(t, { sessions: {}, turns: [], seen: {} })
+      delete t.langs
+      return sessions
     },
     /** 다른 엔진이 나눈 이야기 가운데 이 엔진이 모르는 것 */
     missed(talk: string, by: string): string {

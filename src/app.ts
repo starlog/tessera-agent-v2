@@ -12,6 +12,7 @@ import { openTalks } from './core/talks.ts'
 import { openDashboard } from './dashboard/server.ts'
 import { engines } from './engines/index.ts'
 import { openFiles } from './files.ts'
+import { covers, openAccess } from './policy/access.ts'
 import { openApprovals } from './policy/approvals.ts'
 import { openFolders } from './policy/folders.ts'
 import { openGate } from './policy/gate.ts'
@@ -48,26 +49,27 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
   const own = [ROOT, conf.settings, conf.cwd], store = path.join(conf.data, 'powers.json')
   const powers = openPowers(conf.settings, store, own), folders = openFolders({ settings: conf.settings, store, cwd: conf.cwd, own })
   const files = openFiles({ powers, trash: path.join(conf.data, 'trash'), secret: [fs.realpathSync.native(path.dirname(conf.data))] })
+  const access = openAccess(path.join(conf.data, 'access.json'))
+  log(`접근 수준: ${access.now().level === 'custom' ? '맞춤' : '기본(세계의 도구만)'}`)
   const approvals = openApprovals(), history = openHistory(path.join(conf.data, 'history.json')), talks = openTalks(path.join(conf.data, 'talks'))
-  const report = openReport({ client, brain, own: Object.keys(conf.servers), history, log })
-  const gate = openGate({ approvals, permissions, cwd: conf.cwd, connections: report.names })
-  let off: string[] = [], warm = 0
+  const report = openReport({ client, brain, own: Object.keys(conf.servers), access: access.now, history, log })
+  const gate = openGate({ approvals, permissions, cwd: conf.cwd, access: access.now, connections: report.names })
+  let warm = 0
 
   const desk = openDesk({
-    client, brain, talks, history, bridge, gate, approvals, files, powers, reads, log,
+    client, brain, talks, history, bridge, gate, approvals, files, powers, access: access.now, reads, log,
     cwd: conf.cwd, most: conf.most, time: conf.time, prompts: { work: prompt('work'), chat: prompt('chat') },
-    links: () => ({ servers: conf.servers, off }), onLinks: report.learn, onDone: report.plan,
+    links: () => ({ servers: conf.servers, account: report.account() }), onLinks: report.learn, onDone: report.plan,
   })
 
-  /** 주인이 비서 창에서 정한 것: 막은 연결과, 답한 뒤 AI를 켜 두는 시간(분) */
+  /** 주인이 비서 창에서 정한 것: 답한 뒤 AI를 켜 두는 시간(분). 무엇을 쓸 수 있는지는 서버에서 받지 않는다 */
   function adopt(link: LinkSettings | undefined): void {
     if (!link) return
-    const next = Array.isArray(link.off) ? link.off.filter(x => typeof x === 'string') : [], minutes = Number.isFinite(link.warm) ? Number(link.warm) : 5
-    if (JSON.stringify([next, minutes]) === JSON.stringify([off, warm])) return
-    off = next
+    const minutes = Number.isFinite(link.warm) ? Number(link.warm) : 5
+    if (minutes === warm) return
     warm = minutes
     brain.warm(warm)
-    log(`비서 설정: 막은 연결 ${off.join(', ') || '없음'} · 답한 뒤 ${warm}분 켜 두기`)
+    log(`비서 설정: 답한 뒤 ${warm}분 켜 두기`)
   }
 
   // ---------- 대시보드 ----------
@@ -77,7 +79,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
     state(lang) {
       const { queued, tasks } = desk.state(), read = folders.view()
       return {
-        origin: conf.url.origin, link: { ...wire, error: say(lang, wire.error) }, uptime: process.uptime(), ai: brain.view(lang), health: report.health && { ok: report.health.ok, why: say(lang, report.health.why ?? '') }, links: report.list(), off,
+        origin: conf.url.origin, link: { ...wire, error: say(lang, wire.error) }, uptime: process.uptime(), ai: brain.view(lang), health: report.health && { ok: report.health.ok, why: say(lang, report.health.why ?? '') }, links: report.list(), access: access.view(),
         folders: read.error ? { error: say(lang, read.error) } : read, queued, tasks: tasks.map(t => ({ ...t, step: redact(say(lang, t.step)) })), history: history.list.slice(-30), days: daysOf(history.list), lines,
       }
     },
@@ -88,6 +90,12 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       folders(a) {
         const r = folders.save(a), name = { write: '쓰기', delete: '지우기', run: '실행하기' }
         log(`비서가 읽을 폴더를 바꿨습니다: ${r.folders.map(x => `${x.path}(${['읽기', ...x.can.map(k => name[k])].join(', ')})`).join(', ') || '없음'}. 막은 경로 ${r.blocks.length}개`)
+      },
+      access(a) {
+        const was = access.now(), saved = access.save(a), now = access.now(), use = Object.keys(saved.links).filter(k => saved.links[k]!.read !== 'off' || saved.links[k]!.write !== 'off')
+        log(now.level === 'custom' ? `접근 수준을 바꿨습니다: 맞춤. 파일 ${now.files ? '허락' : '막음'}, 웹 검색 ${now.search}, 웹 페이지 ${now.fetch}, 연결 ${use.join(', ') || '없음'}` : '접근 수준을 바꿨습니다: 기본(세계의 도구만)')
+        if (!covers(now, was)) desk.stopWork() // 하던 일은 앞의 수준으로 켜져 있다
+        void report.tell()
       },
       check: () => report.check(),
       stop(a) { if (typeof a.talk === 'string' && desk.has(a.talk)) desk.stop(a.talk, 'stop') },
@@ -108,7 +116,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       log(`${how}. 대시보드에서 고르세요`)
       await Promise.race([brain.picked, new Promise(ok => leaving.signal.addEventListener('abort', ok, { once: true }))])
     }
-    const can = ['chat', 'pre', 'event', 'cue', 'link'], seen = new Set<string>() // 채팅에서 쓸 수 없는 AI면 desk가 까닭을 답한다. AI는 도중에 바뀔 수 있다
+    const can = ['chat', 'pre', 'event', 'cue', 'link', 'access'], seen = new Set<string>() // 채팅에서 쓸 수 없는 AI면 desk가 까닭을 답한다. AI는 도중에 바뀔 수 있다
     let on = false, ack: object = {}, wait = slow
     while (!leaving.signal.aborted) try {
       if (!on) {

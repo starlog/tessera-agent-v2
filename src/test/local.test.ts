@@ -355,7 +355,7 @@ async function desk(t: TestContext, speak: (m: Said) => unknown) {
 test('엔진: 하는 일과 쓴 양을 알리고, 속사정은 빼며, 기록은 주인만 읽게 남긴다', async t => {
   const d = await desk(t, m => sse(m.messages.at(-1)!.content[0]!.type === 'tool_result' ? [{ text: '<think>음</think>다 봤어요.' }] : [{ think: '음' }, { text: '둘러볼게요. look_around를 쓸게요.' }, { name: 'look' }]))
   fs.writeFileSync(path.join(d.cwd, 'CLAUDE.md'), '반말로 한다')
-  const r = await d.engine.run(d.job(), d.on)
+  const r = await d.engine.run(d.job({ reach: { files: true, search: false, fetch: false, links: { use: [], off: [] } } }), d.on)
   assert.equal(r.text, '다 봤어요.')
   assert.deepEqual([d.log.steps, d.log.notes, d.log.used, d.log.max], [['모델을 준비하고 있어요', '생각하고 있어요', '둘러보는 중', ], ['둘러볼게요.'], 1418, 64_000])
   assert.match(d.said().system, /비서다[^]*웹 검색[^]*반말로 한다/)
@@ -372,7 +372,7 @@ test('엔진: 주인이 연결한 도구는 부를 때마다 묻는다. 채팅�
   const d = await desk(t, m => sse(m.messages.at(-1)!.content[0]!.type === 'tool_result' ? [{ text: '끝' }] : [{ name: 'mcp__web__hi', input: { a: 1 } }]))
   const mcp = await serving(t, webMcp), servers = { web: web(mcp.url) }
   await d.engine.run(d.job({ servers }), d.on)
-  assert.deepEqual([d.log.links, d.log.asked], [[{ name: 'web', state: 'on' }], [{ tool: 'mcp__web__hi', input: { a: 1 }, unchecked: true }]])
+  assert.deepEqual([d.log.links, d.log.asked], [[{ name: 'web', state: 'on' }], [{ tool: 'mcp__web__hi', input: { a: 1 } }]])
   assert.match(JSON.stringify(d.said().messages), /거절함/)
   assert.ok(!mcp.got.some(g => g.body.method === 'tools/call'))
   const n = mcp.got.length

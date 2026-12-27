@@ -1,9 +1,8 @@
 // 이 컴퓨터의 모델(Ollama, LM Studio)로 일하는 엔진
 import { randomUUID } from 'node:crypto'
-import fs from 'node:fs'
-import path from 'node:path'
 import { safeEnv } from '../env.ts'
 import { openServers } from '../mcp.ts'
+import { notesOf } from '../notes.ts'
 import type { Engine, EngineHome, EngineKind, Events, Job } from '../types.ts'
 import { converse } from './converse.ts'
 import { discreet } from './manner.ts'
@@ -18,11 +17,10 @@ const why = (e: unknown) => (e instanceof Error ? e.message : String(e))
 /** 로컬 모델은 할 수 있는 것과 없는 것을 분명히 적어 주어야 한다 */
 function systemOf(job: Job): string {
   if (job.mode === 'chat') return job.system // 기억은 주인만의 것이라 채팅에는 주지 않는다
-  const notes = path.join(job.cwd, 'CLAUDE.md') // 주인이 일하는 폴더에 적어 둔 지시
   return [
     job.system,
     `지금은 ${new Date().toLocaleString('ko-KR', { dateStyle: 'full', timeStyle: 'short' })}이다. 웹 검색과 Slack, 메일 같은 연결은 지금 쓸 수 없다. 파일 쓰기, 고치기, 지우기와 명령 실행도 할 수 없다. 대시보드에서 폴더를 체크해도 되지 않으니 체크해 달라고 하지 말고, 할 수 없다고 말한다. 도구 목록에 있는 것만 쓴다. 무엇을 하겠다고 말한 답에서는 도구도 함께 부른다. 도구 없이 말만 하면 거기서 일이 끝난다.`,
-    fs.existsSync(notes) ? fs.readFileSync(notes, 'utf8').slice(0, 20_000) : '',
+    notesOf(job),
     job.memo ?? '',
   ].filter(Boolean).join('\n\n')
 }
@@ -36,7 +34,7 @@ async function toolsOf(job: Job, on: Events): Promise<{ tools: LocalTool[]; clos
   const theirs = box.tools.map((t): LocalTool => ({
     ...t,
     async call(input) {
-      const a = await on.approve({ tool: t.name, input, unchecked: true })
+      const a = await on.approve({ tool: t.name, input })
       if (!a.ok) return { content: [{ type: 'text', text: a.why || '허락되지 않은 도구입니다' }], error: true, refused: true }
       job.signal.throwIfAborted()
       return t.call(input)

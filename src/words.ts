@@ -13,6 +13,10 @@ export const CLIPPED = '(답이 길어 여기서 끊겼습니다)'
 
 type Row = readonly [ja: string, en: string, zh: string, es: string]
 export const WORDS: Record<string, Row> = {
+  // ---------- 접근 수준 ----------
+  '접근 수준을 읽을 수 없습니다': ['アクセスレベルを読み取れません', 'Couldn’t read the access level', '无法读取访问级别', 'No se puede leer el nivel de acceso'],
+  '{0}은 기본 접근 수준에서 쓸 수 없는 AI입니다. 대시보드에서 맞춤으로 바꾸거나 다른 AI를 고르세요': ['{0}は基本のアクセスレベルでは使えないAIです。ダッシュボードでカスタムに変えるか、別のAIを選んでください', '{0} can’t be used at the Basic access level. Switch to Custom in the dashboard or choose another AI', '{0} 不能在基本访问级别下使用。请在仪表板中改为自定义，或选择其他 AI', '{0} no se puede usar con el nivel de acceso básico. Cambia a Personalizado en el panel o elige otra IA'],
+  '허락하지 않은 도구가 켜져 있어 시작하지 않았습니다: {0}': ['許可していないツールが有効になっているため、始めませんでした: {0}', 'Didn’t start because a tool you haven’t allowed was on: {0}', '有未经允许的工具处于启用状态，因此没有开始：{0}', 'No se inició porque había una herramienta no permitida activa: {0}'],
   // ---------- 비서의 도구: 승인 화면의 이름과 일하는 동안 보일 말 ----------
   '만드는 법 읽기': ['作り方を読む', 'Read how to make it', '阅读制作方法', 'Leer cómo se hace'],
   '어떻게 만들지 살펴보고 있어요': ['作り方を見ています', 'Working out how to make it', '正在看怎么做', 'Estoy viendo cómo hacerlo'],
@@ -262,6 +266,24 @@ export const WORDS: Record<string, Row> = {
 
 /** 대시보드 화면(dashboard/page.html)에만 쓰는 글 */
 export const SCREEN: Record<string, Row> = {
+  '접근 수준': ['アクセスレベル', 'Access level', '访问级别', 'Nivel de acceso'],
+  '비서가 무엇에 닿을 수 있나요': ['アシスタントが使えるもの', 'What can the assistant reach?', '助理可以访问什么', '¿A qué puede acceder el asistente?'],
+  '기본': ['基本', 'Basic', '基本', 'Básico'],
+  '맞춤': ['カスタム', 'Custom', '自定义', 'Personalizado'],
+  '이 컴퓨터의 파일 읽기': ['このパソコンのファイルを読む', 'Read files on this computer', '读取这台电脑上的文件', 'Leer archivos de este ordenador'],
+  '웹 검색': ['ウェブ検索', 'Web search', '网页搜索', 'Búsqueda web'],
+  '웹 페이지 읽기': ['ウェブページを読む', 'Read web pages', '读取网页', 'Leer páginas web'],
+  '연결된 도구를 찾으면 여기에 나옵니다. mcp.json에 적은 것도 나옵니다.': ['接続済みのツールが見つかるとここに表示されます。mcp.jsonに書いたものも表示されます。', 'Connected tools appear here once found, including anything in mcp.json.', '找到已连接的工具后会显示在这里，包括 mcp.json 中填写的内容。', 'Las herramientas conectadas aparecen aquí cuando se encuentran, también las de mcp.json.'],
+  '여기서 허락한 일은 게임 서버가 요청이나 승인을 꾸며도 실행될 수 있습니다. ‘매번 묻기’의 승인 단추도 게임 화면에 뜹니다. 꼭 필요한 것만 허락하세요.': ['ここで許可したことは、ゲームサーバーが依頼や承認を偽っても実行されることがあります。「毎回確認」の承認ボタンもゲーム画面に出ます。本当に必要なものだけ許可してください。', 'Anything you allow here could run even if the game server faked a request or an approval. The approval button for “Ask every time” also appears in the game. Allow only what you need.', '在这里允许的操作，即使游戏服务器伪造请求或批准，也可能被执行。“每次询问”的批准按钮也显示在游戏画面中。请只允许真正需要的内容。', 'Lo que permitas aquí podría ejecutarse aunque el servidor del juego falsificara una petición o una aprobación. El botón de aprobación de «Preguntar siempre» también aparece en el juego. Permite solo lo necesario.'],
+  '막음': ['ブロック', 'Blocked', '禁止', 'Bloqueado'],
+  '매번 묻기': ['毎回確認', 'Ask every time', '每次询问', 'Preguntar siempre'],
+  '묻지 않기': ['確認しない', 'Don’t ask', '不询问', 'No preguntar'],
+  '아래에서 고른 것만 더 쓸 수 있습니다. 세계의 채팅에서는 맞춤이어도 세계의 도구만 씁니다.': ['下で選んだものだけを追加で使えます。ワールドのチャットでは、カスタムでもワールドのツールだけを使います。', 'Adds only what you choose below. In world chat it uses world tools only, even on Custom.', '只会额外使用下面选择的内容。在世界聊天中，即使是自定义也只使用世界的工具。', 'Añade solo lo que elijas abajo. En el chat del mundo usa solo herramientas del mundo, incluso en Personalizado.'],
+  '세계의 도구만 씁니다. 이 컴퓨터의 파일과 명령, 웹, 연결한 도구에는 닿지 못합니다.': ['ワールドのツールだけを使います。このパソコンのファイルとコマンド、ウェブ、接続済みのツールは使えません。', 'Uses world tools only. It can’t reach this computer’s files or commands, the web, or connected tools.', '只使用世界的工具，无法访问这台电脑的文件和命令、网页以及已连接的工具。', 'Usa solo herramientas del mundo. No puede acceder a los archivos ni comandos de este ordenador, a la web ni a las herramientas conectadas.'],
+  '읽기와 찾기': ['読み取りと検索', 'Read and search', '读取和搜索', 'Leer y buscar'],
+  '보내기, 바꾸기, 지우기': ['送信、変更、削除', 'Send, change, delete', '发送、修改、删除', 'Enviar, cambiar, eliminar'],
+  '저장했습니다. 전보다 좁혔으면 하던 일을 멈추고, 앞의 대화는 새로 시작합니다.': ['保存しました。前より狭めた場合は、作業を止め、これまでの会話は新しく始めます。', 'Saved. If you narrowed access, running tasks stop and earlier conversations start fresh.', '已保存。如果缩小了权限，进行中的任务会停止，之前的对话将重新开始。', 'Guardado. Si has reducido el acceso, las tareas en curso se detienen y las conversaciones anteriores empiezan de cero.'],
+  '허락하지 않음': ['許可していない', 'Not allowed', '未允许', 'No permitida'],
   'AI': ['AI', 'AI', 'AI', 'IA'],
   '비서가 일하는 폴더 말고 더 읽을 수 있는 곳입니다. 적은 폴더의 파일은 *승인 없이* 읽습니다. 다음에 시작하는 일부터 적용되고, 로컬 모델에는 적용되지 않습니다.': ['作業フォルダのほかに、アシスタントが読める場所です。書いたフォルダのファイルは*承認なしで*読みます。次に始める作業から適用され、ローカルモデルには適用されません。', 'Places the assistant can read besides its work folder. Files in these folders are read *without asking*. This applies from the next task and doesn’t apply to local models.', '除工作文件夹外，助理还可以读取的位置。所填文件夹中的文件会*无需批准*直接读取。从下一个任务开始生效，不适用于本地模型。', 'Lugares que el asistente puede leer además de su carpeta de trabajo. Los archivos de estas carpetas se leen *sin pedir permiso*. Se aplica desde la próxima tarea y no afecta a los modelos locales.'],
   '{0}시간 {1}분': ['{0}時間{1}分', '{0} h {1} min', '{0} 小时 {1} 分', '{0} h {1} min'],
@@ -319,7 +341,6 @@ export const SCREEN: Record<string, Row> = {
   '도구 {0}번': ['ツール{0}回', 'tool calls: {0}', '工具 {0} 次', 'usos de herramientas: {0}'],
   '맡은 일이 없습니다.': ['頼まれた作業はありません。', 'No tasks right now.', '当前没有任务。', 'No hay tareas ahora.'],
   '확인하고 있습니다': ['確認しています', 'Checking', '正在检查', 'Comprobando'],
-  '게임에서 막아 둠': ['ゲームでブロック中', 'Blocked in the game', '已在游戏中禁用', 'Bloqueada en el juego'],
   '연결된 도구가 없습니다. mcp.json에 적은 것도 여기에 나옵니다.': ['接続済みのツールはありません。mcp.jsonに書いたものもここに表示されます。', 'No connected tools. Anything in mcp.json appears here too.', '没有已连接的工具。mcp.json 中填写的内容也会显示在这里。', 'No hay herramientas conectadas. Lo que pongas en mcp.json también aparece aquí.'],
   '{0}번': ['{0}回', '{0}', '{0} 次', '{0}'],
   '비서가 꺼져 있습니다. 이 컴퓨터에서 ./start.sh로 켜세요': ['アシスタントが止まっています。このパソコンで./start.shを実行して起動してください', 'The assistant is off. Start it on this computer with ./start.sh', '助理未启动。请在这台电脑上运行 ./start.sh', 'El asistente está apagado. Inícialo en este equipo con ./start.sh'],

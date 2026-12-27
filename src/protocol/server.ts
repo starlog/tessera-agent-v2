@@ -15,6 +15,8 @@ export interface Question {
   detail: string
   /** 주인이 미리 승인할 수 있는 일의 이름. 없으면 언제나 묻는다 */
   kind?: string
+  /** 세계 밖의 일(이 컴퓨터, 웹, 연결). 서버가 '모든 요청 승인'에 넣지 않고 언제나 묻는다 */
+  local?: true
   /** 휴지통으로 옮길 것. 이름은 서버가 찾아 승인 화면에 적는다 */
   items?: unknown
 }

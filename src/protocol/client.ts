@@ -11,7 +11,8 @@ export class Disconnected extends ServerError {
 }
 
 export interface Message { talk: string; n: number; text: string; open?: boolean; via?: boolean; before?: string[]; event?: string; how?: string; stay?: boolean; /** 주인의 화면 언어. 한국어이면 오지 않는다. 검사는 langOf가 한다 */ lang?: unknown }
-export interface LinkSettings { off?: unknown; warm?: unknown; n?: number }
+/** 서버가 막은 연결(off)을 보내더라도 읽지 않는다. 무엇을 쓸지는 이 컴퓨터에서만 정한다(policy/access.ts) */
+export interface LinkSettings { warm?: unknown; n?: number }
 export interface News {
   msgs: Message[]
   answers: { id: string; ok: boolean; why?: string }[]

@@ -9,8 +9,8 @@ export interface Ears {
   onThink(): void
   onNote(text: string): void
   onUsage(u: Usage): void
-  /** 켜졌다. servers는 mcp-config의 서버와 상태 */
-  onStart(session: string, servers: { name: string; status: string }[]): void
+  /** 켜졌다. servers는 서버와 상태, tools는 쓸 수 있는 도구의 이름. 알려 주지 않으면 null */
+  onStart(session: string, servers: { name: string; status: string }[], tools: string[] | null): void
 }
 export interface Heard {
   text: string
@@ -67,7 +67,7 @@ export function startAgent(bin: string, args: string[], { cwd, env }: { cwd: str
 
   function hear(m: any): void {
     const mine = !m.parent_tool_use_id // 나눠서 조사하는 쪽의 말은 뺀다
-    if (m.type === 'system' && m.subtype === 'init') ears?.onStart(String(m.session_id ?? ''), Array.isArray(m.mcp_servers) ? m.mcp_servers : [])
+    if (m.type === 'system' && m.subtype === 'init') ears?.onStart(String(m.session_id ?? ''), Array.isArray(m.mcp_servers) ? m.mcp_servers : [], Array.isArray(m.tools) ? m.tools.map(String) : null)
     else if (m.type === 'stream_event' && mine && m.event?.type === 'content_block_start') {
       const b = m.event.content_block
       if (b?.type === 'tool_use') { flush(); ears?.onTool(String(b.name)) } else if (b?.type === 'thinking') ears?.onThink()

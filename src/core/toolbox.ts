@@ -3,6 +3,7 @@
 import { BadCraft } from '../craft/craft.mjs'
 import type { McpServer, Toolbox, ToolInfo, ToolResult } from '../engines/types.ts'
 import { BadFile, type openFiles, type Powers } from '../files.ts'
+import type { Access } from '../policy/access.ts'
 import type { Asker, Gate } from '../policy/gate.ts'
 import type { ReadRules } from '../policy/read-rules.ts'
 import { ServerError, type TalkServer } from '../protocol/server.ts'
@@ -30,6 +31,8 @@ export interface ToolboxOptions {
   bridge: Bridge
   files: ReturnType<typeof openFiles>
   powers: Powers
+  /** 주인이 대시보드에서 정한 접근 수준. 부를 때마다 읽는다 */
+  access(): Access
   /** settings.json의 Read 규칙. 읽지 못하면 던진다 */
   reads(): ReadRules
   cwd: string
@@ -50,8 +53,9 @@ export function openToolbox(o: ToolboxOptions) {
     if (!job) return []
     const { mode, files } = job
     if (mode === 'chat') return tools.filter(t => t.chat)
+    const local = o.access().files
     const can = new Set(files ? o.powers().folders.flatMap(f => f.can) : [])
-    return tools.filter(t => t.chat !== 'only' && (!t.bare || !files) && (!t.needs || can.has(t.needs)))
+    return tools.filter(t => t.chat !== 'only' && (!t.local || local) && (!t.bare || !files) && (!t.needs || can.has(t.needs)))
   }
 
   async function call(name: string, input: unknown, gone?: AbortSignal): Promise<ToolResult> {

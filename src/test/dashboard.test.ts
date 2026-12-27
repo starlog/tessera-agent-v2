@@ -118,6 +118,28 @@ test('읽을 폴더: 넓거나 숨은 곳과 비서의 것은 열지 않고, 규
   assert.deepEqual(openPowers(settings, store, [own])().folders, [F(code, 'write', 'delete')])
 })
 
+test('접근 수준은 대시보드에서만 바꾸고, 좁히면 하던 일을 멈추고, 게임에는 수준만 알린다', async t => {
+  const dir = temp(t), w = await fakeServer(), bin = path.join(dir, 'claude.sh')
+  t.after(() => w.close())
+  fs.writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${FAKE}' "$@"\n`, { mode: 0o755 })
+  const conf = readConfig({ TESSERA_URL: w.url, TESSERA_KEY: KEY, ENGINE: 'claude', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json') })
+  const app = await openApp({ ...conf, port: 0 }, () => {}, { slow: 20 }), port = app.port!
+  t.after(() => app.close())
+  await until(async () => (await state(port)).links.length, '점검')
+  assert.equal((await state(port)).access.level, 'basic')
+  const custom = { level: 'custom', files: true, search: 'off', fetch: 'off', links: { Slack: { read: 'ask', write: 'off' } } }
+  assert.equal((await post(port, 'access', { ...custom, level: 'full' })).status, 400)
+  assert.equal((await raw(port, 'POST', '/api/access', { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, JSON.stringify(custom))).status, 403)
+  assert.equal((await state(port)).access.level, 'basic')
+  assert.equal((await post(port, 'access', custom)).status, 200)
+  await until(() => w.all('tools').some(m => m.level === 'custom'), '수준 알림')
+  const a = w.say('오래')
+  await until(async () => (await state(port)).tasks.length, '하는 일')
+  await post(port, 'access', { ...custom, files: false })
+  await until(() => w.said(a).includes('멈췄습니다.'), '멈춤')
+  assert.doesNotMatch(JSON.stringify(w.got), /Slack/)
+})
+
 test('조용한 서버에서도 연결되면 바로 연결됨으로 보인다', async t => {
   const dir = temp(t), w = await fakeServer()
   t.after(() => w.close())

@@ -8,7 +8,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { openBridge } from '../core/bridge.ts'
 import { claude } from '../engines/claude/index.ts'
-import type { Events, Job, Link, Usage } from '../engines/types.ts'
+import type { Events, Job, Link, Reach, Usage } from '../engines/types.ts'
 import { contract } from './contract.ts'
 
 const FAKE = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url)), SETTINGS = fileURLToPath(new URL('../../settings.json', import.meta.url))
@@ -37,8 +37,9 @@ async function desk(t: TestContext, options: Record<string, unknown> = {}, env: 
     step(x) { log.steps.push(x) }, note(x) { log.notes.push(x) }, usage(u) { log.usage.push(u) }, links(l) { log.links = l },
     async approve(a) { log.asked.push(a); return (a.input as { ok?: boolean }).ok ? { ok: true } : { ok: false, why: '거절함' } },
   }
+  const reach: Reach = { files: true, search: true, fetch: true, links: { use: ['Slack'], off: [] } } // 맞춤 수준
   const go = async (text: string, more: Partial<Job> = {}) => {
-    const r = await engine.run({ text, system: '비서다', cwd: dir, mode: 'work', signal: new AbortController().signal, onMore() {}, tools: { list: () => [{ name: 'say', about: '', schema: {}, doing: '말하는 중' }], call: async () => ({ content: [] }), mcp: () => link.server }, ...more }, on)
+    const r = await engine.run({ text, system: '비서다', cwd: dir, mode: 'work', reach, signal: new AbortController().signal, onMore() {}, tools: { list: () => [{ name: 'say', about: '', schema: {}, doing: '말하는 중' }], call: async () => ({ content: [] }), mcp: () => link.server }, ...more }, on)
     return r
   }
   const home = async (more: Partial<Job> = {}) => { const r = await go('살림', more); assert.equal(r.error, undefined); return { ...JSON.parse(r.text), session: r.session! } }
@@ -81,7 +82,7 @@ test('비서의 도구가 아닌 것은 주인에게 묻고, 비서의 도구는
 })
 
 test('채팅에서는 설정, 연결, 내장 도구를 모두 빼고, 기억을 주지 않고, 켜 두지 않는다', async t => {
-  const d = await desk(t), chat: Partial<Job> = { mode: 'chat', memo: '비밀 기억', servers: { mine: { command: 'true' } } }, r = await d.home(chat), next = (k: string) => r.argv[r.argv.indexOf(k) + 1]
+  const d = await desk(t), chat: Partial<Job> = { mode: 'chat', reach: undefined, memo: '비밀 기억', servers: { mine: { command: 'true' } } }, r = await d.home(chat), next = (k: string) => r.argv[r.argv.indexOf(k) + 1]
   assert.ok(r.argv.includes('--strict-mcp-config') && r.argv.includes('--disable-slash-commands') && !r.argv.includes('--permission-prompt-tool'))
   assert.deepEqual([next('--tools'), next('--setting-sources'), JSON.parse(next('--settings')).permissions.allow], ['', '', ['mcp__studio']])
   assert.deepEqual([Object.keys(r.config), r.prompt, r.quiet], [['studio'], '비서다', '1'])
@@ -89,15 +90,44 @@ test('채팅에서는 설정, 연결, 내장 도구를 모두 빼고, 기억을 
   assert.equal((await d.go('안녕', { ...chat, session: r.session })).text, '했습니다: 안녕', '기억 이야기를 덧붙이지 않는다')
 })
 
+test('기본 수준: 세계의 도구만 켠다. 파일, 명령, 웹, 다른 MCP, 설정, 승인 창구, 자동 기억이 없다', async t => {
+  const d = await desk(t)
+  fs.writeFileSync(path.join(d.dir, 'CLAUDE.md'), '비밀 지시')
+  const r = await d.home({ reach: undefined, memo: '\n파란색' }), next = (k: string) => r.argv[r.argv.indexOf(k) + 1]
+  assert.ok(r.argv.includes('--strict-mcp-config') && r.argv.includes('--disable-slash-commands') && !r.argv.includes('--permission-prompt-tool'))
+  assert.deepEqual([next('--tools'), next('--setting-sources'), JSON.parse(next('--settings')).permissions.allow], ['ToolSearch', '', ['mcp__studio']])
+  assert.deepEqual([Object.keys(r.config), r.prompt, r.quiet], [['studio'], '비서다\n파란색', '1'])
+})
+
+test('맞춤 수준: 고른 내장 도구만 켜고, 커넥터를 고르지 않으면 모두 뺀다', async t => {
+  const d = await desk(t)
+  fs.writeFileSync(path.join(d.dir, 'CLAUDE.md'), '적어 둔 지시')
+  const run = async (reach: Reach) => { const r = await d.home({ reach }); return { r, tools: r.argv[r.argv.indexOf('--tools') + 1], strict: r.argv.includes('--strict-mcp-config') } }
+  const a = await run({ files: true, search: false, fetch: false, links: { use: [], off: ['Slack'] } }), b = await run({ files: false, search: true, fetch: true, links: { use: ['Slack'], off: [] } })
+  assert.deepEqual([a.tools, a.strict, b.tools, b.strict], ['ToolSearch,Read,Grep,Glob', true, 'ToolSearch,WebSearch,WebFetch', false])
+  assert.match(a.r.prompt, /적어 둔 지시/)
+  assert.doesNotMatch(b.r.prompt, /적어 둔 지시/)
+  assert.equal(a.r.argv[a.r.argv.indexOf('--setting-sources') + 1], '')
+})
+
+test('켜 달라고 하지 않은 도구가 있으면 시작하지 않는다', async t => {
+  for (const extra of ['Bash', 'mcp__claude_ai_Gmail__send_message']) {
+    const d = await desk(t, {}, { FAKE_EXTRA: extra }), r = await d.go('안녕', { reach: undefined })
+    assert.deepEqual([r.text, r.session], ['', undefined])
+    assert.ok(r.error!.includes(`허락하지 않은 도구가 켜져 있어 시작하지 않았습니다: ${extra}`))
+  }
+})
+
 test('답한 뒤 켜 두었다가 이어서 쓰고, 달라진 것이 있으면 새로 켜고, 많으면 오래된 것부터 끈다', async t => {
   const d = await desk(t, { keep: 2 }), a = await d.home(), session = a.session, b = await d.home({ session })
   assert.deepEqual([b.pid, b.session], [a.pid, session])
-  fs.writeFileSync(d.settings, fs.readFileSync(d.settings, 'utf8') + '\n')
+  fs.writeFileSync(d.settings, fs.readFileSync(d.settings, 'utf8').replace('"Bash",', '"Bash", "Read(새로 막음/**)",'))
   const c = await d.home({ session })
   assert.notEqual(c.pid, a.pid)
   assert.ok(c.resume && !alive(a.pid), '허락 규칙이 바뀌면 새로 켠다')
-  const e = await d.home({ session, off: ['Slack'] }), used = e.argv[e.argv.indexOf('--settings') + 1], all = JSON.parse(fs.readFileSync(used, 'utf8'))
+  const e = await d.home({ session, reach: { files: false, search: false, fetch: false, links: { use: ['Gmail'], off: ['Slack'] } } }), used = e.argv[e.argv.indexOf('--settings') + 1], all = JSON.parse(fs.readFileSync(used, 'utf8'))
   assert.deepEqual(all.deniedMcpServers, [{ serverName: 'claude.ai Slack' }])
+  assert.deepEqual([all.permissions.allow, all.permissions.additionalDirectories, all.permissions.deny.includes('Bash')], [[], undefined, true], '웹과 연결의 allow를 남기면 묻지 않고 부른다')
   assert.deepEqual([path.dirname(used), fs.statSync(used).mode & 0o777, JSON.parse(fs.readFileSync(d.settings, 'utf8')).deniedMcpServers], [d.dir, 0o600, undefined])
   const others = [await d.home(), await d.home()]
   await until(() => !alive(e.pid), '오래된 것부터 끔')
@@ -116,7 +146,7 @@ test('기억이 바뀌면 켜 둔 것에도, 이어서 새로 켠 것에도 말�
     assert.equal(await say('\n파란색'), '했습니다: 둘')
     assert.match(await say('\n빨간색'), /바뀌었습니다[^]*빨간색\n\n## 주인의 말\n둘$/)
     assert.equal(await say('\n빨간색'), '했습니다: 둘')
-    assert.match(await say(), /지금은 적어 둔 기억도/)
+    assert.match(await say(), /지금은 적어 둔 기억이 없습니다/)
     assert.doesNotMatch(fs.readFileSync(path.join(d.data, 'told.json'), 'utf8'), /색/)
   }
 })
@@ -135,7 +165,7 @@ test('멈추면 프로그램까지 끄고, 다시 이어 하고, 기록이 없�
 })
 
 test('켤 수 없으면 까닭을 알린다. 허락 규칙이 없으면 켜지 않는다', async t => {
-  const d = await desk(t), run = (home: object) => claude({ dir: d.data, options: {}, ...home }), job = (e: ReturnType<typeof claude>, more = {}) => e.run({ text: 'x', system: '', cwd: d.dir, mode: 'work', signal: new AbortController().signal, onMore() {}, tools: { list: () => [], call: async () => ({ content: [] }), mcp: () => ({ name: 'studio', command: 'true', args: [], env: {} }) }, ...more }, { step() {}, note() {}, usage() {}, async approve() { return { ok: false } } })
+  const d = await desk(t), run = (home: object) => claude({ dir: d.data, options: {}, ...home }), job = (e: ReturnType<typeof claude>, more = {}) => e.run({ text: 'x', system: '', cwd: d.dir, mode: 'work', reach: { files: false, search: false, fetch: false, links: { use: [], off: [] } }, signal: new AbortController().signal, onMore() {}, tools: { list: () => [], call: async () => ({ content: [] }), mcp: () => ({ name: 'studio', command: 'true', args: [], env: {} }) }, ...more }, { step() {}, note() {}, usage() {}, async approve() { return { ok: false } } })
   assert.match((await job(run({}))).error!, /허락 규칙 없이/)
   assert.match((await job(run({ settings: '/없음.json' }))).error!, /ENOENT/)
   const none = run({ settings: d.settings, options: { bin: '/없는/claude' } })

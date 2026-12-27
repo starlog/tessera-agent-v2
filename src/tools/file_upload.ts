@@ -8,6 +8,7 @@ export default tool({
   about: '폴더의 GLB나 그림을 올린다',
   input: obj({ path: str(), kind: pick(['model', 'texture']), name: str() }),
   rule: 'ask',
+  local: true,
   title: '파일 올리기',
   doing: '파일을 올리고 있어요',
   note: '이 컴퓨터의 파일을 Tessera에 올립니다. 그림은 틸 10개가 듭니다.',

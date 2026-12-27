@@ -61,6 +61,8 @@ interface Definition<I extends object, P> {
   needs?: Power
   /** 파일을 스스로 읽지 못하는 AI에게만 보인다 */
   bare?: boolean
+  /** 이 컴퓨터의 파일을 읽는다. needs나 bare를 적은 도구는 적지 않아도 된다. 접근 수준에서 파일을 허락했을 때만 보이고, 미리 승인할 수 없다 */
+  local?: true
   /** 이번 부름에만 rule보다 엄한 허락이 있으면 준다 */
   stricter?(ctx: ToolContext): Rule
   /** 승인을 묻기 전에 한다. 안 될 일이면 여기서 BadTool을 던져 주인에게 묻지 않는다. 돌려준 값은 승인 화면과 실행이 함께 쓰므로 본 것과 하는 일이 같다 */
@@ -101,6 +103,8 @@ export interface Tool {
   chat?: 'too' | 'only'
   needs?: Power
   bare: boolean
+  /** 세계 밖(이 컴퓨터의 파일)에 닿는다 */
+  local: boolean
   open(input: unknown, ctx: ToolContext): Promise<Ready>
 }
 
@@ -119,14 +123,15 @@ export const plainDetail = (note: string | undefined, input: unknown): string =>
   (note ? note + '\n\n' : '') + JSON.stringify(input, null, 2).replaceAll('\\n', '\n')
 
 export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool {
+  const local = d.local === true || d.bare === true || d.needs !== undefined
   return {
     name: d.name, about: d.about, schema: d.input.json, rule: d.rule, title: d.title, doing: d.doing,
-    named: d.named ?? false, reads: d.reads ?? false, destroys: d.destroys ?? false, bare: d.bare ?? false,
+    named: d.named ?? false, reads: d.reads ?? false, destroys: d.destroys ?? false, bare: d.bare ?? false, local,
     ...(d.chat && { chat: d.chat }), ...(d.needs && { needs: d.needs }),
     async open(raw, ctx) {
       const input = d.input.read(raw ?? {})
       const ready = await d.prepare?.(input, ctx) as P
-      const kind = d.kind ? d.kind(input) : d.rule === 'ask' ? d.name : undefined
+      const kind = d.kind ? d.kind(input) : d.rule === 'ask' && !local ? d.name : undefined
       return {
         detail: () => (d.detail ? d.detail(input, ctx, ready) : plainDetail(d.note && ctx.tr(d.note), input)),
         ...(kind && { kind }),

@@ -1,6 +1,7 @@
 // 맡은 일을 줄 세우고 엔진에 맡긴다. 대화 하나는 한 번에 한 가지 일만 한다
 import type { Engine, Events, Job, ServerSpec, Usage } from '../engines/types.ts'
 import type { openFiles, Powers } from '../files.ts'
+import { BASIC, covers, linked, tellAccess, type Access } from '../policy/access.ts'
 import type { Approvals } from '../policy/approvals.ts'
 import type { Gate } from '../policy/gate.ts'
 import type { ReadRules } from '../policy/read-rules.ts'
@@ -54,8 +55,10 @@ export interface DeskOptions {
   most: number
   time: number
   prompts: { work: string; chat: string }
-  /** 지금 쓸 수 있는 MCP 서버와 막은 연결. 일을 시작할 때마다 읽는다 */
-  links(): { servers: Record<string, ServerSpec>; off: string[] }
+  /** 주인이 대시보드에서 정한 접근 수준. 일을 시작할 때마다 읽는다 */
+  access(): Access
+  /** mcp.json의 MCP 서버와, AI의 계정에 이어진 연결의 이름 */
+  links(): { servers: Record<string, ServerSpec>; account: string[] }
   onLinks: NonNullable<Events['links']>
   /** 일 하나가 끝났다 */
   onDone(): void
@@ -78,7 +81,7 @@ export function openDesk(o: DeskOptions) {
 
   function boxOf(talk: string) {
     let b = boxes.get(talk)
-    if (!b) boxes.set(talk, b = openToolbox({ talk, server: client.talk(talk), gate: o.gate, bridge: o.bridge, files: o.files, powers: o.powers, reads: o.reads, cwd: o.cwd, log, before: () => chain }))
+    if (!b) boxes.set(talk, b = openToolbox({ talk, server: client.talk(talk), gate: o.gate, bridge: o.bridge, files: o.files, powers: o.powers, access: o.access, reads: o.reads, cwd: o.cwd, log, before: () => chain }))
     return b
   }
   async function memories(talk: string): Promise<string> { // 일을 시작할 때마다 새로 읽으므로 주인이 지운 것은 남지 않는다
@@ -98,6 +101,15 @@ export function openDesk(o: DeskOptions) {
       if (from - rec.at > CHAT_REST) rec.sessions = {}
       delete rec.left
     }
+    const access = open ? BASIC : o.access()
+    let level = ''
+    if (!open) { // 넓은 수준에서 읽은 것이 좁은 수준의 대화에 남지 않게 한다
+      if ((Object.keys(rec.sessions).length || rec.turns.length) && !covers(access, rec.access)) {
+        for (const [name, session] of Object.entries(talks.renew(talk))) await brain.of(name)?.forget?.(session)
+        level = '(알림: 주인이 정한 접근 수준이 바뀌어 이 대화를 새로 시작합니다. 앞에서 나눈 말은 볼 수 없습니다. 필요하면 주인에게 물으세요.)\n\n'
+      } else if (rec.sessions[engine.name] && JSON.stringify(rec.access) !== JSON.stringify(access)) level = `(알림: 주인이 접근 수준을 바꾸었습니다. 앞에 적힌 것 대신 이것을 봅니다.)${tellAccess(access)}\n\n## 주인의 말\n`
+      rec.access = access
+    }
     const before = rec.left, news = talks.missed(talk, engine.name)
     // 이어 쓰는 세션은 처음 받은 지시를 그대로 볼 수 있어, 언어가 바뀌면 말로도 알린다
     const knew = rec.langs?.[engine.name] ?? 'ko', turned = rec.sessions[engine.name] && knew !== t.lang ? changed(t.lang) : ''
@@ -112,19 +124,21 @@ export function openDesk(o: DeskOptions) {
     }
     inOrder(() => client.sure('step', { talk, step: say(t.lang, '맡긴 일을 읽고 있어요') })) // 서버는 이 신호로 일이 진행 중임을 안다
     const most = open ? Math.min(CHAT_TIME, o.time) : o.time, limit = setTimeout(() => end(t, 'time'), most)
-    const memo = open ? '' : await memories(talk), box = boxOf(talk), { servers, off } = o.links()
-    const allowed = Object.fromEntries(Object.entries(servers).filter(([k]) => !off.includes(k)))
+    const memo = open ? '' : await memories(talk), box = boxOf(talk), { servers, account } = o.links()
+    const allowed = Object.fromEntries(Object.entries(servers).filter(([k]) => linked(access, k)))
     let handed = false, r: Awaited<ReturnType<Engine['run']>> = { text: '' }
 
     if (!t.why && open && !engine.can.chat) r = { text: '', error: `${engine.name}은 채팅에서 쓸 수 없는 AI입니다. 비서 창에서 말을 걸어 주세요` }
+    else if (!t.why && access.level === 'basic' && !engine.can.chat) r = { text: '', error: `${engine.name}은 기본 접근 수준에서 쓸 수 없는 AI입니다. 대시보드에서 맞춤으로 바꾸거나 다른 AI를 고르세요` }
     else if (!t.why) {
       const mode = open ? 'chat' : 'work'
       box.begin({ mode, signal: halt.signal, images: engine.can.images, files: engine.can.files === true, lang: () => t.lang, onCall(tool, input) { t.tools++; tell(speak(tool, input)) } })
       const job: Job = {
-        text: `${before ? `(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n${before})\n\n` : ''}${news}${turned}${asked}`,
-        system: (open ? o.prompts.chat : o.prompts.work) + tongue(t.lang), cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
+        text: `${before ? `(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n${before})\n\n` : ''}${news}${level}${turned}${asked}`,
+        system: (open ? o.prompts.chat : o.prompts.work + tellAccess(access)) + tongue(t.lang), cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
         ...(rec.sessions[engine.name] && { session: rec.sessions[engine.name] }),
-        ...(!open && { memo, servers: allowed, off }),
+        ...(!open && { memo }),
+        ...(access.level === 'custom' && { servers: allowed, reach: { files: access.files, search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } }),
         onMore(take) { if (engine.can.steer) t.add = take },
       }
       try {
@@ -240,6 +254,8 @@ export function openDesk(o: DeskOptions) {
       else if (why === 'stop') notice(talk, lang ?? talks.get(talk).lang ?? 'ko', '멈췄습니다.')
       else erase(talk).catch(e => log('대화를 지우지 못했습니다:', e))
     },
+    /** 접근 수준이 좁아졌다. 하던 일은 앞의 수준으로 켜져 있으므로 멈춘다. 채팅은 언제나 세계의 도구뿐이라 그대로 둔다 */
+    stopWork(): void { for (const t of tasks.values()) if (!t.open) end(t, 'stop') },
     /** 연결이 새로 맺어져 하던 일을 그만둔다. 서버도 그렇게 알고 있다 */
     async stopAll(): Promise<void> {
       queue.length = 0

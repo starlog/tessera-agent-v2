@@ -2,17 +2,16 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-/** 주인이 게임에서 미리 승인할 수 있는 일의 이름. 서버(tessera의 public/js/agentdata.js)의 PRE와 같다 */
-export const PRE = ['say', 'place', 'renew', 'object_edit', 'items_delete', 'screenshot', 'land_decorate', 'land_shape', 'land_music', 'land_radio', 'farm_do', 'room_furnish', 'texture_save', 'file_upload', 'WebFetch', 'file_run']
+/** 주인이 게임에서 미리 승인할 수 있는 일의 이름. 세계의 일만 있다. 이 컴퓨터와 웹, 연결의 일은 대시보드의 접근 수준에서 고른다. 서버(tessera의 public/js/agentdata.js)의 PRE와 같다 */
+export const PRE = ['say', 'place', 'renew', 'object_edit', 'items_delete', 'screenshot', 'land_decorate', 'land_shape', 'land_music', 'land_radio', 'farm_do', 'room_furnish', 'texture_save']
 
 const LOOKING = new Set(['get', 'list', 'read', 'search', 'find', 'fetch', 'view', 'query'])
 const DOING = new Set(['send', 'create', 'update', 'delete', 'remove', 'write', 'set', 'add', 'post', 'reply', 'forward', 'move', 'trash', 'edit', 'insert', 'append', 'upload', 'publish', 'share', 'cancel', 'run', 'execute', 'replace', 'mark'])
-const plain = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '_')
+export const plain = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '_')
 const wordsOf = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 
-/** 미리 승인할 수 있는 일의 이름. connections는 연결한 도구의 이름들이다. 어느 연결인지 알 수 없으면 undefined이고, 그러면 언제나 묻는다 */
+/** 어느 연결의 읽기인지 바꾸기인지. connections는 연결한 도구의 이름들이다. 어느 연결인지 알 수 없으면 undefined이고, 그러면 막는다 */
 export function foreignKind(tool: string, connections: string[]): string | undefined {
-  if (tool === 'WebFetch') return tool
   const rest = /^mcp__(?:claude_ai_)?(.+)$/s.exec(tool)?.[1]
   const from = rest ? connections.filter(n => rest.startsWith(plain(n) + '__')) : []
   if (!rest || from.length !== 1) return undefined
