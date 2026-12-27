@@ -1,5 +1,7 @@
 // 이 컴퓨터의 모델(Ollama, LM Studio)로 일하는 엔진
 import { randomUUID } from 'node:crypto'
+import { ai, type Tongue } from '../../aiwords.ts'
+import { groupsOf } from '../../tools/crafthelp.mjs'
 import { safeEnv } from '../env.ts'
 import { openServers } from '../mcp.ts'
 import { notesOf } from '../notes.ts'
@@ -15,13 +17,13 @@ const LOST = '(이 컴퓨터에 앞의 대화 기록이 없어 새로 시작합�
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** 로컬 모델은 할 수 있는 것과 없는 것을 분명히 적어 주어야 한다 */
-const addsNow = () => `지금은 ${new Date().toLocaleString('ko-KR', { dateStyle: 'full', timeStyle: 'short' })}이다. 웹 검색과 Slack, 메일 같은 연결은 지금 쓸 수 없다. 파일 쓰기, 고치기, 지우기와 명령 실행도 할 수 없다. 대시보드에서 허용해도 되지 않으니 허용해 달라고 하지 말고, 할 수 없다고 말한다. 도구 목록에 있는 것만 쓴다. 무엇을 하겠다고 말한 답에서는 도구도 함께 부른다. 도구 없이 말만 하면 거기서 일이 끝난다.`
+const addsNow = (lang?: Tongue) => ai(lang, '지금은 {0}이다. 웹 검색과 Slack, 메일 같은 연결은 지금 쓸 수 없다. 파일 쓰기, 고치기, 지우기와 명령 실행도 할 수 없다. 대시보드에서 허용해도 되지 않으니 허용해 달라고 하지 말고, 할 수 없다고 말한다. 도구 목록에 있는 것만 쓴다. 무엇을 하겠다고 말한 답에서는 도구도 함께 부른다. 도구 없이 말만 하면 거기서 일이 끝난다.', new Date().toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR', { dateStyle: 'full', timeStyle: 'short' }))
 
 function systemOf(job: Job): string {
   if (job.mode === 'chat') return job.system // 기억은 주인만의 것이라 채팅에는 주지 않는다
   return [
     job.system,
-    addsNow(),
+    addsNow(job.lang),
     notesOf(job),
     job.memo ?? '',
   ].filter(Boolean).join('\n\n')
@@ -37,7 +39,7 @@ async function toolsOf(job: Job, on: Events): Promise<{ tools: LocalTool[]; clos
     ...t,
     async call(input) {
       const a = await on.approve({ tool: t.name, input })
-      if (!a.ok) return { content: [{ type: 'text', text: a.why || '허락되지 않은 도구입니다' }], error: true, refused: true }
+      if (!a.ok) return { content: [{ type: 'text', text: a.why || ai(job.lang, '허락되지 않은 도구입니다') }], error: true, refused: true }
       job.signal.throwIfAborted()
       return t.call(input)
     },
@@ -104,20 +106,20 @@ export function local(kind: Kind, { dir, options }: EngineHome): Engine {
         on.step('모델을 준비하고 있어요')
         const to = await prepare(placeOf(kind, options), job.signal)
         const before = session ? talks.read(session) : null
-        const messages = before ?? [], text = (session && !before ? LOST : '') + job.text, id = session ?? randomUUID()
+        const messages = before ?? [], text = (session && !before ? ai(job.lang, LOST) : '') + job.text, id = session ?? randomUUID()
         const box = await toolsOf(job, on)
         close = box.close
-        const rack = shelf(box.tools, messages)
+        const rack = shelf(box.tools, messages, groupsOf(job.lang), job.lang)
         const out = await converse({
-          to, system: systemOf(job), messages, text, shelf: rack, signal: job.signal,
+          to, system: systemOf(job), messages, text, lang: job.lang, shelf: rack, signal: job.signal,
           more: () => more.splice(0),
           onBlock(b) {
             if (b.type === 'thinking') on.step(THINK)
             else if (b.type === 'tool_use') on.step(rack.find(b.name ?? '')?.doing ?? THINK)
           },
-          onNote(said) { const s = discreet(said); if (s) on.note(s) },
+          onNote(said) { const s = discreet(said, job.lang); if (s) on.note(s) },
           onUsage(u) { on.usage({ ...u, ...(u.input && { context: { used: u.input + u.output, max: to.context } }) }) },
-          onSave() { talks.save(id, messages); session = id },
+          onSave() { talks.save(id, messages, job.lang); session = id },
         })
         return { text: out.join('\n\n'), session: id }
       } catch (e) {

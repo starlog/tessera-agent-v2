@@ -37,6 +37,8 @@ async function asked(port: number): Promise<any> {
   assert.fail('시간 초과: 대시보드의 요청')
 }
 const answer = async (port: number, id: string, ok: unknown) => (await fetch(`http://127.0.0.1:${port}/api/answer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ok }) })).status
+/** 여러 번에 나누어 온 긴 JSON 답 */
+const whole = (w: Awaited<ReturnType<typeof fakeServer>>, talk: string): Promise<string> => until(() => { const s = w.said(talk).join(''); try { JSON.parse(s); return s } catch { return null } }, '긴 답')
 async function open(t: TestContext, more: Record<string, string> = {}, ready?: (w: Awaited<ReturnType<typeof fakeServer>>, dir: string) => void, board = false) {
   const dir = temp(t), w = await fakeServer(), out: string[] = []
   t.after(() => w.close())
@@ -197,13 +199,13 @@ test('부르기와 돌려보내기와 채팅에서 넘어온 말을 알아듣게
 
 test('주인의 언어: 알려 준 언어로 답하게 하고 진행과 승인도 그 언어로 보인다. 알려 주지 않으면 전과 똑같다', async t => {
   const A: Access = { ...BASIC, level: 'custom', fetch: 'ask' }, { w, end, app } = await open(t, {}, (_, dir) => allow(dir, { fetch: 'ask' }), true)
-  const prompt = (f: string) => fs.readFileSync(new URL(`../prompts/${f}.md`, import.meta.url), 'utf8') + (f === 'work' ? tellAccess(A) : '')
-  const read = async (more: object) => { const a = w.say('살림', undefined, more); return { a, prompt: JSON.parse(await end(a, /^\{/)).prompt as string } }
+  const prompt = (f: string) => fs.readFileSync(new URL(`../prompts/${f}.md`, import.meta.url), 'utf8') + (f.startsWith('work') ? tellAccess(A, f === 'work' ? 'ko' : 'en') : '')
+  const read = async (more: object) => { const a = w.say('살림', undefined, more); return { a, prompt: JSON.parse(await whole(w, a)).prompt as string } }
   const ko = await read({}), odd = await read({ lang: 'xx' }), ja = await read({ lang: 'ja' }), chat = await read({ lang: 'es', open: true })
   assert.equal(ko.prompt, prompt('work'))
   assert.equal(odd.prompt, prompt('work'))
-  assert.ok(ja.prompt.startsWith(prompt('work') + '\n\n## 답하는 언어\n주인의 화면 언어는 일본어다'))
-  assert.ok(chat.prompt.startsWith(prompt('chat') + '\n\n## 답하는 언어\n주인의 화면 언어는 스페인어다'))
+  assert.ok(ja.prompt.startsWith(prompt('work.en') + '\n\n## Reply language\nThe owner\'s screen language is Japanese.'))
+  assert.ok(chat.prompt.startsWith(prompt('chat.en') + '\n\n## Reply language\nThe owner\'s screen language is Spanish.'))
   assert.equal(w.all('step', ko.a)[0].step, '맡긴 일을 읽고 있어요')
   assert.equal(w.all('step', ja.a)[0].step, '頼まれたことを読んでいます')
 
@@ -218,7 +220,7 @@ test('주인의 언어: 알려 준 언어로 답하게 하고 진행과 승인�
   w.say('하나', a, { lang: 'ja' })
   await end(a, /^했습니다: 하나$/)
   w.say('둘', a, { lang: 'en' })
-  await end(a, /^했습니다: \(알림: 주인의 화면 언어가 영어로 바뀌었습니다[^]*\n\n둘$/)
+  await end(a, /^했습니다: \(Notice: The owner's screen language changed to English[^]*\n\n둘$/)
   w.say('셋', a)
   await end(a, /^했습니다: \(알림: 주인의 화면 언어가 한국어로[^]*\n\n셋$/)
   w.say('넷', a)
@@ -228,12 +230,12 @@ test('주인의 언어: 알려 준 언어로 답하게 하고 진행과 승인�
 test('주인이 고친 지시: 다음 말부터 쓰고, 이어 하는 대화에는 한 번만 말로도 알리고, 기본값으로 돌린다', async t => {
   const { w, end, app, data } = await open(t, {}, undefined, true), file = path.join(data, 'prompts.json'), base = fs.readFileSync(new URL('../prompts/work.md', import.meta.url), 'utf8')
   const call = async (name: string, body: object) => { const r = await fetch(`http://127.0.0.1:${app.port}/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { code: r.status, body: await r.json() as any } }
-  const told = async (more: object = {}) => JSON.parse(await end(w.say('살림', undefined, more), /^\{/)).prompt as string
+  const told = async (more: object = {}) => JSON.parse(await whole(w, w.say('살림', undefined, more))).prompt as string
   const a = w.say('하나')
   await end(a, /^했습니다: 하나$/)
   const first = (await call('prompts', {})).body
   assert.deepEqual([first.work.text, first.work.own, first.chat.own], [base, false, false])
-  assert.equal(first.added, tellAccess(BASIC).trim())
+  assert.deepEqual(first.added, { ko: tellAccess(BASIC).trim(), en: tellAccess(BASIC, 'en').trim() })
 
   assert.equal((await call('prompt', { name: 'work', text: '너는 고양이다.\r\n짧게.' })).code, 200)
   assert.equal(fs.statSync(file).mode & 0o777, 0o600)
@@ -243,6 +245,15 @@ test('주인이 고친 지시: 다음 말부터 쓰고, 이어 하는 대화에�
   await end(a, /^했습니다: \(알림: 주인이 비서의 지시를 고쳤습니다[^]*너는 고양이다\.\n짧게\.\n\n## 주인의 말\n둘$/)
   w.say('셋', a)
   await end(a, /^했습니다: 셋$/)
+
+  // 영어 지시는 따로 있다. 언어가 바뀌면 그 언어의 고친 지시를 알려 준다
+  assert.ok((await told({ lang: 'ja' })).startsWith('# Tessera assistant\n'), '한국어 지시를 고쳐도 영어 지시는 그대로다')
+  assert.equal((await call('prompt', { name: 'work.en', text: 'You are a cat.' })).code, 200)
+  assert.ok((await told({ lang: 'ja' })).startsWith('You are a cat.' + tellAccess(BASIC, 'en')))
+  w.say('영어로', a, { lang: 'en' })
+  await end(a, /^했습니다: \(Notice: The owner edited the assistant's instructions[^]*You are a cat\.\n\n## The owner's words\n[^]*영어로$/)
+  w.say('다시', a)
+  await end(a, /^했습니다: \(알림: 주인이 비서의 지시를 고쳤습니다[^]*너는 고양이다[^]*다시$/)
 
   for (const bad of [{ name: 'work', text: ' \n' }, { name: 'work', text: 'ㄱ'.repeat(40_001) }, { name: '__proto__', text: 'x' }, { name: 'work' }]) assert.equal((await call('prompt', bad)).code, 400)
   assert.equal((await call('prompt', { name: 'chat', text: 'ㄱ'.repeat(40_000) })).code, 200)
@@ -269,7 +280,7 @@ test('일하는 중에 언어가 바뀌면 그 말부터 따르고, 쉬는 대�
   await until(() => w.said(a).length === 2, '쉬는 대화')
   assert.equal(w.said(a)[1], '已停止。')
   const file = fs.readdirSync(path.join(data, 'engines/claude')).find(f => f.endsWith('.fake'))!
-  assert.match(JSON.parse(fs.readFileSync(path.join(data, 'engines/claude', file), 'utf8')).heard.at(-1), /^\(알림: 주인의 화면 언어가 중국어\(간체\)로[^]*\n\n이것도$/)
+  assert.match(JSON.parse(fs.readFileSync(path.join(data, 'engines/claude', file), 'utf8')).heard.at(-1), /^\(Notice: The owner's screen language changed to Simplified Chinese[^]*\n\n이것도$/)
   w.say('다시 한국어', a) // 멈춘 일에서 이미 전해졌을 수 있으므로 되돌아온 것도 알린다
   await end(a, /주인의 화면 언어가 한국어로[^]*다시 한국어$/)
 })

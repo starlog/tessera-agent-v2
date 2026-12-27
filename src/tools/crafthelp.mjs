@@ -1,4 +1,8 @@
 // 만들기 도구의 자세한 규칙. 비서가 help로 읽는다. 늘 읽히지 않게 도구 설명과 나누어 둔다
+// 영어판은 crafthelp.en.mjs다. 한쪽을 고치면 다른 쪽도 고친다. 아래 함수의 lang이 'en'이면 영어판을 준다
+import * as EN from './crafthelp.en.mjs'
+
+export const helpOf = lang => (lang === 'en' ? EN.HELP : HELP);
 export const HELP = {
   act: `물건 쓰기(use): 비우면 가까이에서 쓸 수 있는 물건(object)과 문(doors의 part, open)을 준다. open만 적으면 주인에게 가장 가까운 문을 여닫고, object와 part를 함께 적으면 그 문을 쓴다. 답에 choices가 있으면 같은 object에 choice를 적어 고른다.
 몸짓과 춤. do에 이름을 적는다. "여기 앉아"는 sit(주인이 앉은 가구의 빈자리, 없으면 가까운 빈자리), 따라오라면 follow와 who "owner". *는 stop까지 되풀이한다.
@@ -282,8 +286,8 @@ can_edit가 false면 수정 권한이 없는 물건이라 옮기는 것만 된�
 // body_read의 답은 한꺼번에 주면 만 자가 넘는다. part가 없으면 치수만, 있으면 그 일에 쓰는 것만 준다
 const SIZE = ['units', 'hem_heights_m', 'trunk', 'leg', 'arm', 'lengths_cm'], PARTS = { garment: [...SIZE, 'garment'], shoes: ['units', 'shoes'], foot: ['units', 'foot'], accessory: ['units', 'skeleton', 'accessory'], avatar: ['avatar'], skeleton: ['units', 'skeleton', 'fingers'] }, HEAVY = new Set(Object.values(PARTS).flat().filter(k => !SIZE.includes(k)));
 export const BODY_PARTS = Object.keys(PARTS);
-export function bodyPart(info, part) {
-  if (part === undefined || part === '') return { ...Object.fromEntries(Object.entries(info).filter(([k]) => !HEAVY.has(k))), more: 'part로 더 읽는다: garment 옷에 적을 값, shoes 신발의 종류와 값, foot 발의 윤곽, accessory 장신구의 자리와 둘레, avatar 고를 수 있는 얼굴과 머리, 옷, skeleton 관절의 자리' };
+export function bodyPart(info, part, lang) {
+  if (part === undefined || part === '') return { ...Object.fromEntries(Object.entries(info).filter(([k]) => !HEAVY.has(k))), more: lang === 'en' ? EN.BODY_MORE : 'part로 더 읽는다: garment 옷에 적을 값, shoes 신발의 종류와 값, foot 발의 윤곽, accessory 장신구의 자리와 둘레, avatar 고를 수 있는 얼굴과 머리, 옷, skeleton 관절의 자리' };
   return Object.hasOwn(PARTS, part) ? Object.fromEntries(PARTS[part].filter(k => info[k] !== undefined).map(k => [k, info[k]])) : null;
 }
 
@@ -302,11 +306,14 @@ export const GROUPS = {
   play: { about: '보물찾기 같은 놀이와 추억 일기', tools: ['play'], topics: ['play', 'play_escape'] },
 };
 
+/** 묶음의 이름과 도구는 언어와 상관없이 같다 */
+export const groupsOf = lang => (lang === 'en' ? Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, { ...g, ...EN.GROUPS[k] }])) : GROUPS);
+
 // 스크립트 도움말도 두 단계로 준다. 앉기와 게임, 심 관리자의 것은 필요할 때만 읽는다. 서버에 새 항목이 생기면 기본에 나온다
-const SCRIPT = { script_seats: ['여럿이 앉기', '내가 만든 동작으로 앉기', '앉은 사람의 자세', '스크립트가 정하는 자세'], script_game: ['게임 만들기', '값 저장', '점수', '판과 팀', '보물찾기', '화면 게임', '놀이 규칙'], script_shop: ['가게', '창 열기', '공용 텃밭', '내용물', '내용물 주고 꺼내기', '내용물의 동작과 스크립트'] }, APART = new Set(Object.values(SCRIPT).flat());
+const SCRIPT = { script_seats: ['여럿이 앉기', '내가 만든 동작으로 앉기', '앉은 사람의 자세', '스크립트가 정하는 자세'], script_game: ['게임 만들기', '값 저장', '점수', '판과 팀', '보물찾기', '화면 게임', '놀이 규칙'], script_shop: ['가게', '창 열기', '공용 텃밭', '내용물', '내용물 주고 꺼내기', '내용물의 동작과 스크립트'] }, APART = new Set([SCRIPT, EN.SCRIPT].flatMap(x => Object.values(x).flat())); // 옛 서버는 영어를 부탁해도 한국어로 주므로 두 언어의 제목을 모두 알아본다
 export const SCRIPT_TOPICS = ['script', ...Object.keys(SCRIPT)];
-export function scriptPart(info, topic) { // find로 찾은 답(functions, text)은 그대로 준다
+export function scriptPart(info, topic, lang) { // find로 찾은 답(functions, text)은 그대로 준다
   if (info.functions) return info;
   const pick = f => Object.fromEntries(Object.entries(info.help || {}).filter(([k]) => f(k)));
-  return topic === 'script' ? { first: '켜짐을 적는 변수의 이름은 on이 아니라 lit이다. on은 이벤트를 적는 낱말이라 let on은 거절된다: let lit = false; on touch { lit = !lit; setGlow(lit ? 0.8 : 0); }', ...info, help: pick(k => !APART.has(k)), more: '함수 하나만 볼 때는 topic: "script"와 find: "turnPart"처럼 찾는다. help에서 더 읽는다: script_seats 자리와 앉은 사람의 자세, script_game 게임, 점수, 값 저장, 팀, 보물찾기, 화면 게임, script_shop 가게와 창 열기, 물체 안에 넣은 물체, 노트, 텍스처, 동작, 스크립트' } : pick(k => SCRIPT[topic].includes(k));
+  return topic === 'script' ? { first: lang === 'en' ? EN.SCRIPT_FIRST : '켜짐을 적는 변수의 이름은 on이 아니라 lit이다. on은 이벤트를 적는 낱말이라 let on은 거절된다: let lit = false; on touch { lit = !lit; setGlow(lit ? 0.8 : 0); }', ...info, help: pick(k => !APART.has(k)), more: lang === 'en' ? EN.SCRIPT_MORE : '함수 하나만 볼 때는 topic: "script"와 find: "turnPart"처럼 찾는다. help에서 더 읽는다: script_seats 자리와 앉은 사람의 자세, script_game 게임, 점수, 값 저장, 팀, 보물찾기, 화면 게임, script_shop 가게와 창 열기, 물체 안에 넣은 물체, 노트, 텍스처, 동작, 스크립트' } : pick(k => SCRIPT[topic].includes(k) || EN.SCRIPT[topic].includes(k));
 }

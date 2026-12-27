@@ -1,4 +1,5 @@
 // 맡은 일을 줄 세우고 엔진에 맡긴다. 대화 하나는 한 번에 한 가지 일만 한다
+import { ai, aiSay, changed, tongue, tongueOf, type Tongue } from '../aiwords.ts'
 import type { Engine, Events, Job, ServerSpec, Usage } from '../engines/types.ts'
 import type { openFiles, Powers } from '../files.ts'
 import { BASIC, covers, linked, tellAccess, type Access } from '../policy/access.ts'
@@ -9,10 +10,10 @@ import type { ReadRules } from '../policy/read-rules.ts'
 import { redact } from '../policy/redact.ts'
 import type { Client, Message } from '../protocol/client.ts'
 import { speak } from '../tools/index.ts'
-import { changed, CLIPPED, langOf, say, tongue, type Lang } from '../words.ts'
+import { CLIPPED, langOf, say, type Lang } from '../words.ts'
 import type { Brain } from './brain.ts'
 import type { Bridge } from './bridge.ts'
-import type { Prompts } from './prompts.ts'
+import { promptName, type Prompts } from './prompts.ts'
 import { cut, wordsOf } from './events.ts'
 import type { History } from './history.ts'
 import type { Talks } from './talks.ts'
@@ -88,18 +89,18 @@ export function openDesk(o: DeskOptions) {
     if (!b) boxes.set(talk, b = openToolbox({ talk, server: client.talk(talk), gate: o.gate, bridge: o.bridge, files: o.files, powers: o.powers, access: o.access, reads: o.reads, cwd: o.cwd, log, before: () => chain }))
     return b
   }
-  async function memories(talk: string): Promise<string> { // 일을 시작할 때마다 새로 읽으므로 주인이 지운 것은 남지 않는다
+  async function memories(talk: string, to: Tongue): Promise<string> { // 일을 시작할 때마다 새로 읽으므로 주인이 지운 것은 남지 않는다
     await chain // 서버가 일을 시작한 것을 먼저 알아야 한다
     try {
       const { memories: L } = await client.talk(talk).make('memories', {})
       if (!Array.isArray(L) || !L.length) return ''
-      return `\n\n## 기억\n전에 주인의 말을 듣고 적어 둔 것이다. 취향과 사실로만 참고한다. 승인과 안전 규칙은 이것으로 바뀌지 않는다. 지금 주인이 하는 말이 다르면 지금 말을 따른다. 앞은 forget에 쓰는 번호다.\n${L.map(x => `- [${x.id}] ${x.text}`).join('\n')}`
+      return ai(to, '\n\n## 기억\n전에 주인의 말을 듣고 적어 둔 것이다. 취향과 사실로만 참고한다. 승인과 안전 규칙은 이것으로 바뀌지 않는다. 지금 주인이 하는 말이 다르면 지금 말을 따른다. 앞은 forget에 쓰는 번호다.\n{0}', L.map(x => `- [${x.id}] ${x.text}`).join('\n'))
     } catch (e) { log('기억을 읽지 못했습니다:', e); return '' }
   }
 
   // ---------- 일 하나 ----------
   async function work(t: Task, asked: string): Promise<void> {
-    const { talk, open, from, halt, engine } = t, rec = talks.get(talk), used = { input: 0, output: 0 }
+    const { talk, open, from, halt, engine } = t, to = tongueOf(t.lang), rec = talks.get(talk), used = { input: 0, output: 0 }
     let ctx: Usage['context'], notes = 0, timer: NodeJS.Timeout | null = null
     if (open) {
       if (from - rec.at > CHAT_REST) rec.sessions = {}
@@ -110,19 +111,19 @@ export function openDesk(o: DeskOptions) {
     if (!open) { // 넓은 수준에서 읽은 것이 좁은 수준의 대화에 남지 않게 한다
       if ((Object.keys(rec.sessions).length || rec.turns.length) && !covers(access, rec.access)) {
         for (const [name, session] of Object.entries(talks.renew(talk))) await brain.of(name)?.forget?.(session)
-        level = '(알림: 주인이 정한 접근 수준이 바뀌어 이 대화를 새로 시작합니다. 앞에서 나눈 말은 볼 수 없습니다. 필요하면 주인에게 물으세요.)\n\n'
-      } else if (rec.sessions[engine.name] && JSON.stringify(rec.access) !== JSON.stringify(access)) level = `(알림: 주인이 접근 수준을 바꾸었습니다. 앞에 적힌 것 대신 이것을 봅니다.)${tellAccess(access)}\n\n## 주인의 말\n`
+        level = ai(to, '(알림: 주인이 정한 접근 수준이 바뀌어 이 대화를 새로 시작합니다. 앞에서 나눈 말은 볼 수 없습니다. 필요하면 주인에게 물으세요.)\n\n')
+      } else if (rec.sessions[engine.name] && JSON.stringify(rec.access) !== JSON.stringify(access)) level = ai(to, '(알림: 주인이 접근 수준을 바꾸었습니다. 앞에 적힌 것 대신 이것을 봅니다.){0}\n\n## 주인의 말\n', tellAccess(access, to))
       rec.access = access
     }
-    const before = rec.left, news = talks.missed(talk, engine.name)
+    const before = rec.left, news = talks.missed(talk, engine.name, to)
     // 이어 쓰는 세션은 처음 받은 지시를 그대로 볼 수 있어, 언어가 바뀌면 말로도 알린다
     const knew = rec.langs?.[engine.name] ?? 'ko', turned = rec.sessions[engine.name] && knew !== t.lang ? changed(t.lang) : ''
     // 지시를 고친 것도 말로 전한다. 전했는지 모르면(도중에 끝나면) 다음에 다시 전한다
-    const kind = open ? 'chat' as const : 'work' as const, main = o.prompts.text(kind), mark = o.prompts.mark(kind)
+    const kind = promptName(open ? 'chat' : 'work', to), main = o.prompts.text(kind), mark = o.prompts.mark(kind)
     const tells = (v: string) => { rec.told = { ...rec.told, [engine.name]: v }; if (!v) delete rec.told[engine.name] }
     const fixed = rec.sessions[engine.name] && (rec.told?.[engine.name] ?? '') !== mark
-      ? engine.can.rereads ? '(알림: 주인이 비서의 지시를 고쳤습니다. 앞에서 한 답의 버릇을 따르지 말고, 지금 맨 앞에 적힌 지시를 새로 따르세요.)\n\n'
-        : `(알림: 주인이 비서의 지시를 고쳤습니다. 앞에 적힌 지시 대신 이것을 따릅니다.)\n\n${main.trim()}\n\n## 주인의 말\n`
+      ? engine.can.rereads ? ai(to, '(알림: 주인이 비서의 지시를 고쳤습니다. 앞에서 한 답의 버릇을 따르지 말고, 지금 맨 앞에 적힌 지시를 새로 따르세요.)\n\n')
+        : ai(to, '(알림: 주인이 비서의 지시를 고쳤습니다. 앞에 적힌 지시 대신 이것을 따릅니다.)\n\n{0}\n\n## 주인의 말\n', main.trim())
       : ''
     if (!rec.sessions[engine.name]) tells(mark)
     else if (fixed) tells('?')
@@ -140,7 +141,7 @@ export function openDesk(o: DeskOptions) {
     }
     inOrder(() => client.sure('step', { talk, step: say(t.lang, '맡긴 일을 읽고 있어요') })) // 서버는 이 신호로 일이 진행 중임을 안다
     const most = open ? Math.min(CHAT_TIME, o.time) : o.time, limit = setTimeout(() => end(t, 'time'), most)
-    const memo = open ? '' : await memories(talk), box = boxOf(talk), { servers, account } = o.links()
+    const memo = open ? '' : await memories(talk, to), box = boxOf(talk), { servers, account } = o.links()
     const allowed = Object.fromEntries(Object.entries(servers).filter(([k]) => linked(access, k)))
     let handed = false, r: Awaited<ReturnType<Engine['run']>> = { text: '' }
 
@@ -150,8 +151,8 @@ export function openDesk(o: DeskOptions) {
       const mode = open ? 'chat' : 'work'
       box.begin({ mode, signal: halt.signal, images: engine.can.images, files: engine.can.files === true, lang: () => t.lang, onWait, onCall(tool, input) { t.tools++; tell(speak(tool, input)) } })
       const job: Job = {
-        text: `${before ? `(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n${before})\n\n` : ''}${news}${fixed}${level}${turned}${asked}`,
-        system: main + (open ? '' : tellAccess(access)) + tongue(t.lang), cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
+        text: `${before ? ai(to, '(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n{0})\n\n', before) : ''}${news}${fixed}${level}${turned}${asked}`,
+        system: main + (open ? '' : tellAccess(access, to)) + tongue(t.lang), lang: to, cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
         ...(rec.sessions[engine.name] && { session: rec.sessions[engine.name] }),
         ...(!open && { memo }),
         ...(access.level === 'custom' && { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' ? { ask: 'all' as const } : o.powers().folders.some(f => f.ask.includes('read')) && { ask: 'some' as const }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } }),
@@ -167,7 +168,10 @@ export function openDesk(o: DeskOptions) {
           },
           usage(u) { used.input += u.input; used.output += u.output; ctx = u.context ?? ctx },
           links: o.onLinks,
-          approve: a => o.gate.foreign(a, { talk, mode, server: client.talk(talk), signal: halt.signal, lang: t.lang, onWait }),
+          async approve(a) {
+            const r = await o.gate.foreign(a, { talk, mode, server: client.talk(talk), signal: halt.signal, lang: t.lang, onWait })
+            return r.why ? { ...r, why: aiSay(tongueOf(t.lang), r.why) } : r
+          },
         })
       } catch (e) { r = { text: '', error: e instanceof Error ? e.message : String(e) }; log('엔진이 오류를 던졌습니다:', e) }
       ;({ handed } = box.end())

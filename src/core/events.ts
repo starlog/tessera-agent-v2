@@ -1,5 +1,7 @@
 // 게임에서 온 말을 AI에게 전할 글로 바꾼다. 어떻게 행동할지는 prompts/에 적혀 있다
+import { ai, tongueOf } from '../aiwords.ts'
 import type { Message } from '../protocol/client.ts'
+import { langOf } from '../words.ts'
 
 const EVENTS = {
   come: "(알림: 주인이 '곁으로 부르기'를 눌렀습니다. 네 아바타가 주인 곁으로 옮겨져 주인을 따라가고 있습니다. 하던 걷기는 멈췄습니다.)",
@@ -9,14 +11,15 @@ const EVENTS = {
 
 /** 모르는 알림이면 null */
 export function wordsOf(m: Message): string | null {
+  const tongue = tongueOf(langOf(m.lang))
   let text = m.text
   if (m.event) {
     if (m.event !== 'come' && m.event !== 'out') return null
-    text = EVENTS[m.event === 'out' && m.stay ? 'stay' : m.event] + (m.how ? `\n주인이 이때 이렇게 하라고 적어 두었습니다: ${JSON.stringify(m.how)}` : '')
+    text = ai(tongue, EVENTS[m.event === 'out' && m.stay ? 'stay' : m.event]) + (m.how ? ai(tongue, '\n주인이 이때 이렇게 하라고 적어 두었습니다: {0}', JSON.stringify(m.how)) : '')
   }
   if (!m.via) return text
-  const before = m.before?.length ? ` 그 앞에 한 말: ${m.before.map(s => JSON.stringify(s)).join(', ')}` : ''
-  return `(주인이 세계의 채팅에서 너를 불러 한 말입니다. 네 답은 이 비공개 대화에만 보입니다.${before})\n\n${text}`
+  const before = m.before?.length ? ai(tongue, ' 그 앞에 한 말: {0}', m.before.map(s => JSON.stringify(s)).join(', ')) : ''
+  return ai(tongue, '(주인이 세계의 채팅에서 너를 불러 한 말입니다. 네 답은 이 비공개 대화에만 보입니다.{0})\n\n{1}', before, text)
 }
 
 /** 서버가 받는 길이로 나눈다. 되도록 줄이 바뀌는 곳에서 자른다 */

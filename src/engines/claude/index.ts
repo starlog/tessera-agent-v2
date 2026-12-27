@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { ai, type Tongue } from '../../aiwords.ts'
 import { openBridge, type Bridge } from '../../core/bridge.ts'
 import { plain } from '../../policy/foreign.ts'
 import { safeEnv } from '../env.ts'
@@ -37,6 +38,8 @@ interface Desk {
   session: string
   /** 지금 하는 일. 승인을 물을 곳이다 */
   on: Events | null
+  /** AI에게 줄 글의 언어 */
+  lang?: Tongue
   timer?: NodeJS.Timeout
   wipe(): void
 }
@@ -99,7 +102,7 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
     return job.memo ?? ''
   }
 
-  function systemOf(job: Job): string { const notes = notesOf(job); return job.system + (notes && `\n\n## 주인이 적어 둔 지시\n${notes}`) }
+  function systemOf(job: Job): string { const notes = notesOf(job); return job.system + (notes && ai(job.lang, '\n\n## 주인이 적어 둔 지시\n{0}', notes)) }
 
   /** 켜 줄 내장 도구. ToolSearch는 비서의 도구 목록을 나눠 읽게 할 뿐이다 */
   function builtinsOf({ mode, reach }: Job): string[] {
@@ -142,26 +145,26 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
   }
 
   /** claude가 허락되지 않은 도구를 쓰려 할 때 부르는 도구. 조금이라도 어긋나면 거절한다 */
-  async function permit(d: { on: Events | null }, own: string, input: unknown): Promise<ToolResult> {
+  async function permit(d: { on: Events | null; lang?: Tongue }, own: string, input: unknown): Promise<ToolResult> {
     const { tool_name: tool, input: values = {} } = (input ?? {}) as { tool_name?: unknown; input?: unknown }
     let a: { ok: boolean; why?: string } = { ok: false }
-    if (typeof tool !== 'string' || !d.on) a.why = '확인할 수 없어 거절했습니다'
+    if (typeof tool !== 'string' || !d.on) a.why = ai(d.lang, '확인할 수 없어 거절했습니다')
     else if (tool.startsWith(own + '__')) a.ok = true // 비서의 도구는 부를 때 본체가 묻는다
-    else try { a = await d.on.approve({ tool, input: values }) } catch { a.why = '승인을 물을 수 없습니다' }
-    return { content: [{ type: 'text', text: JSON.stringify(a.ok === true ? { behavior: 'allow', updatedInput: values } : { behavior: 'deny', message: a.why || '거절함' }) }] }
+    else try { a = await d.on.approve({ tool, input: values }) } catch { a.why = ai(d.lang, '승인을 물을 수 없습니다') }
+    return { content: [{ type: 'text', text: JSON.stringify(a.ok === true ? { behavior: 'allow', updatedInput: values } : { behavior: 'deny', message: a.why || ai(d.lang, '거절함') }) }] }
   }
 
   async function start(job: Job, session: string, old: boolean, sig: string, file: string): Promise<Desk> {
     const studio = job.tools.mcp(), own = `mcp__${studio.name}`, open = job.mode !== 'chat' && !!job.reach, id = randomUUID()
     const config = path.join(dir, `mcp-${id}.json`), prompt = path.join(dir, `prompt-${id}.md`)
-    const now: { on: Events | null } = { on: null }
+    const now: { on: Events | null; lang?: Tongue } = { on: null }
     const spec = ({ command, args, env }: typeof studio) => ({ type: 'stdio', command, args, env })
     let shut = () => {}
     const servers: Record<string, unknown> = {}
     if (open) {
       bridge ??= openBridge()
       const door = (await bridge).add({
-        list: () => [{ name: 'request', about: '도구를 써도 되는지 주인에게 묻는다. Claude Code가 부르며 모델이 직접 부르지 않는다', schema: { type: 'object', properties: { tool_name: { type: 'string' }, input: { type: 'object' }, tool_use_id: { type: 'string' } }, required: ['tool_name', 'input'] } }],
+        list: () => [{ name: 'request', about: ai(job.lang, '도구를 써도 되는지 주인에게 묻는다. Claude Code가 부르며 모델이 직접 부르지 않는다'), schema: { type: 'object', properties: { tool_name: { type: 'string' }, input: { type: 'object' }, tool_use_id: { type: 'string' } }, required: ['tool_name', 'input'] } }],
         call: (_, input) => permit(now, own, input),
       })
       shut = door.close
@@ -227,10 +230,11 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
         }
         busy.add(d)
         d.on = on
+        d.lang = job.lang
         if (job.signal.aborted) halt() // 켜는 사이에 멈췄다
-        const news = old && !chat && told.get(old) !== hash(aside) ? `(알림: 비서의 기억이 바뀌었습니다. 앞에 적힌 것 대신 이것을 봅니다.)${aside || '\n지금은 적어 둔 기억이 없습니다.'}\n\n## 주인의 말\n` : ''
+        const news = old && !chat && told.get(old) !== hash(aside) ? ai(job.lang, '(알림: 비서의 기억이 바뀌었습니다. 앞에 적힌 것 대신 이것을 봅니다.){0}\n\n## 주인의 말\n', aside || '\n지금은 적어 둔 기억이 없습니다.') : ''
         begun = true
-        const first = (lost ? LOST : '') + news + job.text, heard = await d.agent.turn([first, ...(lost ? said : more.splice(0))], ears)
+        const first = (lost ? ai(job.lang, LOST) : '') + news + job.text, heard = await d.agent.turn([first, ...(lost ? said : more.splice(0))], ears)
         begun = false
         busy.delete(d)
         d.on = null

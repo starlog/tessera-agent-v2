@@ -7,6 +7,7 @@ import { openBridge } from './core/bridge.ts'
 import { openDesk } from './core/desk.ts'
 import { copyFromV1 } from './core/from-v1.ts'
 import { daysOf, openHistory } from './core/history.ts'
+import { TONGUES } from './aiwords.ts'
 import { openPrompts } from './core/prompts.ts'
 import { openReport } from './core/report.ts'
 import { openTalks } from './core/talks.ts'
@@ -90,10 +91,10 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
         void report.tell()
       },
       /** 길어서 상태에 넣지 않고 화면이 따로 묻는다. added: 비서 창의 지시 뒤에 저절로 붙는 접근 수준과 엔진의 글 */
-      prompts: () => ({ ...prompts.view(), added: [tellAccess(access.now()).trim(), brain.engine?.adds?.()].filter(Boolean).join('\n\n') }),
+      prompts: () => ({ ...prompts.view(), added: Object.fromEntries(TONGUES.map(to => [to, [tellAccess(access.now(), to).trim(), brain.engine?.adds?.(to)].filter(Boolean).join('\n\n')])) }),
       prompt(a) {
         const k = prompts.save(a.name, a.text)
-        log(`비서에게 주는 지시를 ${prompts.mark(k) ? '고쳤습니다' : '기본값으로 돌렸습니다'}: ${k === 'work' ? '비서 창' : '채팅'}`)
+        log(`비서에게 주는 지시를 ${prompts.mark(k) ? '고쳤습니다' : '기본값으로 돌렸습니다'}: ${k.startsWith('work') ? '비서 창' : '채팅'}${k.endsWith('.en') ? '(영어)' : ''}`)
       },
       answer(a) { if (!asks.answer(a.id, a.ok)) throw new BadAccess('이미 끝난 요청입니다') },
       check: () => report.check(),

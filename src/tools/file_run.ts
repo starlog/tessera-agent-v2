@@ -1,4 +1,5 @@
 import { num, obj, opt, str } from '../schema.ts'
+import { aiHidden, aiSay } from '../aiwords.ts'
 import { tool } from './tool.ts'
 
 export default tool({
@@ -11,8 +12,9 @@ export default tool({
   destroys: true,
   needs: 'run',
   detail: (input, { files, tr }) => files.ask(input, tr),
-  run(input, { files, signal, log }) {
+  async run(input, { files, signal, log, tongue }) {
     log(`file_run: ${input.dir}`)
-    return files.run(input, signal)
+    const r = await files.run(input, signal)
+    return { ...r, ...(r.stopped && { stopped: aiSay(tongue, r.stopped) }), ...(r.note && { note: aiSay(tongue, r.note) }), output: aiHidden(tongue, r.output) }
   },
 })

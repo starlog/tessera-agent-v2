@@ -1,12 +1,16 @@
 // 비서에게 주는 지시(시스템 프롬프트). 기본값은 src/prompts에 있고, 주인이 대시보드에서 고친 것은 이 컴퓨터에만 따로 둔다.
+// 한국어와 영어 두 벌이고, 주인의 화면 언어가 한국어가 아니면 영어를 쓴다. 고친 것도 저마다 따로 둔다. 한쪽을 고치면 다른 쪽도 고친다.
 // 허락을 묻는 규칙은 policy/가 지키므로 여기에 무엇을 적어도 바뀌지 않는다
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
+import type { Tongue } from '../aiwords.ts'
 import { BadAccess } from '../policy/access.ts'
 import { loadJson, saveJson } from '../store.ts'
 
 /** work: 비서 창, chat: 세계의 채팅 */
-export type PromptName = 'work' | 'chat'
+export type PromptKind = 'work' | 'chat'
+/** 화면과 파일에 쓰는 이름. 한국어는 전과 같이 종류의 이름 그대로다 */
+export type PromptName = PromptKind | `${PromptKind}.en`
 export interface PromptView {
   text: string
   base: string
@@ -15,7 +19,8 @@ export interface PromptView {
   /** 고친 뒤에 기본값이 새로 바뀌었는가 */
   old: boolean
 }
-const NAMES: PromptName[] = ['work', 'chat'], MOST = 40_000
+const NAMES: PromptName[] = ['work', 'chat', 'work.en', 'chat.en'], MOST = 40_000
+export const promptName = (k: PromptKind, tongue: Tongue): PromptName => (tongue === 'en' ? `${k}.en` : k)
 const markOf = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16)
 
 export function openPrompts(file: string) {

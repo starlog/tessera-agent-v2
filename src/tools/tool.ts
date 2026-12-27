@@ -1,4 +1,5 @@
 // 비서의 도구를 적는 법. 도구 하나는 파일 하나이고, AI에게 줄 설명, 입력 검사, 허락, 승인 화면, 하는 일을 모두 그 파일에 적는다
+import type { Tongue } from '../aiwords.ts'
 import type { Picture } from '../craft/craft.mjs'
 import type { Content } from '../engines/types.ts'
 import type { openFiles, Power } from '../files.ts'
@@ -36,6 +37,10 @@ export interface ToolContext {
   log(...a: unknown[]): void
   /** 승인 화면의 글을 주인의 언어로 옮긴다. 한국어 원문이 열쇠이고, {0}은 값의 자리다. 번역은 src/words.ts에 적는다 */
   tr(key: string, ...values: unknown[]): string
+  /** AI에게 줄 글의 언어. 설명과 오류는 본체가 옮기므로, 결과에 글을 적거나 언어마다 다른 자료를 고를 때만 쓴다 */
+  tongue: Tongue
+  /** 결과에 적을 글을 AI에게 줄 언어로 옮긴다. 영어 글은 src/prompts/en.ts에 적는다 */
+  ai(key: string, ...values: unknown[]): string
   /** 채팅에서 비서 창으로 넘겼다 */
   handedOver(): void
 }

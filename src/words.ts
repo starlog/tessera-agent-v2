@@ -1,12 +1,11 @@
 // 이용자에게 보이는 글의 번역. 한국어 원문이 열쇠이고 {0}은 값의 자리다.
-// AI에게만 가는 글(지시문, 도구의 설명과 결과, 거절한 까닭)과 기록(log)은 옮기지 않는다. AI가 주인의 언어로 풀어서 말한다.
+// AI에게만 가는 글(지시문, 도구의 설명과 결과, 거절한 까닭)은 여기에 적지 않는다. 한국어와 영어 두 벌이고 aiwords.ts가 고른다. 기록(log)은 옮기지 않는다.
 // 언어는 서버가 말마다 알려 준다(protocol/client.ts의 Message.lang). 알려 주지 않으면 한국어다. 말투와 낱말은 서버 저장소의 docs/glossary.md를 따른다
 export type Lang = 'ko' | 'ja' | 'en' | 'zh' | 'es'
 /** 서버 저장소의 public/js/i18n.js의 LANGS와 같다. 차례가 표의 차례다 */
 export const LANGS: readonly Lang[] = ['ko', 'ja', 'en', 'zh', 'es']
 /** 대시보드에서 쓸 수 있는 언어. 서버 저장소의 i18n.js의 OPEN과 같게 둔다. 원어민 검토 전이지만 2026-12-27에 모두 열었다 */
 export const OPEN: readonly Lang[] = ['ko', 'ja', 'en', 'zh', 'es']
-const SPOKEN: Record<Lang, string> = { ko: '한국어', ja: '일본어', en: '영어', zh: '중국어(간체)', es: '스페인어' }
 
 /** 답이 길이 제한에 걸렸을 때 엔진이 답 끝에 붙이는 말 */
 export const CLIPPED = '(답이 길어 여기서 끊겼습니다)'
@@ -326,6 +325,9 @@ export const SCREEN: Record<string, Row> = {
   '비서에게 주는 지시': ['アシスタントへの指示', 'Instructions for the assistant', '给助理的指示', 'Instrucciones para el asistente'],
   'AI에게 맨 먼저 주는 글(시스템 프롬프트)입니다. 고치면 다음 말부터 적용됩니다.': ['AIに最初に渡す文章（システムプロンプト）です。変更すると次の発言から適用されます。', 'The text the AI gets first (the system prompt). Changes apply from your next message.', '最先提供给 AI 的文字（系统提示词）。修改后从下一条消息开始生效。', 'El texto que la IA recibe primero (el prompt del sistema). Los cambios se aplican desde tu próximo mensaje.'],
   '비서 창': ['アシスタントの画面', 'Assistant window', '助理窗口', 'Ventana del asistente'],
+  '게임의 화면 언어': ['ゲームの表示言語', 'Game display language', '游戏显示语言', 'Idioma del juego'],
+  '한국어일 때': ['韓国語のとき', 'When it is Korean', '韩语时', 'Cuando es coreano'],
+  '다른 언어일 때 (영어 지시)': ['その他の言語のとき（英語の指示）', 'When it is another language (instructions in English)', '其他语言时（英文指示）', 'Cuando es otro idioma (instrucciones en inglés)'],
   '세계의 채팅': ['ワールドのチャット', 'World chat', '世界聊天', 'Chat del mundo'],
   '이 글을 고친 뒤에 기본값이 새로 바뀌었습니다. 고친 글은 그대로 씁니다.': ['この文章を変更した後に既定値が新しくなりました。変更した文章はそのまま使います。', 'The default has been updated since you edited this. Your version is still in use.', '你修改之后，默认内容已更新。仍会使用你修改的内容。', 'El texto predeterminado ha cambiado desde que lo editaste. Se sigue usando tu versión.'],
   '고친 것 취소': ['変更を取り消す', 'Discard changes', '取消修改', 'Descartar cambios'],
@@ -451,12 +453,6 @@ export function say(lang: Lang | undefined, text: string): string {
   for (const { key, re } of FORMS) { const m = re.exec(text); if (m) return t(lang, key, ...m.slice(1)) }
   return text
 }
-
-// ---------- AI에게 알리는 주인의 언어 ----------
-/** 지시문 끝에 더할 말. 지시문은 한국어 한 벌만 두고, 한국어이면 아무것도 더하지 않는다 */
-export const tongue = (lang: Lang): string => (lang === 'ko' ? '' : `\n\n## 답하는 언어\n주인의 화면 언어는 ${SPOKEN[lang]}다. 위에 한국어로 답하라고 적혀 있어도 답, 일하는 중에 하는 말, 소리 내어 하는 말, 만든 것의 이름과 설명과 노트, 기억, 알림을 모두 ${SPOKEN[lang]}로 쓴다. 이 지시와 도구의 글이 한국어여도 그렇다. 위의 한국어 예문은 말투의 예이니 같은 말투를 ${SPOKEN[lang]}로 옮겨 말한다. 주인이 다른 언어로 말하면 그 언어로 답한다.\n`)
-/** 이어 하는 대화에서 언어가 바뀌었을 때 주인의 말 앞에 붙일 말 */
-export const changed = (lang: Lang): string => `(알림: 주인의 화면 언어가 ${SPOKEN[lang]}로 바뀌었습니다. 이제부터 ${SPOKEN[lang]}로 답합니다. 주인이 다른 언어로 말하면 그 언어로 답합니다.)\n\n`
 
 /** 대시보드에 넣는 표 */
 export const screen = (): string => JSON.stringify({ open: OPEN, langs: LANGS, words: SCREEN }).replaceAll('<', '\\u003c')

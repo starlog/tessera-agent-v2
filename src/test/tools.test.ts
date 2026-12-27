@@ -320,6 +320,22 @@ test('승인 글은 주인의 언어로 보이고, 이름과 입력은 옮기지
   ])
 })
 
+test('주인의 화면 언어가 한국어가 아니면 AI에게 가는 설명, 오류, 답이 영어다. 일하는 중에 바뀌면 따른다', async t => {
+  let lang: Lang = 'es'
+  const w = await room(t, { lang: () => lang }), HANGUL = /[가-힣]/, text = async (name: string, input: object = {}) => JSON.stringify((await w.say(name, input)))
+  assert.doesNotMatch(JSON.stringify(w.box.tools.list().map(({ doing, ...x }) => x)), HANGUL)
+  assert.match(await text('nothing'), /nothing: no such tool/)
+  assert.match(await text('look', { x: 1 }), /x: no such field. Fields you can use: none/)
+  assert.match(await text('act', { do: '날기' }), /No such action: 날기\. Choose from help's act/)
+  assert.match(await text('model_make', { name: 'a', spec: {} }), /Give shapes in shapes/)
+  assert.match(await text('help', { topic: 'shot' }), /takes a picture of how things look now/)
+  w.decide = false
+  assert.match(await text('say', { text: 'hola' }), /The owner did not allow it\. Do not look for another way around/)
+  lang = 'ko'
+  assert.match(await text('nothing'), /없는 도구입니다/)
+  assert.match(await text('help', { topic: 'shot' }), /지금 모습을 찍는다/)
+})
+
 test('목록에 없는 곡과 테마는 묻지 않고 목록과 함께 돌려보낸다. 방송 주소는 따로 알린다', async t => {
   const w = await room(t)
   w.decide = false

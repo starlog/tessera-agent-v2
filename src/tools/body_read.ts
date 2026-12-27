@@ -10,8 +10,8 @@ export default tool({
   title: '몸 치수 읽기',
   doing: '몸의 치수를 재고 있어요',
   reads: true,
-  async run({ part }, { server }) {
+  async run({ part }, { server, tongue }) {
     const { picture, ...info } = await server.make('body', {}, 120_000)
-    return show(bodyPart(info, part), picture && (!part || part === 'skeleton') ? { bytes: picture } : undefined) // 그림은 치수와 뼈대를 볼 때만 준다
+    return show(bodyPart(info, part, tongue), picture && (!part || part === 'skeleton') ? { bytes: picture } : undefined) // 그림은 치수와 뼈대를 볼 때만 준다
   },
 })

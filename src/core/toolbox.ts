@@ -1,5 +1,6 @@
 // 대화 하나의 도구 상자. 엔진에는 Toolbox로, MCP를 쓰는 에이전트에는 bridge를 거쳐 준다.
 // 대화가 이어지는 동안 하나를 계속 쓴다. 켜 둔 에이전트가 다음 일에도 같은 MCP 서버를 쓰기 때문이다. 일을 하지 않는 동안에 온 부름은 거절한다
+import { ai, aiSay, aiSchema, tongueOf } from '../aiwords.ts'
 import { BadCraft } from '../craft/craft.mjs'
 import type { McpServer, Toolbox, ToolInfo, ToolResult } from '../engines/types.ts'
 import { BadFile, type openFiles, type Powers } from '../files.ts'
@@ -44,12 +45,14 @@ export interface ToolboxOptions {
   tools?: Tool[]
 }
 
-const say = (text: string, refused = false): ToolResult => ({ content: [{ type: 'text', text }], error: true, ...(refused && { refused }) })
+const fail = (text: string, refused = false): ToolResult => ({ content: [{ type: 'text', text }], error: true, ...(refused && { refused }) })
 const told = (e: unknown): e is Error => [BadTool, BadInput, BadCraft, BadFile, ServerError].some(X => e instanceof X)
 
 export function openToolbox(o: ToolboxOptions) {
   const memory = newMemory(), tools = o.tools ?? all
   let job: ToolJob | null = null, handed = false, link: ReturnType<Bridge['add']> | null = null
+  /** AI에게 줄 글의 언어 */
+  const tongue = (now = job) => tongueOf(now?.lang?.())
 
   function shown(): Tool[] {
     if (!job) return []
@@ -61,7 +64,7 @@ export function openToolbox(o: ToolboxOptions) {
   }
 
   async function call(name: string, input: unknown, gone?: AbortSignal): Promise<ToolResult> {
-    const now = job
+    const now = job, say = (text: string, refused?: boolean) => fail(aiSay(tongue(now), text), refused)
     if (!now || now.signal.aborted) return say('끝난 일입니다')
     const signal = gone ? AbortSignal.any([now.signal, gone]) : now.signal
     const live = () => { if (job !== now || signal.aborted) throw new BadTool('끝난 일입니다') }
@@ -71,7 +74,7 @@ export function openToolbox(o: ToolboxOptions) {
       now.onCall?.(tool, input)
       await o.before?.()
       const lang = now.lang?.() ?? 'ko'
-      const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, tr: (key, ...v) => t(lang, key, ...v), handedOver: () => { handed = true } }
+      const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, tr: (key, ...v) => t(lang, key, ...v), tongue: tongueOf(lang), ai: (key, ...v) => ai(tongueOf(lang), key, ...v), handedOver: () => { handed = true } }
       const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal, lang, onWait: now.onWait }
       const ready = await tool.open(input, ctx)
       try { await o.gate.pass(tool, ready, to) } catch (e) {
@@ -80,7 +83,7 @@ export function openToolbox(o: ToolboxOptions) {
       }
       live() // 승인을 기다리는 사이에 끝났으면 하지 않는다
       const content = await ready.run()
-      return { content: now.images ? content : content.map(c => (c.type === 'image' ? { type: 'text', text: '(이 모델은 그림을 볼 수 없어 미리보기를 뺐습니다)' } : c)) }
+      return { content: now.images ? content : content.map(c => (c.type === 'image' ? { type: 'text', text: ctx.ai('(이 모델은 그림을 볼 수 없어 미리보기를 뺐습니다)') } : c)) }
     } catch (e) {
       if (told(e)) return say(e.message)
       o.log('도구 오류:', name, e)
@@ -88,11 +91,11 @@ export function openToolbox(o: ToolboxOptions) {
     }
   }
 
-  const list = (): ToolInfo[] => shown().map(t => ({ name: t.name, about: t.about, schema: t.schema, reads: t.reads, destroys: t.destroys, doing: t.doing }))
+  const list = (): ToolInfo[] => shown().map(t => ({ name: t.name, about: aiSay(tongue(), t.about), schema: aiSchema(tongue(), t.schema), reads: t.reads, destroys: t.destroys, doing: t.doing }))
   const box: Toolbox = {
     list,
     call: (name, input) => call(name, input),
-    mcp(): McpServer { link ??= o.bridge.add({ list, call }); return link.server },
+    mcp(): McpServer { link ??= o.bridge.add({ list, call }); return tongue() === 'en' ? { ...link.server, env: { ...link.server.env, TESSERA_TOOLS_LANG: 'en' } } : link.server },
   }
   return {
     tools: box,

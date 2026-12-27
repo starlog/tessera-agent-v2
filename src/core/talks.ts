@@ -1,6 +1,7 @@
 // 대화마다 남기는 것: 엔진별 세션 번호, 맡았지만 끝내지 못한 말, 그리고 엔진을 바꿨을 때 알려 줄 앞의 이야기
 import fs from 'node:fs'
 import path from 'node:path'
+import { ai, type Tongue } from '../aiwords.ts'
 import type { Access } from '../policy/access.ts'
 import { loadJson, saveJson } from '../store.ts'
 import type { Lang } from '../words.ts'
@@ -61,11 +62,11 @@ export function openTalks(dir: string) {
       return sessions
     },
     /** 다른 엔진이 나눈 이야기 가운데 이 엔진이 모르는 것 */
-    missed(talk: string, by: string): string {
+    missed(talk: string, by: string, tongue?: Tongue): string {
       const t = get(talk), L = t.turns.filter(x => x.by !== by && x.n > (t.seen[by] ?? 0))
       if (!L.length) return ''
-      const s = L.map(x => `주인: ${x.asked}\n비서: ${x.answer}`).join('\n\n')
-      return `(이 대화에서 다른 모델이 비서로서 나눈 말입니다. 이어서 답하세요.\n${s.length > NEWS ? '…' + s.slice(-NEWS) : s})\n\n`
+      const s = L.map(x => ai(tongue, '주인: {0}\n비서: {1}', x.asked, x.answer)).join('\n\n')
+      return ai(tongue, '(이 대화에서 다른 모델이 비서로서 나눈 말입니다. 이어서 답하세요.\n{0})\n\n', s.length > NEWS ? '…' + s.slice(-NEWS) : s)
     },
     drop(talk: string): void {
       all.delete(talk)

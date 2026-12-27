@@ -251,8 +251,8 @@ test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르�
   assert.equal(await until(() => w.said(a)[2], '로컬의 답'), '로컬이 답했어요')
   const asked = heard.findLast(x => x.url === '/v1/messages')
   assert.equal(asked.auth, 'Bearer local-sekret')
-  assert.match(asked.body.system, /주인의 화면 언어는 일본어다/) // 어느 엔진이든 같은 지시를 받는다
-  assert.match(JSON.stringify(asked.body.messages), /다른 모델이 비서로서 나눈 말[^]*이어서/)
+  assert.match(asked.body.system, /The owner's screen language is Japanese/) // 어느 엔진이든 같은 지시를 받는다
+  assert.match(JSON.stringify(asked.body.messages), /another model said as the assistant[^]*이어서/)
 
   const s = await state(port), all = JSON.stringify(s)
   assert.deepEqual(s.history.map((h: any) => [h.engine, h.model]), [['claude', 'opus'], ['claude', 'haiku'], ['claude', 'haiku'], ['ollama', 'small:1b']])

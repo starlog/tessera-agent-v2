@@ -2,9 +2,11 @@
 // 비서의 도구를 주는 MCP 서버(stdio). 에이전트가 켠다. 본체(core/bridge.ts)에 넘기고 답을 돌려줄 뿐, 키도 도구의 코드도 여기에는 없다
 import http from 'node:http'
 import readline from 'node:readline'
+import { ai, type Tongue } from '../aiwords.ts'
 import type { ToolInfo, ToolResult } from '../engines/types.ts'
 
-const { TESSERA_TOOLS_URL: URL_ = '', TESSERA_TOOLS_TOKEN: TOKEN = '' } = process.env
+const { TESSERA_TOOLS_URL: URL_ = '', TESSERA_TOOLS_TOKEN: TOKEN = '', TESSERA_TOOLS_LANG } = process.env
+const LANG: Tongue = TESSERA_TOOLS_LANG === 'en' ? 'en' : 'ko'
 const put = (o: object) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...o }) + '\n')
 const calls = new Map<unknown, AbortController>()
 
@@ -16,8 +18,8 @@ function send<T>(to: string, body: object, signal?: AbortSignal): Promise<T> {
       r.on('data', (d: Buffer) => parts.push(d))
       r.on('error', fail)
       r.on('end', () => {
-        if (r.statusCode !== 200) return fail(new Error(`연결 프로그램이 받지 않았습니다(${r.statusCode})`))
-        try { ok(JSON.parse(Buffer.concat(parts).toString()) as T) } catch { fail(new Error('답을 읽을 수 없습니다')) }
+        if (r.statusCode !== 200) return fail(new Error(ai(LANG, '연결 프로그램이 받지 않았습니다({0})', r.statusCode)))
+        try { ok(JSON.parse(Buffer.concat(parts).toString()) as T) } catch { fail(new Error(ai(LANG, '답을 읽을 수 없습니다'))) }
       })
     })
     q.on('error', fail)
@@ -40,7 +42,7 @@ async function answer(id: unknown, method: string, params: Record<string, unknow
     return { result: { content: r.content, ...(r.error && { isError: true }) } }
   } catch (e) {
     if (halt.signal.aborted) return null // 그만두라고 한 것에는 답하지 않는다
-    return { result: { content: [{ type: 'text', text: `연결 프로그램에 닿지 않습니다: ${e instanceof Error ? e.message : e}` }], isError: true } }
+    return { result: { content: [{ type: 'text', text: ai(LANG, '연결 프로그램에 닿지 않습니다: {0}', e instanceof Error ? e.message : e) }], isError: true } }
   } finally { calls.delete(id) }
 }
 

@@ -1,5 +1,6 @@
 // 접근 수준. 비서가 세계 밖(이 컴퓨터의 파일, 웹, 연결한 도구)에 닿아도 되는지 정한다. 이 컴퓨터의 대시보드에서만 바꾼다.
 // 게임 서버가 보낸 것이나 비서의 도구로는 바뀌지 않는다. 파일을 읽지 못하거나 모르는 값이 있으면 막은 것으로 본다
+import { ai, type Tongue } from '../aiwords.ts'
 import { loadJson, saveJson } from '../store.ts'
 import { foreignKind } from './foreign.ts'
 
@@ -72,9 +73,9 @@ export function covers(now: Access, was: Access | undefined): boolean {
 }
 
 /** 지시문 끝에 더하는 말. AI가 할 수 없는 일을 된다고 하지 않게 한다 */
-export function tellAccess(a: Access): string {
+export function tellAccess(a: Access, tongue?: Tongue): string {
   const how = '비서를 켜 둔 컴퓨터의 대시보드에서 주인이 접근 수준을 바꾸면 된다고 알린다. 이 대화나 채팅으로는 바꿀 수 없다.'
-  if (a.level !== 'custom') return `\n\n## 접근 수준\n지금은 기본 수준이다. 세계의 도구만 쓸 수 있다. 이 컴퓨터의 파일과 명령, 웹 검색, Slack이나 메일 같은 연결은 쓸 수 없다. 그런 일을 부탁받으면 할 수 없다고 말하고, ${how}`
-  const can = [a.files !== 'off' && '허락된 폴더의 파일', a.search !== 'off' && '웹 검색', a.fetch !== 'off' && '웹 페이지 읽기', ...Object.keys(a.links).filter(k => linked(a, k))].filter(Boolean)
-  return `\n\n## 접근 수준\n지금은 맞춤 수준이다. 세계의 도구 말고 주인이 허락한 것: ${can.join(', ') || '없음'}. 허락하지 않은 것이 필요하면 할 수 없다고 말하고, ${how}`
+  if (a.level !== 'custom') return ai(tongue, '\n\n## 접근 수준\n지금은 기본 수준이다. 세계의 도구만 쓸 수 있다. 이 컴퓨터의 파일과 명령, 웹 검색, Slack이나 메일 같은 연결은 쓸 수 없다. 그런 일을 부탁받으면 할 수 없다고 말하고, {0}', how)
+  const can = [a.files !== 'off' && ai(tongue, '허락된 폴더의 파일'), a.search !== 'off' && ai(tongue, '웹 검색'), a.fetch !== 'off' && ai(tongue, '웹 페이지 읽기'), ...Object.keys(a.links).filter(k => linked(a, k))].filter(Boolean)
+  return ai(tongue, '\n\n## 접근 수준\n지금은 맞춤 수준이다. 세계의 도구 말고 주인이 허락한 것: {0}. 허락하지 않은 것이 필요하면 할 수 없다고 말하고, {1}', can.join(', ') || ai(tongue, '없음'), how)
 }

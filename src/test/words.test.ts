@@ -5,10 +5,11 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { tools } from '../tools/index.ts'
-import { changed, CLIPPED, langOf, LANGS, OPEN, say, SCREEN, t, tongue, WORDS } from '../words.ts'
+import { changed, tongue } from '../aiwords.ts'
+import { CLIPPED, langOf, LANGS, OPEN, say, SCREEN, t, WORDS } from '../words.ts'
 
 const SRC = fileURLToPath(new URL('..', import.meta.url)), HANGUL = /[가-힣]/
-const files = fs.readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(f => /\.(ts|mjs)$/.test(f) && !/^(test|craft)[/\\]|crafthelp|^words\.ts$/.test(f))
+const files = fs.readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(f => /\.(ts|mjs)$/.test(f) && !/^(test|craft)[/\\]|crafthelp|^words\.ts$|^aiwords\.ts$|^prompts[/\\]/.test(f))
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8')
 
 /** 글의 ${값}을 차례대로 {0}, {1}로 바꾼다. 값 안에 든 글은 뒤에 붙인다 */
@@ -92,6 +93,6 @@ test('언어의 값을 검사하고, 한국어이면 지시에 아무것도 더�
   assert.deepEqual(LANGS.map(langOf), LANGS)
   assert.ok(OPEN.includes('ko') && OPEN.every(x => LANGS.includes(x)))
   assert.equal(tongue('ko'), '')
-  assert.match(tongue('ja'), /화면 언어는 일본어다[^]*주인이 다른 언어로 말하면 그 언어로 답한다/)
+  assert.match(tongue('ja'), /screen language is Japanese[^]*If the owner speaks another language, reply in that language/)
   assert.match(changed('ko'), /한국어로 바뀌었습니다/)
 })

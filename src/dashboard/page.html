@@ -128,6 +128,9 @@ th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);wh
 <fieldset id="prompt-pick"><legend class="sr">비서에게 주는 지시</legend>
 <label class="pick"><input type="radio" name="prompt" value="work" checked><span>비서 창</span><small id="own-work"></small></label>
 <label class="pick"><input type="radio" name="prompt" value="chat"><span>세계의 채팅</span><small id="own-chat"></small></label></fieldset>
+<fieldset id="prompt-lang"><legend>게임의 화면 언어</legend>
+<label class="pick"><input type="radio" name="prompt-lang" value="ko"><span>한국어일 때</span><small id="own-ko"></small></label>
+<label class="pick"><input type="radio" name="prompt-lang" value="en"><span>다른 언어일 때 (영어 지시)</span><small id="own-en"></small></label></fieldset>
 <textarea id="prompt" rows="20" spellcheck="false" disabled></textarea>
 <p id="prompt-long" role="status" hidden></p>
 <p class="soft" id="prompt-old" hidden>이 글을 고친 뒤에 기본값이 새로 바뀌었습니다. 고친 글은 그대로 씁니다.</p>
@@ -313,28 +316,34 @@ $('form').onsubmit = e => {
 // ---------- 비서에게 주는 지시 ----------
 // drafts: 저장하지 않은 글. 둘을 오가도 남는다
 let prompts = null
-const drafts = {}, promptName = () => document.querySelector('[name=prompt]:checked').value
+const drafts = {}, promptKind = () => document.querySelector('[name=prompt]:checked').value, promptLang = () => document.querySelector('[name=prompt-lang]:checked').value
+const nameOf = (kind, to) => (to === 'en' ? kind + '.en' : kind), promptName = () => nameOf(promptKind(), promptLang())
+document.querySelector(`[name=prompt-lang][value=${LANG === 'ko' ? 'ko' : 'en'}]`).checked = true
 function showPrompt() {
   const k = promptName(), p = prompts?.[k], text = drafts[k] ?? p?.text ?? '', dirty = drafts[k] !== undefined
   if ($('prompt').value !== text) $('prompt').value = text
   $('prompt').disabled = !p
-  $('prompt').setAttribute('aria-label', k === 'work' ? tr('비서 창') : tr('세계의 채팅'))
+  $('prompt').setAttribute('aria-label', promptKind() === 'work' ? tr('비서 창') : tr('세계의 채팅'))
+  $('prompt').lang = promptLang()
   $('prompt-save').disabled = $('prompt-undo').disabled = !dirty
   $('prompt-reset').disabled = !p || text === p.base
   $('prompt-old').hidden = !p?.old
-  // 한국어는 한 글자가 토큰 하나에 가깝다. 도구 목록과 대화, 답도 같은 문맥에 들어간다
-  const context = Number(S?.ai.kinds.find(x => x.name === S.ai.engine)?.fields.find(f => f.key === 'context')?.value) || 0, long = !!p && context > 0 && text.length > Math.max(context / 4, p.base.length)
+  // 한국어는 한 글자가, 영어는 서너 글자가 토큰 하나에 가깝다. 도구 목록과 대화, 답도 같은 문맥에 들어간다
+  const context = Number(S?.ai.kinds.find(x => x.name === S.ai.engine)?.fields.find(f => f.key === 'context')?.value) || 0, long = !!p && context > 0 && text.length > Math.max(context / 4 * (promptLang() === 'en' ? 3 : 1), p.base.length)
   $('prompt-long').hidden = !long
   $('prompt-long').textContent = long ? tr('로컬 모델의 문맥({0} 토큰)에 비해 지시가 깁니다({1}자). 대화를 일찍 잊거나 답하지 못할 수 있습니다.', context.toLocaleString(), text.length.toLocaleString()) : ''
-  $('prompt-added').textContent = prompts?.added ?? ''
-  $('prompt-more').hidden = k !== 'work'
-  for (const x of ['work', 'chat']) $('own-' + x).textContent = drafts[x] !== undefined ? tr('저장 안 됨') : prompts?.[x].own ? tr('고침') : ''
+  $('prompt-added').textContent = prompts?.added[promptLang()] ?? ''
+  $('prompt-more').hidden = promptKind() !== 'work'
+  // 종류 옆에는 두 언어를 합친 것을, 언어 옆에는 지금 종류의 것을 보인다
+  const mark = (id, names) => { $('own-' + id).textContent = names.some(x => drafts[x] !== undefined) ? tr('저장 안 됨') : names.some(x => prompts?.[x].own) ? tr('고침') : '' }
+  for (const x of ['work', 'chat']) mark(x, [nameOf(x, 'ko'), nameOf(x, 'en')])
+  for (const x of ['ko', 'en']) mark(x, [nameOf(promptKind(), x)])
   if (S) markTabs()
 }
 async function loadPrompts() { try { prompts = await api('prompts', {}) } catch (e) { sayPrompt(e.message, true) } showPrompt() }
 function draft(text) { const k = promptName(); if (text === prompts[k].text) delete drafts[k]; else drafts[k] = text; showPrompt() }
 $('prompt').oninput = () => { sayPrompt(''); draft($('prompt').value) }
-for (const r of document.querySelectorAll('[name=prompt]')) r.onchange = () => { sayPrompt(''); showPrompt(); $('prompt').scrollTop = 0 }
+for (const r of document.querySelectorAll('[name=prompt], [name=prompt-lang]')) r.onchange = () => { sayPrompt(''); showPrompt(); $('prompt').scrollTop = 0 }
 $('prompt-undo').onclick = () => { sayPrompt(''); draft(prompts[promptName()].text) }
 $('prompt-reset').onclick = () => { // 고친 글을 바로 지우지 않는다. 저장해야 적용되고, 그 전에는 취소할 수 있다
   draft(prompts[promptName()].base)
