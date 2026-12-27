@@ -1,0 +1,95 @@
+// 앱을 진짜로 켜 보는 시험: 창에 대시보드가 뜨고, claude가 도구를 부르고, 끄면 남는 프로세스가 없다.
+// 가짜 서버와 가짜 claude를 쓰므로 .env와 진짜 계정은 건드리지 않는다. macOS와 Linux에서만 된다
+import electron from 'electron'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { setTimeout as pause } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { fakeServer, KEY } from '../src/test/fake-server.ts'
+
+const at = p => fileURLToPath(new URL(p, import.meta.url))
+const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-desktop-'))), bin = path.join(dir, 'claude.sh'), w = await fakeServer()
+fs.writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${at('../src/test/fake-claude.mjs')}' "$@"\n`, { mode: 0o755 })
+let out = '', p, exit
+const until = async (f, what) => {
+  for (let i = 0; i < 100; i++) { const v = await f(); if (v) return v; await pause(100) }
+  assert.fail(`시간 초과: ${what}\n${out}`)
+}
+/** 디버깅 포트로 창이나 메인 프로세스에 말을 건다 */
+async function attach(url) {
+  const ws = new WebSocket(url), waits = new Map()
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+  ws.onmessage = e => { const m = JSON.parse(e.data); waits.get(m.id)?.(m.result) }
+  let n = 0
+  const ask = (method, params = {}) => new Promise(ok => { waits.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })) })
+  return { ask, close: () => ws.close(), run: async expression => { const r = await ask('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); return r?.result.value } }
+}
+const alive = pid => { try { process.kill(pid, 0); return true } catch { return false } }
+try {
+  p = spawn(electron, [at('.'), `--user-data-dir=${path.join(dir, 'user')}`, '--remote-debugging-port=0', '--inspect=0'], {
+    env: { ...process.env, TESSERA_URL: w.url, TESSERA_KEY: KEY, ENGINE: 'claude', MODEL: '', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), SETTINGS_FILE: '', CLAUDE_SETTINGS_FILE: '', DASHBOARD_PORT: '0' },
+  })
+  exit = new Promise(ok => p.on('exit', (code, signal) => ok({ code, signal })))
+  for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d })
+
+  const cdp = (await until(() => /DevTools listening on ws:\/\/([^/]+)/.exec(out), '디버깅 포트'))[1]
+  const page = await until(async () => (await (await fetch(`http://${cdp}/json`)).json()).find(x => x.type === 'page' && x.url.startsWith('http://localhost:')), '창')
+  const { ask, run } = await attach(page.webSocketDebuggerUrl)
+  await until(() => run(`document.querySelectorAll('#tabs button').length > 0`), '대시보드의 탭')
+  assert.deepEqual(await run(`[typeof require, typeof process]`), ['undefined', 'undefined'], '창에서 Node를 쓸 수 없다')
+  console.log('창에 대시보드가 떴습니다:', page.url)
+
+  await until(() => w.waits, '서버와 연결')
+  const talk = w.say('세계 ["say",{"text":"안녕"}]')
+  await until(() => w.asked, '승인 요청')
+  w.answers.push({ id: w.asked.id, ok: true })
+  const said = await until(() => w.said(talk).at(-1), '도구를 쓴 답')
+  assert.ok(w.got.some(m => m.op === 'make' && m.do === 'say'), `도구가 서버까지 닿지 않았다: ${said}`)
+  console.log('claude → mcp.ts → 본체 → 서버로 도구가 닿았습니다')
+
+  const second = w.say('살림')
+  const kid = JSON.parse(await until(() => { const s = w.said(second).join(''); try { JSON.parse(s); return s } catch { return null } }, '긴 답'))
+  assert.equal(kid.key, null, '게임의 열쇠가 claude에 넘어갔다')
+  assert.ok(alive(kid.pid))
+  // 메뉴에서 언어를 고르면 본체는 그대로 두고 화면만 바뀐다. 보던 탭도 남는다
+  const main = await attach(await until(() => /Debugger listening on (ws:\S+)/.exec(out)?.[1], '메인의 디버깅 포트')), hellos = w.hellos
+  const menu = `process.getBuiltinModule('module').createRequire(process.execPath)('electron').Menu.getApplicationMenu()`
+  await run(`document.getElementById('tab-log').click()`)
+  for (const [id, lang, word] of [['ko', 'ko', '현황'], ['en', 'en', 'Overview'], ['ko', 'ko', '현황']]) {
+    await main.run(`${menu}.getMenuItemById('lang-${id}').click()`)
+    await until(() => run(`document.documentElement.lang === '${lang}' && document.getElementById('tab-home').textContent.includes('${word}') && location.hash === '#log'`), `${word} 화면`)
+    assert.equal(await main.run(`${menu}.getMenuItemById('lang-${id}').checked`), true)
+  }
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'user/settings.json'), 'utf8')), { lang: 'ko' })
+  assert.ok(alive(kid.pid) && w.hellos === hellos, '언어를 바꾸다가 비서가 다시 켜졌다')
+  await run(`document.getElementById('tab-home').click()`)
+  // 화면의 오른쪽 위에서 골라도 같다. 저장하지 않은 것이 있으면 묻고, 취소하면 그대로 둔다
+  const choose = to => run(`{ const s = document.getElementById('lang'); s.value = '${to}'; s.dispatchEvent(new Event('change')); s.value }`)
+  await run(`document.body.toggleAttribute('data-unsaved', true); window.confirm = () => false`)
+  assert.equal(await choose('ja'), 'ko')
+  await run(`document.body.toggleAttribute('data-unsaved', false)`)
+  for (const to of ['ja', '', 'ko']) {
+    await choose(to)
+    await until(() => main.run(`${menu}.getMenuItemById('lang-${to || 'system'}').checked`), `메뉴의 ${to || '시스템'} 표시`)
+    await until(() => run(`document.readyState === 'complete' && document.getElementById('lang').value === '${to}'`), `화면의 ${to || '시스템'} 표시`)
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'user/settings.json'), 'utf8')), { lang: to })
+  }
+  assert.ok(alive(kid.pid) && w.hellos === hellos)
+  await until(() => run(`document.querySelectorAll('#stats b').length > 0`), '현황')
+  if (process.argv[2]) { await pause(300); fs.writeFileSync(process.argv[2], Buffer.from((await ask('Page.captureScreenshot')).data, 'base64')) }
+  main.close()
+  console.log('메뉴로 언어를 바꿨습니다')
+
+  p.kill('SIGTERM')
+  const end = await Promise.race([exit, pause(15_000).then(() => null)])
+  assert.ok(end, '앱이 꺼지지 않는다')
+  await until(() => !alive(kid.pid), 'claude가 꺼지기')
+  console.log('앱을 끄니 claude도 함께 꺼졌습니다', end)
+} finally {
+  if (p?.exitCode === null && p.signalCode === null) { p.kill('SIGKILL'); await exit }
+  await w.close()
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+}
