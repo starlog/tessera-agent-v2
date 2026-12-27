@@ -36,8 +36,7 @@ export interface Engine {
 export interface EngineHome {
   /** 이 엔진만 쓰는 폴더. 대화처럼 꺼도 남길 것을 둔다 */
   dir: string
-  /** 이용자가 이 엔진에 정한 값(모델, 주소 등). 엔진을 켜 둔 채로 대시보드나 게임에서 바꾸므로, 따로 적어 두지 말고 일을 시작할 때마다 읽는다.
-   * warm은 답한 뒤 켜 둘 시간(분)이다 */
+  /** 이용자가 이 엔진에 정한 값(모델, 주소 등). 엔진을 켜 둔 채로 대시보드에서 바꾸므로, 따로 적어 두지 말고 일을 시작할 때마다 읽는다 */
   options: Record<string, unknown>
   /** 주인의 허락 규칙(settings.json)의 경로. 스스로 도구를 쓰는 에이전트에 넘긴다 */
   settings?: string
@@ -65,11 +64,15 @@ export interface Field {
   key: string
   label: string
   /** secret: 저장했는지만 보이고 값은 화면에 주지 않는다. url이 다른 서버로 바뀌면 secret을 지운다 */
-  type: 'text' | 'url' | 'number' | 'secret' | 'model'
+  type: 'text' | 'url' | 'number' | 'secret' | 'model' | 'choice'
   /** 비웠을 때 쓰는 값 */
   initial?: string | number
   /** model 칸에서 목록에 없는 이름도 적을 수 있다 */
   typed?: boolean
+  /** choice 칸에서 고를 것 */
+  choices?: { value: string | number; label: string }[]
+  /** 칸 아래에 보일 설명 */
+  note?: string
 }
 /** about: 크기나 문맥 같은 것. warn: 쓰기 어려운 까닭 */
 export interface ModelChoice { id: string; name: string; about?: string; warn?: string }

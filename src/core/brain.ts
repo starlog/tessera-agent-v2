@@ -74,15 +74,13 @@ export function openBrain({ kinds, file, first, home }: BrainOptions) {
     picked,
     title: (): string => (name ? kinds[name]!.title ?? name : ''),
     badge: (): string => (name ? [kinds[name]!.badge ?? name, model().split('/').pop()].filter(Boolean).join(', ') : ''), // 모델을 만든 곳(google/ 등)은 뺀다
-    /** 답한 뒤 켜 둘 시간. 게임에서 정하므로 적어 두지 않는다 */
-    warm(minutes: number): void { for (const o of Object.values(options)) o.warm = minutes },
 
     /** 화면에 보일 것. 토큰은 있는지만 알린다. 엔진이 적은 글은 여기서 옮긴다 */
     view: (lang?: Lang) => ({
       engine: name, model: model(),
       kinds: Object.entries(kinds).map(([k, x]) => ({
         name: k, title: x.title ?? k, about: say(lang, x.about ?? ''), listed: !!x.models, buttons: (x.buttons ?? []).map(({ id, label, doing }) => ({ id, label: say(lang, label), doing: say(lang, doing) })),
-        fields: fieldsOf(k).map(f => ({ ...f, label: say(lang, f.label), ...(f.type === 'secret' ? { saved: !!options[k]![f.key] } : { value: options[k]![f.key] ?? f.initial ?? '' }) })),
+        fields: fieldsOf(k).map(f => ({ ...f, label: say(lang, f.label), ...(f.note && { note: say(lang, f.note) }), ...(f.choices && { choices: f.choices.map(x => ({ ...x, label: say(lang, x.label) })) }), ...(f.type === 'secret' ? { saved: !!options[k]![f.key] } : { value: options[k]![f.key] ?? f.initial ?? '' }) })),
       })),
     }),
     async save(k: unknown, given: unknown): Promise<void> {

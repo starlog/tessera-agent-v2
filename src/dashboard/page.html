@@ -39,7 +39,7 @@ button.main{background:var(--blue);border-color:var(--blue);color:var(--on);font
 #grants tbody tr:not(.cap):hover{background:var(--fill)}
 #grants td label{display:flex;align-items:center;justify-content:center;min-height:40px;min-width:76px;cursor:pointer}#grants input{width:18px;height:18px;margin:0;accent-color:var(--blue)}#grants td:has(:checked:not([value=off])){background:color-mix(in srgb,var(--blue) 14%,transparent)}
 #gate{margin-top:0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:24px;padding:14px 16px;border:1px solid var(--rule);border-radius:8px}#gate fieldset{margin:0;grid-template-columns:repeat(2,minmax(150px,1fr));flex:0 1 440px}#gate .pick small{margin-left:auto;color:var(--soft)}#gate p{flex:1 1 300px}
-#prompt-long{margin-top:8px;color:var(--red)}#prompt-pick{grid-template-columns:repeat(2,minmax(0,1fr));max-width:480px}#prompt-pick small{margin-left:auto;color:var(--blue)}#prompt-form .tight{margin-top:12px}#ai #prompt-form{max-width:none}#files-pick{grid-template-columns:repeat(2,minmax(0,1fr));max-width:480px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.limit{max-width:480px;margin:10px 0}.limit .top{display:flex;justify-content:space-between}.meter{height:6px;margin:4px 0;border-radius:3px;background:var(--fill);overflow:hidden}.meter i{display:block;height:100%;background:var(--blue)}.meter.full i{background:var(--red)}#usage .mid{align-items:center}#usage h2{margin:0 8px 0 0}#prompt-long{margin-top:8px;color:var(--red)}#prompt-pick{grid-template-columns:repeat(2,minmax(0,1fr));max-width:480px}#prompt-pick small{margin-left:auto;color:var(--blue)}#prompt-form .tight{margin-top:12px}#ai #prompt-form{max-width:none}#files-pick{grid-template-columns:repeat(2,minmax(0,1fr));max-width:480px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #folders{font-size:15px;min-width:760px}#folders th,#folders td{padding:8px 6px;text-align:left;border:0;border-top:1px solid var(--rule);vertical-align:middle}#folders thead>tr>*{border:0;padding-block:4px;font-size:14px;color:var(--soft);font-weight:500}
 #folders tr>:first-child{padding-left:0;width:38%;font-weight:500;white-space:normal;color:inherit}#folders small{display:block;color:var(--soft);font-weight:400}#folders td:last-child:not([colspan]){padding-right:0;text-align:right;width:1%}
 #folders select{min-width:104px}#folders select[data-v=ask]{border-color:var(--blue)}#folders select[data-v=allow]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--bg));font-weight:600}
@@ -81,6 +81,7 @@ th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);wh
 <section><h2>지금 하는 일</h2><ul id="tasks"></ul></section>
 <section><h2>최근 7일에 맡은 일</h2><div id="bars"></div></section>
 </div>
+<section id="usage" hidden><div class="row mid"><h2>Claude 사용량</h2><button type="button" class="check">다시 확인</button></div><div id="limits"></div><p class="soft" id="usage-note"></p></section>
 <section><h2>끝난 일</h2><div class="scroll"><table><thead><tr><th>시각<th>대화<th>결과<th>걸린 시간<th>도구<th>읽은 토큰<th>쓴 토큰<th>AI</tr></thead><tbody id="history"></tbody></table></div><p class="soft" id="none">아직 끝난 일이 없습니다.</p></section>
 </div>
 <div role="tabpanel" id="access" aria-labelledby="tab-access" hidden>
@@ -252,9 +253,10 @@ function showFields() {
   $('about').textContent = k?.about ?? ''
   const L = []
   for (const f of k?.fields ?? []) {
-    const listed = f.type === 'model' && k.listed, label = el('label', undefined, 'f'), box = el(listed ? 'select' : 'input')
+    const listed = f.type === 'model' && k.listed, label = el('label', undefined, 'f'), box = el(listed || f.type === 'choice' ? 'select' : 'input')
     box.dataset.key = f.key
     if (listed) { const o = el('option', f.value || tr('불러오는 중')); o.value = f.value; box.append(o); box.onchange = aboutModel }
+    else if (f.type === 'choice') { box.append(...f.choices.map(x => { const o = el('option', x.label); o.value = x.value; return o })); box.value = String(f.value) }
     else {
       box.type = { number: 'number', secret: 'password' }[f.type] ?? 'text'
       box.autocomplete = 'off'
@@ -277,6 +279,7 @@ function showFields() {
         L.push(own)
       }
     } else L.push(label)
+    if (f.note) { const p = el('p', f.note, 'soft gap'); p.style.marginTop = '-6px'; L.push(p) }
     if (listed) { const p = el('p', '', 'soft gap'); p.id = 'model-note'; p.style.marginTop = '-6px'; L.push(p) }
     if (f.type === 'secret' && f.saved) { const c = el('label', undefined, 'clear'), i = el('input'); i.type = 'checkbox'; i.dataset.clear = f.key; c.append(i, tr('저장된 토큰 지우기')); L.push(c) }
   }
@@ -533,11 +536,30 @@ function drawBars() {
     return x
   }), tip)
 }
+function drawUsage() {
+  const u = S.usage
+  $('usage').hidden = !u || u.state === 'local'
+  if ($('usage').hidden) return
+  const mine = tr('이 비서가 이번 주에 쓴 토큰: {0} (읽은 것 {1}, 쓴 것 {2}).', n(u.input + u.output), n(u.input), n(u.output))
+  $('limits').replaceChildren(...u.limits.map(x => {
+    const name = x.kind === 'session' ? tr('5시간') : x.kind === 'week' ? tr('이번 주') : tr('이번 주 {0}', x.name), pct = Math.min(100, Math.max(0, Math.round(x.percent)))
+    const d = el('div', undefined, 'limit'), top = el('div', undefined, 'top'), bar = el('div', undefined, 'meter' + (pct >= 90 ? ' full' : '')), i = el('i')
+    top.append(el('span', name), el('b', tr('{0}% 사용', pct)))
+    for (const [k, v] of Object.entries({ role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct })) bar.setAttribute(k, v)
+    i.style.width = `${pct}%`
+    bar.append(i)
+    d.append(top, bar)
+    if (x.reset) d.append(el('small', tr('{0}에 초기화', new Date(x.reset).toLocaleString(LOCALE, { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })), 'soft'))
+    return d
+  }))
+  $('usage-note').textContent = (u.state === 'login' ? tr('이 컴퓨터가 claude.ai 구독으로 로그인되어 있을 때 사용률이 보입니다.') : u.state === 'none' ? tr('지금은 구독의 사용률을 읽을 수 없습니다.') : tr('비율은 내 Claude 계정에서 쓴 것 전체입니다. 이 컴퓨터에만 보이고 게임 서버로 보내지 않습니다.')) + ' ' + mine
+}
 let drawn = ''
 function draw() {
   showAsks()
   showAccess()
   markTabs()
+  drawUsage()
   const L = S.link
   $('link').textContent = L.on ? tr('{0}에 연결됨 · 켠 지 {1}', S.origin, dur(S.uptime)) : L.error || tr('연결하고 있습니다')
   $('link').className = L.on || !L.error ? 'soft' : 'err'

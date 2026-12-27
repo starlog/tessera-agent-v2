@@ -21,7 +21,7 @@ import { openGate } from './policy/gate.ts'
 import { openPowers } from './policy/powers.ts'
 import { readRules } from './policy/read-rules.ts'
 import { redact } from './policy/redact.ts'
-import { Disconnected, openClient, type LinkSettings } from './protocol/client.ts'
+import { Disconnected, openClient } from './protocol/client.ts'
 import { ServerError } from './protocol/server.ts'
 import { say } from './words.ts'
 
@@ -56,23 +56,12 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
   const report = openReport({ client, brain, own: Object.keys(conf.servers), access: access.now, history, log })
   const gate = openGate({ approvals, asks, permissions, cwd: conf.cwd, access: access.now, connections: report.names, powers })
   const prompts = openPrompts(path.join(conf.data, 'prompts.json'))
-  let warm = 0
 
   const desk = openDesk({
     client, brain, talks, history, bridge, gate, approvals, asks, files, powers, access: access.now, reads, log,
     cwd: conf.cwd, most: conf.most, time: conf.time, prompts,
     links: () => ({ servers: conf.servers, account: report.account() }), onLinks: report.learn, onDone: report.plan,
   })
-
-  /** 주인이 비서 창에서 정한 것: 답한 뒤 AI를 켜 두는 시간(분). 무엇을 쓸 수 있는지는 서버에서 받지 않는다 */
-  function adopt(link: LinkSettings | undefined): void {
-    if (!link) return
-    const minutes = Number.isFinite(link.warm) ? Number(link.warm) : 5
-    if (minutes === warm) return
-    warm = minutes
-    brain.warm(warm)
-    log(`비서 설정: 답한 뒤 ${warm}분 켜 두기`)
-  }
 
   // ---------- 대시보드 ----------
   const wire = { on: false, error: '' }
@@ -81,7 +70,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
     state(lang) {
       const { queued, tasks } = desk.state(), read = folders.view()
       return {
-        origin: conf.url.origin, link: { ...wire, error: say(lang, wire.error) }, uptime: process.uptime(), ai: brain.view(lang), health: report.health && { ok: report.health.ok, why: say(lang, report.health.why ?? '') }, links: report.list(), access: access.view(), asks: asks.list(),
+        origin: conf.url.origin, link: { ...wire, error: say(lang, wire.error) }, uptime: process.uptime(), ai: brain.view(lang), health: report.health && { ok: report.health.ok, why: say(lang, report.health.why ?? '') }, links: report.list(), usage: report.usage, access: access.view(), asks: asks.list(),
         folders: read.error ? { error: say(lang, read.error) } : read, queued, tasks: tasks.map(t => ({ ...t, step: redact(say(lang, t.step)) })), history: history.list.slice(-30), days: daysOf(history.list), lines,
       }
     },
@@ -128,6 +117,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       log(`${how}. 대시보드에서 고르세요`)
       await Promise.race([brain.picked, new Promise(ok => leaving.signal.addEventListener('abort', ok, { once: true }))])
     }
+    // link: 옛 서버는 켜 둘 시간을 보내고 받았다고 할 때까지 되풀이한다. 받았다고만 하고 쓰지 않는다
     const can = ['chat', 'pre', 'event', 'cue', 'link', 'access'], seen = new Set<string>() // 채팅에서 쓸 수 없는 AI면 desk가 까닭을 답한다. AI는 도중에 바뀔 수 있다
     let on = false, ack: object = {}, wait = slow
     while (!leaving.signal.aborted) try {
@@ -136,7 +126,6 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
         await desk.stopAll()
         seen.clear() // 하던 일을 모두 그만두었으니, 서버가 다시 주는 말은 새로 한다
         ack = {}
-        adopt(hi.link)
         on = true
         wire.on = true // 첫 소식은 한참 뒤에 올 수 있다
         wire.error = ''
@@ -147,7 +136,6 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       wait = slow
       wire.on = true
       wire.error = ''
-      adopt(r.link)
       // 받은 것은 다음 요청에서 받았다고 알린다. 답이 도중에 사라져도 서버가 다시 준다
       ack = { msgs: r.msgs.map(m => [m.talk, m.n]), asks: r.answers.map(a => a.id), stops: r.stops, drops: r.drops, check: r.check === true, ...(r.link && { link: r.link.n }) }
       if (r.check) void report.check()

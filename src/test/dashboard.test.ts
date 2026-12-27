@@ -247,7 +247,7 @@ test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르�
   assert.equal((await state(port)).tasks[0].engine, 'claude')
   await post(port, 'stop', { talk: b })
   await until(() => w.said(b).includes('멈췄습니다.'), '멈춤')
-  w.say('이어서', a, { lang: 'ja' })
+  w.say('이어서해줘', a, { lang: 'ja' })
   assert.equal(await until(() => w.said(a)[2], '로컬의 답'), '로컬이 답했어요')
   const asked = heard.findLast(x => x.url === '/v1/messages')
   assert.equal(asked.auth, 'Bearer local-sekret')
@@ -256,7 +256,7 @@ test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르�
 
   const s = await state(port), all = JSON.stringify(s)
   assert.deepEqual(s.history.map((h: any) => [h.engine, h.model]), [['claude', 'opus'], ['claude', 'haiku'], ['claude', 'haiku'], ['ollama', 'small:1b']])
-  for (const no of [KEY, 'local-sekret', '로컬이 답했어요', '이어서']) assert.ok(!all.includes(no), no) // 토큰과 대화의 글은 화면에 주지 않는다
+  for (const no of [KEY, 'local-sekret', '로컬이 답했어요', '이어서해줘']) assert.ok(!all.includes(no), no) // 토큰과 대화의 글은 화면에 주지 않는다
   await app.close()
   await assert.rejects(state(port))
 })

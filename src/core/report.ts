@@ -1,15 +1,18 @@
-// AI의 로그인과 연결, 사용률을 살핀다. AI를 부르지 않으므로 토큰이 들지 않는다. 게임에는 로그인, 모델, 접근 수준과 사용률만 알린다. 어떤 연결이 있는지는 이 컴퓨터의 대시보드에만 보인다
+// AI의 로그인과 연결, 사용률을 살핀다. AI를 부르지 않으므로 토큰이 들지 않는다. 게임에는 로그인, 모델, 접근 수준만 알린다. 어떤 연결이 있는지와 사용률은 이 컴퓨터의 대시보드에만 보인다
 import type { Health, Link } from '../engines/types.ts'
 import type { Access } from '../policy/access.ts'
 import type { Client } from '../protocol/client.ts'
 import type { Brain } from './brain.ts'
 import type { History } from './history.ts'
 
+/** state: ok 읽었다, local 사용률이 없는 AI, login 구독으로 로그인하지 않았다, none 읽지 못했다. input과 output은 이번 주에 비서가 쓴 토큰 */
+export interface Usage { at: number; state: 'ok' | 'local' | 'login' | 'none'; limits: { kind: string; name: string; percent: number; reset: number }[]; input: number; output: number }
+
 const WEEK = 7 * 24 * 60 * 60_000, MINUTE = 60_000
 
 export function openReport({ client, brain, own, access, history, log }: { client: Client; brain: Brain; own: string[]; access(): Access; history: History; log(...a: unknown[]): void }) {
   const mine = new Map<string, Link['state'] | 'wait'>(own.map(n => [n, 'wait'])) // mcp.json의 것은 일을 할 때 비로소 연결된다
-  let health: Health | null = null, checking: Promise<void> | null = null, again = false, planned = 0, was = ''
+  let usage: Usage | null = null, health: Health | null = null, checking: Promise<void> | null = null, again = false, planned = 0, was = ''
 
   const list = () => [...[...mine].map(([name, state]) => ({ name, state })), ...(health?.links ?? []).map(({ name, state }) => ({ name, state }))]
   async function send(): Promise<void> {
@@ -23,10 +26,11 @@ export function openReport({ client, brain, own, access, history, log }: { clien
     const limits = health.ok && !health.login && engine.limits ? (await engine.limits()).slice(0, 6) : []
     const reset = limits.find(x => x.kind === 'week')?.reset, from = reset ? reset - WEEK : Date.now() - WEEK
     const used = history.list.filter(x => x.at >= from && x.engine === engine.name), sum = (k: 'input' | 'output') => used.reduce((n, x) => n + (x[k] || 0), 0)
-    await client.call('plan', {
-      state: !engine.limits ? 'local' : !health.ok || health.login ? 'login' : limits.length ? 'ok' : 'none',
-      limits: limits.map(x => ({ kind: x.kind, name: x.name ?? '', pct: x.percent, reset: x.reset })), from, input: sum('input'), output: sum('output'),
-    }).catch(e => log('사용량을 올리지 못했습니다:', e))
+    if (brain.engine !== engine) return // 읽는 사이에 다른 AI로 바꿨다
+    usage = {
+      at: Date.now(), state: !engine.limits ? 'local' : !health.ok || health.login ? 'login' : limits.length ? 'ok' : 'none',
+      limits: limits.map(x => ({ kind: x.kind, name: x.name ?? '', percent: x.percent, reset: x.reset })), input: sum('input'), output: sum('output'),
+    }
   }
   async function look(): Promise<void> {
     const { engine } = brain
@@ -54,6 +58,7 @@ export function openReport({ client, brain, own, access, history, log }: { clien
     /** 접근 수준이 바뀐 것을 게임에 알린다 */
     tell: send,
     get health() { return health },
+    get usage() { return usage },
     plan: () => { plan().catch(e => log('사용량을 읽지 못했습니다:', e)) },
     /** 살피는 중에 또 부르면 끝난 뒤 한 번 더 한다 */
     check(): Promise<void> {

@@ -51,9 +51,20 @@ export const claudeKind: EngineKind = {
   open: claude,
   title: 'Claude Code',
   about: '이 컴퓨터에 설치하고 로그인한 Claude Code를 claude -p로 부립니다. 고르기 전에 자기 요금제의 약관에 맞는지 확인하세요.',
-  fields: [{ key: 'model', label: '모델', type: 'model', typed: true }],
+  fields: [
+    { key: 'model', label: '모델', type: 'model', typed: true },
+    {
+      key: 'warm', label: '답한 뒤 Claude Code 켜 두기', type: 'choice', initial: 5,
+      choices: [{ value: 0, label: '켜 두지 않기' }, { value: 5, label: '5분' }, { value: 10, label: '10분' }, { value: 30, label: '30분' }],
+      note: '켜 둔 동안 이어서 말하면 답이 빨리 시작하고 문맥이 천천히 찹니다. 대신 이 컴퓨터의 메모리를 더 씁니다. 세계의 채팅에는 적용되지 않습니다.',
+    },
+  ],
   models: o => modelsOf({ bin: String(o.bin || 'claude'), env: safeEnv(), cwd: os.tmpdir() }),
-  tidy: o => ({ model: cleanModel(o.model) }),
+  tidy(o) {
+    const warm = Number(o.warm ?? 5)
+    if (![0, 5, 10, 30].includes(warm)) throw new Error('켜 둘 시간을 목록에서 고르세요')
+    return { model: cleanModel(o.model), warm }
+  },
 }
 
 export function claude({ dir, options, settings }: EngineHome): Engine {

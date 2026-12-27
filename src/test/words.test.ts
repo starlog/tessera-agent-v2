@@ -54,7 +54,7 @@ test('이용자에게 보이는 글은 모두 표에 있다', () => {
   add('policy/foreign.ts', /\b[A-Z]\w+: /)
   add('protocol/client.ts', /'TimeoutError' \? /, /\? '게임[^']*' : /)
   add('dashboard/server.ts', /say\(lang, /)
-  add('engines/claude/index.ts', /new Error\(/, /const (?:THINK|STOPPED) = /, /\b[A-Z]\w+: /, /\babout: (?=.이 컴퓨터)/, /label: /, /heard\.error \?\? /, /doing\.get[^\n]*\? /, /에서 일을 보고 있어요` : /)
+  add('engines/claude/index.ts', /new Error\(/, /const (?:THINK|STOPPED) = /, /\b[A-Z]\w+: /, /\babout: (?=.이 컴퓨터)/, /label: /, /note: /, /heard\.error \?\? /, /doing\.get[^\n]*\? /, /에서 일을 보고 있어요` : /)
   add('engines/claude/agent.ts', /over\(/, /error: /)
   add('engines/claude/status.ts', /why: /)
   add('engines/local/index.ts', /const THINK = /, /new Error\(/, /on\.step\(/, /label: /, /doing: /, /warn: /, /  about: /, /m\.\w+ && /, /m\.vision === false \? /, /m\.loaded \? /, /불러와 있음` : /, /불러와 있음'\) : /, /return r\.tools \? /, /쓸 수 있습니다\.` : /, /return /)

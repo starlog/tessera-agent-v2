@@ -52,18 +52,21 @@ async function open(t: TestContext, more: Record<string, string> = {}, ready?: (
   return { w, dir, out, app, start, end, data: path.join(dir, 'work/.tessera/v2') }
 }
 
-test('맡긴 일을 하고 답한다. 시작 신호가 먼저, 답이 마지막에 닿고, 문맥과 사용량을 알린다', async t => {
-  const { w, end, data } = await open(t), a = w.say('첫 일')
+test('맡긴 일을 하고 답한다. 시작 신호가 먼저, 답이 마지막에 닿고, 문맥을 알린다. 사용량은 대시보드에만 보인다', async t => {
+  const { w, end, data, app } = await open(t, {}, undefined, true), a = w.say('첫 일')
   await end(a, /^했습니다: 첫 일$/)
   assert.equal(w.all('step', a)[0].step, '맡긴 일을 읽고 있어요')
   const ours = w.got.filter(m => m.talk === a)
   assert.equal(ours.at(-1).op, 'say')
   assert.deepEqual([ours.at(-1).end, ours.at(-1).ctx], [true, { used: 30_000, max: 200_000 }])
-  const tools = await until(() => w.all('tools')[0], '점검'), plan = await until(() => w.all('plan').find(m => m.state === 'ok'), '사용률')
+  const tools = await until(() => w.all('tools')[0], '점검'), see = async () => (await (await fetch(`http://127.0.0.1:${app.port}/api/state`)).json() as any).usage
   assert.equal(tools.login, 'ok')
   assert.deepEqual([tools.level, tools.list], ['basic', []])
   assert.doesNotMatch(JSON.stringify(w.got), /Slack|Microsoft/, '어떤 연결이 있는지 서버에 알리지 않는다')
-  assert.deepEqual(plan.limits.map((x: any) => [x.kind, x.pct]), [['session', 12], ['week', 34], ['model', 2]])
+  let plan = await see()
+  for (let i = 0; i < 200 && plan?.state !== 'ok'; i++) { await pause(20); plan = await see() }
+  assert.deepEqual(plan.limits.map((x: any) => [x.kind, x.percent]), [['session', 12], ['week', 34], ['model', 2]])
+  assert.ok(!w.got.some(m => m.op === 'plan') && !JSON.stringify(w.got).includes('limits'), '사용량을 서버로 보내지 않는다')
   assert.doesNotMatch(JSON.stringify([tools, plan]), /secret/)
   const file = path.join(data, 'talks', `${a}.json`)
   assert.equal(fs.statSync(file).mode & 0o777, 0o600)
@@ -309,11 +312,14 @@ test('같은 키로 다른 프로그램이 켜지면 3으로 끝난다', async t
   assert.equal(await app.done, 3)
 })
 
-test('켜 두는 시간만 받는다. 쓸 연결은 이 컴퓨터에서 고른 것만 켠다', async t => {
-  const { w, end, out } = await open(t, {}, (_, dir) => { allow(dir, { links: { other: { read: 'ask', write: 'off' } } }); fs.writeFileSync(path.join(dir, 'mcp.json'), JSON.stringify({ mcpServers: { mine: { command: 'true' }, other: { command: 'true' }, studio: { command: '가로채기' } } })) })
+test('옛 서버가 켜 둘 시간과 연결을 보내도 받았다고만 하고 따르지 않는다', async t => {
+  const { w, end, app } = await open(t, {}, (_, dir) => { allow(dir, { links: { other: { read: 'ask', write: 'off' } } }); fs.writeFileSync(path.join(dir, 'mcp.json'), JSON.stringify({ mcpServers: { mine: { command: 'true' }, other: { command: 'true' }, studio: { command: '가로채기' } } })) }, true)
   w.link = { off: ['other'], use: ['mine'], warm: 0, n: 7 }
   await until(() => w.all('wait').some(m => m.ack?.link === 7), '받음')
-  assert.ok(out.some(s => /답한 뒤 0분/.test(s)))
+  const warm = async () => (await (await fetch(`http://127.0.0.1:${app.port}/api/state`)).json() as any).ai.kinds.find((x: any) => x.name === 'claude').fields.find((f: any) => f.key === 'warm').value
+  assert.equal(await warm(), 5)
+  const save = async (v: unknown) => (await fetch(`http://127.0.0.1:${app.port}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ engine: 'claude', options: { model: '', warm: v } }) })).status
+  assert.deepEqual([await save('7'), await save('600'), await warm(), await save('30'), await warm()], [400, 400, 5, 200, 30], '이 컴퓨터의 대시보드에서만 정한다')
   const r = JSON.parse(await end(w.say('살림'), /\{/).then(s => s.slice(s.indexOf('{'))))
   assert.deepEqual(Object.keys(r.config).sort(), ['approval', 'other', 'studio'])
   assert.notEqual(r.config.studio.command, '가로채기')
