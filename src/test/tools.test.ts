@@ -183,9 +183,27 @@ test('에이전트에 내장된 도구: 폴더 밖과 비밀은 묻지 않고 �
   w.permissions = undefined
   assert.deepEqual(await ask('Bash', { command: 'ls -la', description: '목록' }), { ok: true })
   assert.deepEqual([w.asked[0]!.tool, w.asked[0]!.detail, w.asked[0]!.kind], ['명령 실행', '목록\nls -la', undefined])
-  await ask('mcp__claude_ai_Slack__slack_send_message', { message: KEY })
+  await ask('mcp__claude_ai_Slack__slack_send_message', { message: '안녕' })
   assert.equal(w.asked[1]!.kind, 'write:Slack')
-  assert.doesNotMatch(w.asked[1]!.detail, /tagent_/)
+})
+
+test('비밀 값이 든 일은 가려서 묻지 않고 거절한다: 승인 화면에서 본 것과 하는 일이 같다', async t => {
+  const w = await room(t), to = { talk: 't1', mode: 'work' as const, server: w.server, signal: w.job.signal }
+  w.can = ['run']
+  for (const secret of [KEY, '4111 1111 1111 1111', '900101-1234567']) {
+    const answers = [
+      await w.say('say', { text: `열쇠는 ${secret}` }),
+      await w.say('file_run', { dir: w.yard, command: `echo '${secret}'` }),
+      (await w.gate.foreign({ tool: 'mcp__claude_ai_Slack__slack_send_message', input: { message: secret } }, to)).why!,
+    ]
+    for (const why of answers) {
+      assert.match(why, /그 값을 빼고 다시 하세요/)
+      assert.ok(!why.includes(secret), '까닭에 값을 되풀이하지 않는다')
+    }
+  }
+  assert.deepEqual([w.asked, w.made], [[], []], '묻지도 하지도 않는다')
+  await w.say('say', { text: '주문 번호는 1234567890123' })
+  assert.deepEqual(w.did('say'), [{ text: '주문 번호는 1234567890123' }], '비밀이 아닌 긴 숫자는 막지 않는다')
 })
 
 test('일하는 폴더 밖과 비밀 파일을 알아본다', t => {

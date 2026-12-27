@@ -31,11 +31,13 @@ export function openGate({ approvals, permissions, cwd, connections }: GateOptio
   /** 허락받지 못하면 BadTool을 던진다 */
   async function askOwner(q: Question, to: Asker): Promise<void> {
     if (to.mode === 'chat') throw new BadTool('채팅에서는 할 수 없는 일입니다. hand_over로 비서 창에 넘기세요')
-    const detail = redact(q.detail)
+    const { detail } = q
+    // 가린 글을 보고 승인하면 실제로는 가리지 않은 것이 나간다. 본 것과 하는 일이 다르지 않게 묻지 않고 거절한다
+    if (redact(detail) !== detail) throw new BadTool('토큰, 비밀 열쇠, 주민등록번호, 카드 번호로 보이는 값이 들어 있어 하지 않았습니다. 주인에게 묻지도 않았습니다. 그 값을 빼고 다시 하세요. 그 값이 꼭 있어야 하는 일이면 주인에게 직접 해 달라고 하되, 값은 되풀이해 적지 마세요')
     if (detail.length > LONGEST) throw new BadTool('내용이 너무 길어 주인이 모두 보고 승인할 수 없습니다. 짧게 나누세요') // 잘린 것을 승인하게 하지 않는다
     if (to.signal.aborted) throw new BadTool('끝난 일입니다')
     let id: unknown
-    try { ({ id } = await to.server.ask({ ...q, detail })) } catch (e) { throw new BadTool(`승인을 물을 수 없습니다: ${e instanceof Error ? e.message : e}`) }
+    try { ({ id } = await to.server.ask(q)) } catch (e) { throw new BadTool(`승인을 물을 수 없습니다: ${e instanceof Error ? e.message : e}`) }
     if (id === null && q.items !== undefined) return // 옮길 수 있는 것이 없어 묻지 않았다. 도구를 부르면 서버가 까닭을 알려 준다
     if (typeof id !== 'string' || !id) throw new BadTool('승인을 물을 수 없습니다: 서버의 답이 올바르지 않습니다')
     const a = await approvals.wait(id, to.talk, to.signal)
