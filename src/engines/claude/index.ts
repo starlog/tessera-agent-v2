@@ -43,7 +43,7 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
   const text = (k: string) => (typeof options[k] === 'string' ? options[k].trim() : '')
   const count = (k: string, or: number, most: number) => { const n = Number(options[k] ?? or); return Number.isFinite(n) ? Math.min(most, Math.max(0, n)) : or }
   const bin = text('bin') || 'claude', model = text('model')
-  const warmFor = count('warm', 5, 60) * 60_000 // 답한 뒤 켜 두는 시간(분). 이어서 말하면 도구 목록이 문맥에 다시 쌓이지 않는다
+  const warmFor = () => count('warm', 5, 60) * 60_000 // 답한 뒤 켜 두는 시간(분). 이어서 말하면 도구 목록이 문맥에 다시 쌓이지 않는다
   const most = count('keep', 2, 10) // 켜 둘 수
   const env = { ...safeEnv(), MCP_TOOL_TIMEOUT: String(20 * 60_000) } // 승인을 오래 기다릴 수 있다
 
@@ -94,10 +94,10 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
     ending.set(d.session, gone)
   }
   function park(d: Desk): void {
-    if (!warmFor || !most || closed || d.agent.dead) return leave(d, 'end')
+    if (!warmFor() || !most || closed || d.agent.dead) return leave(d, 'end')
     d.wipe()
     warm.set(d.session, d)
-    d.timer = setTimeout(() => leave(d, 'end'), warmFor)
+    d.timer = setTimeout(() => leave(d, 'end'), warmFor())
     d.timer.unref()
     void d.agent.gone.then(() => { if (warm.get(d.session) === d) { clearTimeout(d.timer); warm.delete(d.session) } })
     if (warm.size > most) leave(warm.values().next().value!, 'end')

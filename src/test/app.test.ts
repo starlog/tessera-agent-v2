@@ -1,0 +1,236 @@
+// 게임 서버와의 연결과 대기열. 가짜 서버와 가짜 claude로 처음부터 끝까지 해 본다
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { test, type TestContext } from 'node:test'
+import { setTimeout as pause } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { openApp } from '../app.ts'
+import { BadConfig, readConfig } from '../config.ts'
+import { cut } from '../core/events.ts'
+import { openTalks } from '../core/talks.ts'
+import { fakeServer, KEY } from './fake-server.ts'
+
+const FAKE = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url)), MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
+const until = async <T>(f: () => T | undefined | false | null, what: string): Promise<T> => {
+  for (let i = 0; i < 800; i++) { const v = f(); if (v) return v; await pause(10) }
+  assert.fail(`시간 초과: ${what}`)
+}
+const temp = (t: TestContext) => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-app-'))); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d }
+function envOf(dir: string, url: string, more: Record<string, string> = {}): Record<string, string> {
+  const bin = path.join(dir, 'claude.sh')
+  fs.writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${FAKE}' "$@"\n`, { mode: 0o755 })
+  return { TESSERA_URL: url, TESSERA_KEY: KEY, ENGINE: 'claude', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), ...more }
+}
+async function open(t: TestContext, more: Record<string, string> = {}, ready?: (w: Awaited<ReturnType<typeof fakeServer>>, dir: string) => void) {
+  const dir = temp(t), w = await fakeServer(), out: string[] = []
+  t.after(() => w.close())
+  ready?.(w, dir)
+  const start = async () => {
+    const app = await openApp(readConfig(envOf(dir, w.url, more)), (...a) => { out.push(a.map(String).join(' ')) }, { slow: 20 })
+    t.after(() => app.close())
+    return app
+  }
+  const app = await start()
+  if (!w.before) await until(() => w.waits, '연결')
+  const end = (talk: string, re: RegExp) => until(() => w.said(talk).find(s => re.test(s)), `${re} ${out.join('\n')} ${JSON.stringify(w.said(talk))}`)
+  return { w, dir, out, app, start, end, data: path.join(dir, 'work/.tessera/v2') }
+}
+
+test('맡긴 일을 하고 답한다. 시작 신호가 먼저, 답이 마지막에 닿고, 문맥과 사용량을 알린다', async t => {
+  const { w, end, data } = await open(t), a = w.say('첫 일')
+  await end(a, /^했습니다: 첫 일$/)
+  assert.equal(w.all('step', a)[0].step, '맡긴 일을 읽고 있어요')
+  const ours = w.got.filter(m => m.talk === a)
+  assert.equal(ours.at(-1).op, 'say')
+  assert.deepEqual([ours.at(-1).end, ours.at(-1).ctx], [true, { used: 30_000, max: 200_000 }])
+  const tools = await until(() => w.all('tools').find(m => m.list.length), '점검'), plan = await until(() => w.all('plan').find(m => m.state === 'ok'), '사용률')
+  assert.equal(tools.login, 'ok')
+  assert.deepEqual(tools.list.map((x: any) => x.state), ['on', 'login', 'off'])
+  assert.deepEqual(plan.limits.map((x: any) => [x.kind, x.pct]), [['session', 12], ['week', 34], ['model', 2]])
+  assert.doesNotMatch(JSON.stringify([tools, plan]), /secret/)
+  const file = path.join(data, 'talks', `${a}.json`)
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).left, undefined)
+})
+
+test('같은 말을 두 번 받아도 한 번만 한다', async t => {
+  const { w, end } = await open(t), a = w.say('한 번')
+  w.msgs.push({ ...w.msgs[0] })
+  await end(a, /한 번/)
+  await pause(200)
+  assert.equal(w.said(a).length, 1)
+})
+
+test('다시 켜도 앞의 세션을 잇고, 기억을 주고, 비밀을 가리고, 게임의 열쇠는 넘기지 않는다', async t => {
+  const x = await open(t), a = x.w.say('살림')
+  const first = JSON.parse(await x.end(a, /^\{/))
+  assert.equal(first.resume, false)
+  await x.app.close()
+  assert.equal(x.w.got.at(-1).op, 'bye')
+  x.w.memories = [{ id: 'm1', text: '파란색을 좋아함' }]
+  await x.start()
+  const b = x.w.say('살림', a), second = JSON.parse((await until(() => x.w.said(b)[1], '두 번째 답')))
+  assert.equal(second.resume, true)
+  assert.equal(second.key, null)
+  x.w.say(`비밀은 ${KEY}`, a)
+  const s = await x.end(a, /비밀은/)
+  assert.ok(!s.includes(KEY))
+})
+
+test('승인해야만 하고, 물은 번호보다 답이 먼저 와도 잃지 않는다', async t => {
+  const { w, end } = await open(t)
+  await until(() => w.all('tools').some(m => m.list.some((x: any) => x.name === 'Slack')), '점검')
+  const ask = '묻기 ' + JSON.stringify(['mcp__claude_ai_Slack__slack_send_message', { text: '안녕' }])
+  for (const [ok, re] of [[true, /allow/], [false, /주인이 허락하지 않았습니다/]] as const) {
+    w.asked = null
+    const a = w.say(ask), q = await until(() => w.asked, '승인 요청')
+    assert.match(q.detail, /안녕/)
+    assert.deepEqual([q.tool, q.kind], ['Slack__slack_send_message', 'write:Slack']) // 이 이름으로 사전 승인을 찾는다
+    w.answers.push({ id: q.id, ok, why: ok ? undefined : '거절함' })
+    await end(a, re)
+  }
+})
+
+test('멈추라면 멈추고, 지우면 말없이 그만두고 기록도 지운다', async t => {
+  const { w, end, data } = await open(t), a = w.say('오래'), b = w.say('오래')
+  await until(() => w.all('step', a).length && w.all('step', b).length, '시작')
+  await pause(300)
+  w.stops.push(a)
+  await end(a, /^멈췄습니다\.$/)
+  assert.equal(w.all('say', a)[0].sys, true)
+  assert.match(JSON.parse(fs.readFileSync(path.join(data, 'talks', `${a}.json`), 'utf8')).left, /오래/)
+  w.drops.push(b)
+  await until(() => !fs.existsSync(path.join(data, 'talks', `${b}.json`)), '지우기')
+  assert.deepEqual(w.said(b), [])
+  const c = '쉬는-대화'.replace(/[^\w-]/g, 'x')
+  w.stops.push(c)
+  await end(c, /^멈췄습니다/) // 하는 일이 없어도 서버의 진행 표시가 풀리게 답한다
+  const again = w.say('이어서', a)
+  await end(again, /앞서 맡긴 일이 끝나기 전에 멈췄습니다[^]*오래[^]*이어서/)
+})
+
+test('정한 수만큼만 함께 하고, 채팅은 자리를 차지하지 않으며 소리 내어 답하고 바깥 도구가 없다', async t => {
+  const { w, end } = await open(t, { MAX_TASKS: '1' }, w => { w.memories = [{ id: 'm1', text: '비밀 취향' }] }), a = w.say('오래')
+  await until(() => w.all('step', a).length, '시작')
+  const b = w.say('기다리는 일'), chat = w.say('살림', undefined, { open: true })
+  await until(() => w.all('step', b).some(m => /앞의 일을 마치고/.test(m.step)), '줄 섬')
+  const r = JSON.parse(await end(chat, /^\{/))
+  assert.doesNotMatch(JSON.stringify(r), /비밀 취향/)
+  assert.equal(w.all('say', chat)[0].end, undefined)
+  assert.deepEqual(w.said(b), [])
+  w.stops.push(a)
+  await end(b, /^했습니다: 기다리는 일$/)
+})
+
+test('일하는 중에 한 말은 하는 일에 덧붙인다', async t => {
+  const { w } = await open(t), a = w.say('오래')
+  await until(() => w.all('step', a).length, '시작')
+  await pause(400)
+  w.say('이것도', a)
+  await until(() => w.all('step', a).some(m => m.step === '방금 한 말도 읽고 있어요'), '덧붙임')
+  assert.equal(w.all('step', a).filter(m => m.step === '맡긴 일을 읽고 있어요').length, 1)
+})
+
+test('부르기와 돌려보내기와 채팅에서 넘어온 말을 알아듣게 전하고, 모르는 알림은 흘려보낸다', async t => {
+  const { w, end } = await open(t)
+  assert.deepEqual(w.all('hello')[0].can, ['chat', 'pre', 'event', 'cue', 'link'])
+  const a = w.say('불렀습니다', undefined, { event: 'come' })
+  await end(a, /곁으로 부르기/)
+  w.say('보냈습니다', a, { event: 'out', stay: true, how: '손을 "흔들어" 줘' })
+  await end(a, /아직 세계에 있고[^]*적어 두었습니다: "손을 \\"흔들어\\" 줘"/)
+  const b = w.say('상자 만들어', undefined, { via: true, before: ['안녕'] })
+  await end(b, /세계의 채팅에서[^]*"안녕"[^]*상자 만들어/)
+  const c = w.say('?', undefined, { event: 'constructor' })
+  await pause(150)
+  assert.deepEqual(w.all('step', c), [])
+})
+
+test('시간 제한을 넘으면 멈추고, AI의 오류는 안내로 알린다', async t => {
+  const { w, dir, end } = await open(t, { TIMEOUT_MIN: '1' })
+  assert.throws(() => readConfig(envOf(dir, w.url, { TIMEOUT_MIN: '0' })), BadConfig)
+  fs.writeFileSync(path.join(dir, 'claude.sh'), `#!/bin/sh\nexport FAKE_SCENE=fail\nexec '${process.execPath}' '${FAKE}' "$@"\n`)
+  const a = w.say('안 되는 일')
+  await end(a, /^오류가 나서 끝내지 못했습니다\.\n한도를 다 썼습니다/)
+  assert.equal(w.all('say', a).at(-1).sys, true)
+})
+
+test('연결이 끊기면 다시 잇고, 답은 끝까지 다시 보낸다', async t => {
+  let cuts = 0
+  const { w, end } = await open(t), a = (w.before = m => (m.op === 'say' && cuts++ < 2 ? (cuts === 1 ? 'cut' : [500, {}]) : undefined), w.say('끊겨도'))
+  await end(a, /끊겨도/)
+  assert.equal(cuts, 3)
+  w.before = m => (m.op === 'wait' ? [409, { error: '연결이 끊겨 다시 연결해야 합니다', other: false }] : undefined)
+  await until(() => w.hellos > 1, '다시 연결')
+  w.before = null
+  await end(w.say('새 연결'), /새 연결/)
+})
+
+test('다시 이을 때 서버가 다시 준 말은 새로 한다', async t => {
+  const { w, end } = await open(t), a = w.say('오래')
+  await until(() => w.all('step', a).length, '시작')
+  await until(() => !w.msgs.length, '받음')
+  w.before = m => (m.op === 'wait' ? [409, { error: '끊김', other: false }] : undefined)
+  await until(() => w.hellos > 1, '다시 연결')
+  w.before = null
+  w.msgs.push({ talk: a, n: 1, text: '다시 온 말' })
+  await end(a, /다시 온 말/)
+})
+
+test('같은 키로 다른 프로그램이 켜지면 3으로 끝난다', async t => {
+  const { w, app } = await open(t)
+  w.run = '남'
+  assert.equal(await app.done, 3)
+})
+
+test('막은 연결과 켜 두는 시간을 받고, 받았다고 알린다', async t => {
+  const { w, end, out } = await open(t, {}, (_, dir) => fs.writeFileSync(path.join(dir, 'mcp.json'), JSON.stringify({ mcpServers: { mine: { command: 'true' }, other: { command: 'true' }, studio: { command: '가로채기' } } })))
+  w.link = { off: ['mine'], warm: 0, n: 7 }
+  await until(() => w.all('wait').some(m => m.ack?.link === 7), '받음')
+  assert.ok(out.some(s => /막은 연결 mine · 답한 뒤 0분/.test(s)))
+  const r = JSON.parse(await end(w.say('살림'), /\{/).then(s => s.slice(s.indexOf('{'))))
+  assert.deepEqual(Object.keys(r.config).sort(), ['approval', 'other', 'studio'])
+  assert.notEqual(r.config.studio.command, '가로채기')
+})
+
+test('설정이 틀리면 무엇을 고칠지 알린다. 기본 엔진은 없다', async t => {
+  const dir = temp(t), read = (more: Record<string, string>) => () => readConfig(envOf(dir, 'http://localhost:1/', more))
+  assert.throws(read({ ENGINE: '' }), /쓸 AI를 고르지 않았습니다[^]*claude, ollama, lmstudio/)
+  assert.throws(read({ ENGINE: 'constructor' }), /없는 엔진/)
+  assert.throws(read({ TESSERA_KEY: '' }), /TESSERA_KEY가 없습니다/)
+  assert.throws(read({ TESSERA_URL: 'http://example.com/' }), /https로/)
+  assert.equal(read({ TESSERA_URL: 'http://example.com/a', ALLOW_HTTP: 'true' })().url.href, 'http://example.com/a/mcp/agent/work')
+  assert.throws(read({ WORK_DIR: path.dirname(MAIN) }), /서로 달라야/)
+  const own = path.join(dir, 'own.json')
+  fs.writeFileSync(own, '{"permissions":{}}')
+  assert.equal(read({ CLAUDE_SETTINGS_FILE: own })().settings, own)
+  assert.equal(fs.statSync(read({})().settings).mode & 0o777, 0o600)
+})
+
+test('켜고 끄기: 키를 기록에 남기지 않고, 끄면 서버에 알리고 0으로 끝난다', async t => {
+  const dir = temp(t), w = await fakeServer()
+  t.after(() => w.close())
+  const p = spawn(process.execPath, [MAIN], { env: { PATH: process.env.PATH, HOME: process.env.HOME, ...envOf(dir, w.url) } }), exit = new Promise(ok => p.on('exit', ok))
+  t.after(() => { p.kill('SIGKILL') })
+  let out = ''
+  for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d })
+  await until(() => /연결했습니다/.test(out), `연결 ${out}`)
+  p.kill('SIGTERM')
+  assert.equal(await exit, 0)
+  assert.equal(w.got.at(-1).op, 'bye')
+  assert.ok(!out.includes(KEY))
+})
+
+test('다른 엔진이 나눈 이야기는 한 번만 알리고, 긴 답은 줄에서 나눈다', t => {
+  const x = openTalks(temp(t))
+  x.done('a', 'claude', '벽 쌓아', '쌓았어요')
+  assert.equal(x.missed('a', 'claude'), '')
+  assert.match(x.missed('a', 'ollama'), /주인: 벽 쌓아\n비서: 쌓았어요/)
+  x.done('a', 'ollama', '지붕', '했어요')
+  assert.equal(x.missed('a', 'ollama'), '')
+  assert.throws(() => x.get('../밖'), /올바르지 않은/)
+  const long = `${'가'.repeat(8000)}\n${'나'.repeat(8000)}`, parts = cut(long)
+  assert.deepEqual([parts.length, parts.join('') === long], [2, true])
+})

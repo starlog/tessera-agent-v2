@@ -1,0 +1,58 @@
+// 대화마다 남기는 것: 엔진별 세션 번호, 맡았지만 끝내지 못한 말, 그리고 엔진을 바꿨을 때 알려 줄 앞의 이야기
+import fs from 'node:fs'
+import path from 'node:path'
+import { loadJson, saveJson } from '../store.ts'
+
+const TURNS = 30, LONG = 4000, LEFT = 20_000, NEWS = 12_000
+
+export interface TalkRecord {
+  /** 엔진의 이름 → 그 엔진의 세션 번호 */
+  sessions: Record<string, string>
+  /** 맡았지만 끝내지 못한 말 */
+  left?: string
+  /** 마지막으로 일을 시작한 때 */
+  at: number
+  n: number
+  turns: { n: number; by: string; asked: string; answer: string }[]
+  /** 엔진의 이름 → 그 엔진이 아는 마지막 이야기 */
+  seen: Record<string, number>
+}
+
+export function openTalks(dir: string) {
+  const all = new Map<string, TalkRecord>()
+  function file(talk: string): string {
+    if (!/^[\w-]{1,64}$/.test(talk)) throw new Error('올바르지 않은 대화입니다')
+    return path.join(dir, talk + '.json')
+  }
+  function get(talk: string): TalkRecord {
+    let t = all.get(talk)
+    if (!t) all.set(talk, t = { sessions: {}, at: 0, n: 0, turns: [], seen: {}, ...loadJson(file(talk)) } as TalkRecord)
+    return t
+  }
+  return {
+    get,
+    save(talk: string): void { saveJson(file(talk), get(talk)) },
+    leave(talk: string, text: string): void {
+      const t = get(talk)
+      t.left = [t.left, text].filter(Boolean).join('\n\n').slice(-LEFT)
+    },
+    done(talk: string, by: string, asked: string, answer: string): void {
+      const t = get(talk)
+      t.turns = [...t.turns, { n: ++t.n, by, asked: asked.slice(0, LONG), answer: answer.slice(0, LONG) }].slice(-TURNS)
+      t.seen[by] = t.n
+      delete t.left
+    },
+    /** 다른 엔진이 나눈 이야기 가운데 이 엔진이 모르는 것 */
+    missed(talk: string, by: string): string {
+      const t = get(talk), L = t.turns.filter(x => x.by !== by && x.n > (t.seen[by] ?? 0))
+      if (!L.length) return ''
+      const s = L.map(x => `주인: ${x.asked}\n비서: ${x.answer}`).join('\n\n')
+      return `(이 대화에서 다른 모델이 비서로서 나눈 말입니다. 이어서 답하세요.\n${s.length > NEWS ? '…' + s.slice(-NEWS) : s})\n\n`
+    },
+    drop(talk: string): void {
+      all.delete(talk)
+      fs.rmSync(file(talk), { force: true })
+    },
+  }
+}
+export type Talks = ReturnType<typeof openTalks>

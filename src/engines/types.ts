@@ -17,7 +17,7 @@ export interface Engine {
   }
   /** 쓸 수 있는지 본다(설치, 로그인, 주소). 안 되면 why에 무엇을 하면 되는지 적는다. 되지만 알아 둘 것이 있어도 why에 적는다.
    * links는 AI의 계정에 이미 이어진 도구다. AI를 부르지 않고 알 수 있을 때만 준다 */
-  check(): Promise<{ ok: boolean; why?: string; links?: Link[] }>
+  check(): Promise<Health>
   /** 요금제의 사용률. AI를 부르지 않고 알 수 있을 때만 만든다. 모르면 빈 배열 */
   limits?(): Promise<Limit[]>
   /** 일 하나를 처리한다. 실패는 던지지 않고 Result.error로 알린다. signal이 꺼지면 바로 끝낸다 */
@@ -32,10 +32,18 @@ export interface Engine {
 export interface EngineHome {
   /** 이 엔진만 쓰는 폴더. 대화처럼 꺼도 남길 것을 둔다 */
   dir: string
-  /** 이용자가 이 엔진에 정한 값(모델, 주소 등). 엔진이 검사한다 */
+  /** 이용자가 이 엔진에 정한 값(모델, 주소 등). 엔진이 검사한다. warm(답한 뒤 켜 둘 시간, 분)은 게임에서 바꾸면 도중에 바뀐다 */
   options: Record<string, unknown>
   /** 주인의 허락 규칙(settings.json)의 경로. 스스로 도구를 쓰는 에이전트에 넘긴다 */
   settings?: string
+}
+
+export interface Health {
+  ok: boolean
+  why?: string
+  links?: Link[]
+  /** 게임의 비서 창이 알아듣는 까닭: 로그인 안 됨, API 키로 로그인함, 설치 안 됨, 오래됨 */
+  login?: 'none' | 'key' | 'missing' | 'old'
 }
 
 export interface Job {

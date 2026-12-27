@@ -1,0 +1,18 @@
+// 비서가 읽을 폴더(settings.json)와, 폴더마다 허락한 쓰기·지우기·실행하기(powers.json)를 읽는다. 바꾸는 것은 대시보드의 몫이다
+import fs from 'node:fs'
+import type { Power, Powers } from '../files.ts'
+import { loadJson } from '../store.ts'
+
+const ALL: Power[] = ['write', 'delete', 'run']
+const LOCKED = ['./.tessera/**', '**/.env', '**/.env.*', '**/mcp.json', '**/.mcp.json'] // 늘 막혀 있어 따로 알릴 것이 없다
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter(x => typeof x === 'string') : [])
+
+/** 읽지 못하면 아무것도 허락하지 않는다 */
+export const openPowers = (settings: string, store: string): Powers => () => {
+  const p = loadJson(settings)?.permissions, can = loadJson(store) ?? {}
+  const folders = strings(p?.additionalDirectories).map(f => ({ path: f, can: Object.hasOwn(can, f) ? ALL.filter(k => strings(can[f]).includes(k)) : [] }))
+  return {
+    folders: folders.filter(x => { try { return x.can.length > 0 && fs.realpathSync.native(x.path) === x.path } catch { return false } }), // 그사이 다른 곳을 가리키게 된 폴더는 뺀다
+    blocks: strings(p?.deny).flatMap(r => /^Read\((.*)\)$/s.exec(r)?.[1] ?? []).filter(v => !LOCKED.includes(v)),
+  }
+}
