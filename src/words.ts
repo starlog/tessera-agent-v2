@@ -4,8 +4,8 @@
 export type Lang = 'ko' | 'ja' | 'en' | 'zh' | 'es'
 /** 서버 저장소의 public/js/i18n.js의 LANGS와 같다. 차례가 표의 차례다 */
 export const LANGS: readonly Lang[] = ['ko', 'ja', 'en', 'zh', 'es']
-/** 대시보드에서 쓸 수 있는 언어. 서버 저장소의 i18n.js의 OPEN과 같게 둔다. 원어민 검토를 마치지 않은 번역은 보이지 않는다 */
-export const OPEN: readonly Lang[] = ['ko']
+/** 대시보드에서 쓸 수 있는 언어. 서버 저장소의 i18n.js의 OPEN과 같게 둔다. 원어민 검토 전이지만 2026-12-27에 모두 열었다 */
+export const OPEN: readonly Lang[] = ['ko', 'ja', 'en', 'zh', 'es']
 const SPOKEN: Record<Lang, string> = { ko: '한국어', ja: '일본어', en: '영어', zh: '중국어(간체)', es: '스페인어' }
 
 /** 답이 길이 제한에 걸렸을 때 엔진이 답 끝에 붙이는 말 */
