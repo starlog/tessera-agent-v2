@@ -44,6 +44,8 @@ import remember from './remember.ts'
 import forget from './forget.ts'
 import world_news from './world_news.ts'
 import play from './play.ts'
+import file_list from './file_list.ts'
+import file_read from './file_read.ts'
 import file_upload from './file_upload.ts'
 import file_write from './file_write.ts'
 import file_edit from './file_edit.ts'
@@ -58,7 +60,7 @@ export const tools: Tool[] = [
   object_edit, script_test, motion_make, perform, body_read, garment_make, avatar_make, clothes_make,
   note_make, place, placed, scene_view, screenshot, move, renew, take_back,
   script_log, room_plan, room_furnish, land_decorate, land_read, land_shape, farm_do, land_music,
-  remind, remember, forget, world_news, play, file_upload, file_write, file_edit,
+  remind, remember, forget, world_news, play, file_list, file_read, file_upload, file_write, file_edit,
   file_delete, file_run, hand_over,
 ]
 

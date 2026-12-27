@@ -12,13 +12,25 @@ export interface Engine {
     steer: boolean
     /** Job.tools 말고는 아무 도구도 쓰지 못하게 할 수 있다. 확실할 때만 true. 세계의 채팅은 남도 들으므로 이것이 true인 엔진만 쓴다 */
     chat: boolean
+    /** 주인이 허락한 폴더를 스스로 읽을 수 있다. true면 본체가 그 폴더에 쓰고 실행하는 도구를 주고, 아니면 일하는 폴더를 읽는 도구만 준다 */
+    files?: boolean
   }
   /** 쓸 수 있는지 본다(설치, 로그인, 주소). 안 되면 why에 무엇을 하면 되는지 적는다 */
   check(): Promise<{ ok: boolean; why?: string }>
   /** 일 하나를 처리한다. 실패는 던지지 않고 Result.error로 알린다. signal이 꺼지면 바로 끝낸다 */
   run(job: Job, on: Events): Promise<Result>
+  /** 주인이 대화를 지웠다. 이 세션에 남긴 것을 지운다 */
+  forget?(session: string): Promise<void>
   /** 프로그램을 끌 때 부른다. 켜 둔 프로세스가 있으면 여기서 끈다 */
   close?(): Promise<void>
+}
+
+/** 엔진을 만들 때 본체가 주는 것 */
+export interface EngineHome {
+  /** 이 엔진만 쓰는 폴더. 대화처럼 꺼도 남길 것을 둔다 */
+  dir: string
+  /** 이용자가 이 엔진에 정한 값(모델, 주소 등). 엔진이 검사한다 */
+  options: Record<string, unknown>
 }
 
 export interface Job {
@@ -33,6 +45,8 @@ export interface Job {
   /** chat: 세계의 채팅. tools 말고는 쓰지 않는다 */
   mode: 'work' | 'chat'
   tools: Toolbox
+  /** 주인이 mcp.json에 적은 MCP 서버. 그 도구를 부르기 전에는 on.approve로 묻는다. chat에서는 주지 않는다 */
+  servers?: Record<string, ServerSpec>
   signal: AbortSignal
   /** 일하는 중에 온 말을 받을 함수를 건다. can.steer일 때만 쓴다 */
   onMore(take: (text: string) => void): void
@@ -43,7 +57,10 @@ export interface Events {
   step(text: string): void
   /** 일하는 중간에 한 말 */
   note(text: string): void
+  /** 모델을 부를 때마다 그 한 번에 쓴 만큼. 본체가 더한다 */
   usage(u: Usage): void
+  /** Job.servers에 연결해 본 결과 */
+  links?(list: Link[]): void
   /** 에이전트에 내장된 도구를 써도 되는지 주인에게 묻는다. Job.tools의 도구는 본체가 묻으므로 부르지 않는다. 안 되면 why를 AI에게 알린다 */
   approve(ask: Ask): Promise<{ ok: boolean; why?: string }>
 }
@@ -61,7 +78,15 @@ export interface Usage {
   context?: { used: number; max: number }
 }
 
-export interface Ask { tool: string; input: unknown }
+export interface Ask {
+  tool: string
+  input: unknown
+  /** 엔진이 settings.json을 보지 않고 부를 때마다 묻는다. 그러면 allow에 적힌 것은 주인에게 묻지 않고 허락한다 */
+  unchecked?: boolean
+}
+/** mcp.json에 적힌 모양 그대로다 */
+export interface ServerSpec { type?: string; command?: string; args?: string[]; env?: Record<string, string>; url?: string; headers?: Record<string, string> }
+export interface Link { name: string; state: 'on' | 'login' | 'off'; why?: string }
 
 /** 비서의 도구. 승인은 본체가 실행 직전에 확인하므로 엔진은 신경 쓰지 않아도 된다 */
 export interface Toolbox {
@@ -80,7 +105,14 @@ export interface ToolInfo {
   reads?: boolean
   /** 되돌리기 어렵다 */
   destroys?: boolean
+  /** 부르는 동안 Events.step으로 보이기 좋은 말 */
+  doing?: string
 }
 export type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
-export interface ToolResult { content: Content[]; error?: boolean }
+export interface ToolResult {
+  content: Content[]
+  error?: boolean
+  /** error 가운데 허락받지 못한 것. 다시 시키지 않는다 */
+  refused?: boolean
+}
 export interface McpServer { name: string; command: string; args: string[]; env: Record<string, string> }

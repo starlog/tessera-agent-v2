@@ -38,8 +38,8 @@ contract('example(MCP)', scene => {
 })
 
 test('엔진은 이용자가 골라야 한다. 고르지 않으면 무엇이 있는지 알린다', () => {
-  const from = { example: () => example() }
-  assert.equal(openEngine('example', from).name, 'example')
-  assert.throws(() => openEngine(undefined, from), /고르지 않았습니다.*example/)
-  assert.throws(() => openEngine('toString', from), /없는 엔진/)
+  const from = { example: () => example() }, home = { dir: '/없는 곳', options: {} }
+  assert.equal(openEngine('example', home, from).name, 'example')
+  assert.throws(() => openEngine(undefined, home, from), /고르지 않았습니다.*example/)
+  assert.throws(() => openEngine('toString', home, from), /없는 엔진/)
 })

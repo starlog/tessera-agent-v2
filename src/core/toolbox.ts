@@ -4,6 +4,7 @@ import { BadCraft } from '../craft/craft.mjs'
 import type { McpServer, Toolbox, ToolInfo, ToolResult } from '../engines/types.ts'
 import { BadFile, type openFiles, type Powers } from '../files.ts'
 import type { Asker, Gate } from '../policy/gate.ts'
+import type { ReadRules } from '../policy/read-rules.ts'
 import { ServerError, type TalkServer } from '../protocol/server.ts'
 import { BadInput } from '../schema.ts'
 import { tools as all } from '../tools/index.ts'
@@ -15,7 +16,7 @@ export interface ToolJob {
   signal: AbortSignal
   /** 모델이 그림을 볼 수 있는가 */
   images: boolean
-  /** 허락한 폴더의 파일 도구를 주는가 */
+  /** Engine.can.files. 허락한 폴더에 쓰고 실행하는 도구를 준다. 아니면 일하는 폴더를 읽는 도구를 준다 */
   files: boolean
   onCall?(tool: Tool, input: unknown): void
 }
@@ -26,6 +27,8 @@ export interface ToolboxOptions {
   bridge: Bridge
   files: ReturnType<typeof openFiles>
   powers: Powers
+  /** settings.json의 Read 규칙. 읽지 못하면 던진다 */
+  reads(): ReadRules
   cwd: string
   log(...a: unknown[]): void
   /** 도구를 부르기 전에 기다릴 것. 일을 시작했다는 신호가 서버에 먼저 닿게 한다 */
@@ -33,7 +36,7 @@ export interface ToolboxOptions {
   tools?: Tool[]
 }
 
-const say = (text: string): ToolResult => ({ content: [{ type: 'text', text }], error: true })
+const say = (text: string, refused = false): ToolResult => ({ content: [{ type: 'text', text }], error: true, ...(refused && { refused }) })
 const told = (e: unknown): e is Error => [BadTool, BadInput, BadCraft, BadFile, ServerError].some(X => e instanceof X)
 
 export function openToolbox(o: ToolboxOptions) {
@@ -45,7 +48,7 @@ export function openToolbox(o: ToolboxOptions) {
     const { mode, files } = job
     if (mode === 'chat') return tools.filter(t => t.chat)
     const can = new Set(files ? o.powers().folders.flatMap(f => f.can) : [])
-    return tools.filter(t => t.chat !== 'only' && (!t.needs || can.has(t.needs)))
+    return tools.filter(t => t.chat !== 'only' && (!t.bare || !files) && (!t.needs || can.has(t.needs)))
   }
 
   async function call(name: string, input: unknown, gone?: AbortSignal): Promise<ToolResult> {
@@ -58,10 +61,13 @@ export function openToolbox(o: ToolboxOptions) {
       if (!tool) return say(tools.some(t => t.name === name) ? '여기서는 쓸 수 없는 도구입니다' : `${name.slice(0, 40)}: 없는 도구입니다`)
       now.onCall?.(tool, input)
       await o.before?.()
-      const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, signal, log: o.log, handedOver: () => { handed = true } }
+      const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, handedOver: () => { handed = true } }
       const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal }
       const ready = await tool.open(input, ctx)
-      await o.gate.pass(tool, ready, to)
+      try { await o.gate.pass(tool, ready, to) } catch (e) {
+        if (e instanceof BadTool) return say(e.message, true)
+        throw e
+      }
       live() // 승인을 기다리는 사이에 끝났으면 하지 않는다
       const content = await ready.run()
       return { content: now.images ? content : content.map(c => (c.type === 'image' ? { type: 'text', text: '(이 모델은 그림을 볼 수 없어 미리보기를 뺐습니다)' } : c)) }
@@ -72,7 +78,7 @@ export function openToolbox(o: ToolboxOptions) {
     }
   }
 
-  const list = (): ToolInfo[] => shown().map(t => ({ name: t.name, about: t.about, schema: t.schema, reads: t.reads, destroys: t.destroys }))
+  const list = (): ToolInfo[] => shown().map(t => ({ name: t.name, about: t.about, schema: t.schema, reads: t.reads, destroys: t.destroys, doing: t.doing }))
   const box: Toolbox = {
     list,
     call: (name, input) => call(name, input),

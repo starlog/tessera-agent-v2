@@ -2,6 +2,7 @@
 import type { Picture } from '../craft/craft.mjs'
 import type { Content } from '../engines/types.ts'
 import type { openFiles, Power } from '../files.ts'
+import type { ReadRules } from '../policy/read-rules.ts'
 import type { Reply, TalkServer } from '../protocol/server.ts'
 import type { Schema } from '../schema.ts'
 
@@ -29,6 +30,8 @@ export interface ToolContext {
   /** 비서가 일하는 폴더 */
   cwd: string
   files: ReturnType<typeof openFiles>
+  /** settings.json의 Read 규칙 */
+  reads(): ReadRules
   signal: AbortSignal
   log(...a: unknown[]): void
   /** 채팅에서 비서 창으로 넘겼다 */
@@ -54,6 +57,10 @@ interface Definition<I extends object, P> {
   chat?: 'too' | 'only'
   /** 주인이 폴더에 이것을 허락했을 때만 보인다 */
   needs?: Power
+  /** 파일을 스스로 읽지 못하는 AI에게만 보인다 */
+  bare?: boolean
+  /** 이번 부름에만 rule보다 엄한 허락이 있으면 준다 */
+  stricter?(ctx: ToolContext): Rule
   /** 승인을 묻기 전에 한다. 안 될 일이면 여기서 BadTool을 던져 주인에게 묻지 않는다. 돌려준 값은 승인 화면과 실행이 함께 쓰므로 본 것과 하는 일이 같다 */
   prepare?(input: I, ctx: ToolContext): P | Promise<P>
   /** 승인 화면에서 입력 앞에 붙일 말 */
@@ -75,6 +82,8 @@ export interface Ready {
   detail(): string
   kind?: string
   items?: unknown
+  /** 도구가 allow일 때 대신 쓸 더 엄한 허락 */
+  rule?: Rule
   run(): Promise<Content[]>
 }
 export interface Tool {
@@ -89,6 +98,7 @@ export interface Tool {
   destroys: boolean
   chat?: 'too' | 'only'
   needs?: Power
+  bare: boolean
   open(input: unknown, ctx: ToolContext): Promise<Ready>
 }
 
@@ -109,7 +119,7 @@ export const plainDetail = (note: string | undefined, input: unknown): string =>
 export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool {
   return {
     name: d.name, about: d.about, schema: d.input.json, rule: d.rule, title: d.title, doing: d.doing,
-    named: d.named ?? false, reads: d.reads ?? false, destroys: d.destroys ?? false,
+    named: d.named ?? false, reads: d.reads ?? false, destroys: d.destroys ?? false, bare: d.bare ?? false,
     ...(d.chat && { chat: d.chat }), ...(d.needs && { needs: d.needs }),
     async open(raw, ctx) {
       const input = d.input.read(raw ?? {})
@@ -119,6 +129,7 @@ export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool
         detail: () => (d.detail ? d.detail(input, ctx, ready) : plainDetail(d.note, input)),
         ...(kind && { kind }),
         ...(d.items && { items: d.items(input) }),
+        ...(d.stricter && { rule: d.stricter(ctx) }),
         async run() {
           const out: Reply | unknown = d.run ? await d.run(input, ctx, ready) : await ctx.server.make(d.name, input, d.ms)
           return out instanceof Shown ? out.content : [text(out)]

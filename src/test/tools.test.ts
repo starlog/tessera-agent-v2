@@ -12,6 +12,7 @@ import { openFiles, type Power } from '../files.ts'
 import { openApprovals } from '../policy/approvals.ts'
 import { foreignKind, PRE, strays } from '../policy/foreign.ts'
 import { openGate } from '../policy/gate.ts'
+import { readRules } from '../policy/read-rules.ts'
 import { ruleOf, type Permissions } from '../policy/rules.ts'
 import { ServerError, type Question, type Reply, type TalkServer } from '../protocol/server.ts'
 import { ACTS } from '../tools/act.ts'
@@ -50,7 +51,7 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
   }
   const powers = () => ({ folders: [{ path: yard, can: w.can }], blocks: [] }), bridge = await openBridge()
   const gate = openGate({ approvals, cwd, connections: () => ['Slack'], permissions() { if (w.broken) throw new Error('깨짐'); return w.permissions } })
-  const box = openToolbox({ talk: 't1', server, gate, bridge, powers, files: openFiles({ powers, trash: path.join(dir, 'trash') }), cwd, log: (...a) => { w.logs.push(a) } })
+  const box = openToolbox({ talk: 't1', server, gate, bridge, powers, files: openFiles({ powers, trash: path.join(dir, 'trash') }), cwd, reads: () => readRules(w.permissions), log: (...a) => { w.logs.push(a) } })
   const job: ToolJob = { mode: 'work', signal: new AbortController().signal, images: true, files: true, ...more }
   box.begin(job)
   t.after(async () => { box.close(); await bridge.close(); fs.rmSync(dir, { recursive: true, force: true }) })
@@ -63,7 +64,7 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
 
 // ---------- 목록 ----------
 test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help에 있다', () => {
-  const list = tools.filter(t => t.chat !== 'only' && !t.needs), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
+  const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
   for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
   assert.ok(size < 11800, `도구 목록 ${size}자`)
@@ -74,7 +75,7 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
 test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 이름이 있고, 묶음은 있는 도구만 가리킨다', () => {
   const names = tools.map(t => t.name)
   assert.equal(new Set(names).size, names.length)
-  assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
+  assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier', 'workdir'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
   for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'file_run']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
   for (const t of tools.filter(t => t.rule === 'ask')) assert.ok(PRE.includes(t.name), `${t.name}을 PRE에 적지 않았다`)
   for (const g of Object.values(GROUPS)) for (const x of g.tools) assert.ok(names.includes(x), x)
@@ -305,7 +306,7 @@ test('기억과 알림의 글에서 비밀을 가리고, 폴더 밖의 파일은
   fs.writeFileSync(path.join(w.cwd, 'a.glb'), '처음')
   fs.writeFileSync(path.join(w.cwd, '.env'), 'x')
   fs.symlinkSync('/etc/hosts', path.join(w.cwd, 'link'))
-  for (const p of ['/etc/hosts', '../yard', '.env', 'link', '.']) assert.match(await w.say('file_upload', { path: p, kind: 'model', name: 'x' }), /일하는 폴더 안의 파일만/, p)
+  for (const p of ['/etc/hosts', '../yard', '.env', 'link', '.']) assert.match(await w.say('file_upload', { path: p, kind: 'model', name: 'x' }), /일하는 폴더 안의 파일만|막아 둔 파일|8MB까지의 파일만/, p)
   assert.equal(w.asked.length, 0)
   w.decide = 'later'
   const up = w.say('file_upload', { path: 'a.glb', kind: 'model', name: 'x' })
@@ -317,7 +318,7 @@ test('기억과 알림의 글에서 비밀을 가리고, 폴더 밖의 파일은
 })
 
 test('파일 도구: 주인이 허락한 것만 보이고, 실행은 승인을 받는다', async t => {
-  const w = await room(t), seen = () => w.box.tools.list().map(x => x.name).filter(n => /^file_(?!upload)/.test(n)), file = path.join(w.yard, 'a.txt')
+  const w = await room(t), seen = () => w.box.tools.list().map(x => x.name).filter(n => /^file_(?!upload|list|read)/.test(n)), file = path.join(w.yard, 'a.txt')
   assert.deepEqual(seen(), [])
   assert.match(await w.say('file_write', { path: file, content: 'x' }), /여기서는 쓸 수 없는/)
   w.can = ['write']
@@ -331,6 +332,40 @@ test('파일 도구: 주인이 허락한 것만 보이고, 실행은 승인을 �
   assert.match(w.asked[0]!.detail, /echo 1/)
   w.box.begin({ ...w.job, files: false })
   assert.deepEqual(seen(), [])
+})
+
+test('일하는 폴더 읽기: 파일을 못 읽는 AI에게만 주고, 밖과 비밀과 막은 것은 보이지 않는다', async t => {
+  const w = await room(t), P = (f: string) => path.join(w.cwd, f)
+  assert.match(await w.say('file_read', { path: 'a.md' }), /여기서는 쓸 수 없는/)
+  w.box.begin({ ...w.job, files: false })
+  fs.mkdirSync(P('sub'))
+  for (const f of ['a.md', '.env', 'mcp.json', 'sub/장부.txt']) fs.writeFileSync(P(f), '글')
+  fs.writeFileSync(P('b.bin'), 'a\0b')
+  fs.symlinkSync(w.yard, P('yard'))
+  w.permissions = { deny: ['Read(장부.txt)'] }
+  assert.deepEqual((await w.say('file_list')).split('\n').toSorted(), ['a.md', 'b.bin', 'sub/', 'yard'])
+  assert.equal(await w.say('file_list', { path: 'sub' }), '(비어 있음)')
+  assert.equal(await w.say('file_read', { path: 'a.md' }), '글')
+  for (const [p, re] of [['.env', /막아 둔/], ['mcp.json', /막아 둔/], ['sub/장부.txt', /막아 둔/], ['yard', /폴더 안의 파일만/], ['../work2', /파일이 없습니다/], ['/etc/hosts', /폴더 안의 파일만/], ['b.bin', /글 파일이 아닙니다/], ['sub', /1MB까지/]] as const) assert.match(await w.say('file_read', { path: p }), re, p)
+  assert.equal(w.asked.length, 0)
+  w.decide = false
+  w.permissions = { ask: ['Read(**)'] }
+  const no = await w.box.tools.call('file_read', { path: 'a.md' })
+  assert.deepEqual([w.asked[0]!.tool, no.refused], ['파일 읽기', true])
+  w.permissions = { deny: ['Read(/x)'] }
+  assert.match(await w.say('file_read', { path: 'a.md' }), /막아 둔/)
+})
+
+test('설정을 보지 않는 엔진이 물으면, 허락해 둔 것은 묻지 않는다', async t => {
+  const w = await room(t), ask = (tool: string) => w.gate.foreign({ tool, input: {}, unchecked: true }, { talk: 't1', mode: 'work', server: w.server, signal: w.job.signal })
+  w.decide = false
+  w.permissions = { allow: ['mcp__a__x', 'mcp__a__y'], ask: ['mcp__a__y(k:1)'], deny: ['mcp__a__z'] }
+  assert.deepEqual(await ask('mcp__a__x'), { ok: true })
+  assert.equal(w.asked.length, 0)
+  assert.equal((await ask('mcp__a__y')).ok, false)
+  assert.equal((await ask('mcp__a__모름')).ok, false)
+  assert.equal(w.asked.length, 2)
+  assert.match((await ask('mcp__a__z')).why!, /막아 둔/)
 })
 
 test('채팅: 몸을 움직이는 도구와 넘기기만 있고, 묻는 일은 하지 않는다', async t => {
