@@ -1,9 +1,10 @@
 // 조각을 이어 비서를 켠다: 설정 → 엔진 → 대기열 → 서버의 소식을 기다리기
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Config } from './config.ts'
+import { ROOT, type Config } from './config.ts'
 import { openBridge } from './core/bridge.ts'
 import { openDesk } from './core/desk.ts'
+import { copyFromV1 } from './core/from-v1.ts'
 import { openHistory } from './core/history.ts'
 import { openReport } from './core/report.ts'
 import { openTalks } from './core/talks.ts'
@@ -27,10 +28,11 @@ export interface App {
 
 /** slow: 다시 해 볼 때 쉬는 시간(ms). 시험에서 줄인다 */
 export async function openApp(conf: Config, log: (...a: unknown[]) => void, { slow = 1000 }: { slow?: number } = {}): Promise<App> {
+  copyFromV1(path.dirname(conf.data), conf.data, log)
   const permissions = () => JSON.parse(fs.readFileSync(conf.settings, 'utf8')).permissions, reads = () => readRules(permissions())
   const home = (name: string) => ({ dir: path.join(conf.data, 'engines', name), settings: conf.settings, options: name === conf.engine ? conf.options : {} })
   const engine = openEngine(conf.engine, home(conf.engine)), bridge = await openBridge(), client = openClient(conf.url, conf.key, { slow })
-  const powers = openPowers(conf.settings, path.join(conf.data, 'powers.json')), files = openFiles({ powers, trash: path.join(conf.data, 'trash'), secret: [fs.realpathSync.native(path.dirname(conf.data))] })
+  const powers = openPowers(conf.settings, path.join(conf.data, 'powers.json'), [ROOT, conf.settings, conf.cwd]), files = openFiles({ powers, trash: path.join(conf.data, 'trash'), secret: [fs.realpathSync.native(path.dirname(conf.data))] })
   const approvals = openApprovals(), history = openHistory(path.join(conf.data, 'history.json')), talks = openTalks(path.join(conf.data, 'talks'))
   const report = openReport({ client, engine, model: String(conf.options.model ?? ''), own: Object.keys(conf.servers), history, log })
   const gate = openGate({ approvals, permissions, cwd: conf.cwd, connections: report.names })

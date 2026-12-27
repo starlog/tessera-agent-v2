@@ -27,7 +27,8 @@ const statOf = (f: string) => fs.statSync(f, { throwIfNoEntry: false })
 const linkStatOf = (f: string) => fs.lstatSync(f, { throwIfNoEntry: false })
 const codeOf = (e: unknown) => (e as NodeJS.ErrnoException).code
 
-function within(a: string, b: string): boolean {
+/** a가 b이거나 b를 품는다 */
+export function within(a: string, b: string): boolean {
   const r = path.relative(a, b)
   return r === '' || (r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r))
 }

@@ -80,6 +80,18 @@ test('다시 켜도 앞의 세션을 잇고, 기억을 주고, 비밀을 가리�
   assert.ok(!s.includes(KEY))
 })
 
+test('v1에서 하던 대화를 그 세션으로 잇고, 끝내지 못한 말도 전한다', async t => {
+  const talk = 'v1-talk', x = await open(t, {}, (_, dir) => {
+    const old = path.join(dir, 'work/.tessera'), home = path.join(old, 'v2/engines/claude')
+    fs.mkdirSync(home, { recursive: true })
+    fs.writeFileSync(path.join(old, 'sessions.json'), JSON.stringify({ [talk]: { id: 'v1-session', left: '지붕 올려 줘' } }))
+    fs.writeFileSync(path.join(home, 'v1-session.fake'), JSON.stringify({ prompt: 'v1', heard: [] })) // 가짜 claude가 기억하는 세션
+  })
+  x.w.say('이어서 해 줘', talk)
+  await x.end(talk, /지붕 올려 줘[^]*이어서 해 줘/)
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(x.data, 'talks', `${talk}.json`), 'utf8')).sessions, { claude: 'v1-session' })
+})
+
 test('승인해야만 하고, 물은 번호보다 답이 먼저 와도 잃지 않는다', async t => {
   const { w, end } = await open(t)
   await until(() => w.all('tools').some(m => m.list.some((x: any) => x.name === 'Slack')), '점검')

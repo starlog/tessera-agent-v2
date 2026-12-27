@@ -5,12 +5,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { engines } from './engines/index.ts'
 import type { ServerSpec } from './engines/types.ts'
+import { within } from './files.ts'
 
 export class BadConfig extends Error {}
 const bad = (why: string): never => { throw new BadConfig(why) }
 
-const ROOT = fs.realpathSync(fileURLToPath(new URL('..', import.meta.url)))
-const holds = (a: string, b: string) => { const r = path.relative(a, b); return r === '' || (r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r)) }
+/** 이 프로그램의 폴더 */
+export const ROOT = fs.realpathSync(fileURLToPath(new URL('..', import.meta.url)))
 
 export interface Config {
   url: URL
@@ -44,7 +45,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!Object.hasOwn(engines, engine)) bad(`ENGINE=${engine}: 없는 엔진입니다. 고를 수 있는 것: ${names}`)
 
   const cwd = home(get('WORK_DIR') || '~/tessera-agent')
-  if (holds(cwd, ROOT) || holds(ROOT, cwd)) bad(`일하는 폴더(${cwd})와 이 프로그램의 폴더는 서로 달라야 합니다. WORK_DIR을 바꾸세요`)
+  if (within(cwd, ROOT) || within(ROOT, cwd)) bad(`일하는 폴더(${cwd})와 이 프로그램의 폴더는 서로 달라야 합니다. WORK_DIR을 바꾸세요`)
   const data = path.join(cwd, '.tessera', 'v2')
   fs.mkdirSync(data, { recursive: true, mode: 0o700 })
 
