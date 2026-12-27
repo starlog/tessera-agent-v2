@@ -67,11 +67,14 @@ export const arr = <T>(item: Schema<T>, text?: string, { max }: { max?: number }
   },
 })
 
-/** 없어도 되는 칸 */
+/** 아무 값이나. 받는 쪽이 검사하는 것에만 쓴다 */
+export const free = (text?: string): Schema<unknown> => ({ json: about(text), read: v => v })
+
+/** 없어도 되는 칸. AI가 비운다는 뜻으로 null을 적기도 하므로 없는 것으로 본다 */
 export const opt = <T>(inner: Schema<T>): Optional<T> => ({
   json: inner.json,
   optional: true,
-  read: (v, at) => (v === undefined ? undefined : inner.read(v, at)),
+  read: (v, at) => (v === undefined || v === null ? undefined : inner.read(v, at)),
 })
 
 export const obj = <S extends Shape>(shape: S, text?: string): Schema<Read<S>> => {
@@ -80,8 +83,7 @@ export const obj = <S extends Shape>(shape: S, text?: string): Schema<Read<S>> =
     json: {
       type: 'object',
       properties: Object.fromEntries(keys.map(k => [k, shape[k]!.json])),
-      ...(required.length && { required }),
-      additionalProperties: false,
+      ...(required.length && { required }), // additionalProperties는 적지 않는다. 도구 목록은 대화마다 읽히고, 모르는 칸은 read가 거절한다
       ...about(text),
     },
     read(v, at = '') {
@@ -93,7 +95,8 @@ export const obj = <S extends Shape>(shape: S, text?: string): Schema<Read<S>> =
       for (const k of keys) {
         const has = Object.hasOwn(v, k) && v[k] !== undefined
         if (!has && required.includes(k)) return bad(where(k), '꼭 있어야 합니다')
-        if (has) out[k] = shape[k]!.read(v[k], where(k))
+        const x = has ? shape[k]!.read(v[k], where(k)) : undefined
+        if (x !== undefined) out[k] = x
       }
       return out as Read<S>
     },

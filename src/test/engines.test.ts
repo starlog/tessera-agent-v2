@@ -4,6 +4,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { example, type Model } from '../engines/example.ts'
 import { openEngine } from '../engines/index.ts'
 import { contract, type Scene } from './contract.ts'
+import { connect } from './mcp-client.ts'
 
 const fake: Record<Scene, Model> = {
   async echo(messages) {
@@ -19,6 +20,22 @@ const fake: Record<Scene, Model> = {
   async fail() { throw new Error('AI에 연결하지 못했습니다') },
 }
 contract('example', scene => example(fake[scene]))
+
+// MCP로 도구를 받는 에이전트도 같은 약속을 지킬 수 있는지 본다
+contract('example(MCP)', scene => {
+  const inner = example(fake[scene])
+  return {
+    ...inner,
+    async run(job, on) {
+      if (scene !== 'tool') return inner.run(job, on)
+      const mcp = connect(job.tools.mcp())
+      try {
+        const list = await mcp.list()
+        return await inner.run({ ...job, tools: { ...job.tools, list: () => list, call: mcp.call } }, on)
+      } finally { mcp.close() }
+    },
+  }
+})
 
 test('엔진은 이용자가 골라야 한다. 고르지 않으면 무엇이 있는지 알린다', () => {
   const from = { example: () => example() }

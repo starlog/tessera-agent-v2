@@ -1,0 +1,129 @@
+// 비서의 도구를 적는 법. 도구 하나는 파일 하나이고, AI에게 줄 설명, 입력 검사, 허락, 승인 화면, 하는 일을 모두 그 파일에 적는다
+import type { Picture } from '../craft/craft.mjs'
+import type { Content } from '../engines/types.ts'
+import type { openFiles, Power } from '../files.ts'
+import type { Reply, TalkServer } from '../protocol/server.ts'
+import type { Schema } from '../schema.ts'
+
+/** 할 수 없는 일이다. AI에게 까닭과 고칠 것을 알린다 */
+export class BadTool extends Error {}
+
+export type Rule = 'allow' | 'ask' | 'deny'
+
+export interface Seen { name: string; x: number; z: number; mine: boolean }
+export interface RoomPlan { plan: string; items: { n: number; name: string; price: number; from_inventory?: boolean }[] }
+
+/** 대화마다 기억하는 것. 대화를 지울 때까지 남는다 */
+export interface Memory {
+  images: Map<string, Picture>
+  drawn: number
+  /** object_read로 본 물건 */
+  objects: Map<string, Seen>
+  plan: RoomPlan | null
+}
+export const newMemory = (): Memory => ({ images: new Map(), drawn: 0, objects: new Map(), plan: null })
+
+export interface ToolContext {
+  server: TalkServer
+  memory: Memory
+  /** 비서가 일하는 폴더 */
+  cwd: string
+  files: ReturnType<typeof openFiles>
+  signal: AbortSignal
+  log(...a: unknown[]): void
+  /** 채팅에서 비서 창으로 넘겼다 */
+  handedOver(): void
+}
+
+interface Definition<I extends object, P> {
+  name: string
+  /** AI에게 줄 설명. 대화마다 읽히므로 한 줄로 짧게. 자세한 것은 help의 주제에 적는다 */
+  about: string
+  input: Schema<I>
+  /** ask면 게임의 승인 단추로 묻는다. settings.json이 바꿀 수 있다 */
+  rule: 'allow' | 'ask'
+  /** 승인 화면과 기록에 보일 이름 */
+  title: string
+  /** 일하는 동안 보일 말. 사람이 말하듯 적는다 */
+  doing: string
+  /** doing 앞에 만들 것의 이름(name 칸)을 붙인다 */
+  named?: boolean
+  reads?: boolean
+  destroys?: boolean
+  /** 세계의 채팅에서도 쓴다. 답을 남도 들으므로 주인만의 자료에 닿는 도구에는 적지 않는다 */
+  chat?: 'too' | 'only'
+  /** 주인이 폴더에 이것을 허락했을 때만 보인다 */
+  needs?: Power
+  /** 승인을 묻기 전에 한다. 안 될 일이면 여기서 BadTool을 던져 주인에게 묻지 않는다. 돌려준 값은 승인 화면과 실행이 함께 쓰므로 본 것과 하는 일이 같다 */
+  prepare?(input: I, ctx: ToolContext): P | Promise<P>
+  /** 승인 화면에서 입력 앞에 붙일 말 */
+  note?: string
+  /** 승인 화면의 글을 통째로 정한다. 실제로 할 일이 모두 보여야 한다 */
+  detail?(input: I, ctx: ToolContext, ready: P): string
+  /** 미리 승인할 수 있는 일의 이름. 적지 않으면 rule이 ask일 때 도구의 이름이다. 서버의 PRE와 같아야 한다 */
+  kind?(input: I): string
+  /** 승인을 물을 때 서버에 함께 줄 것 */
+  items?(input: I): unknown
+  /** 적지 않으면 같은 이름의 일을 서버에 맡긴다. 그림도 보이려면 show()를 돌려준다 */
+  run?(input: I, ctx: ToolContext, ready: P): unknown
+  /** run을 적지 않았을 때 서버의 답을 기다릴 시간 */
+  ms?: number
+}
+
+/** 입력을 검사하고 준비까지 마친 도구. 아직 하지는 않았다 */
+export interface Ready {
+  detail(): string
+  kind?: string
+  items?: unknown
+  run(): Promise<Content[]>
+}
+export interface Tool {
+  name: string
+  about: string
+  schema: Record<string, unknown>
+  rule: 'allow' | 'ask'
+  title: string
+  doing: string
+  named: boolean
+  reads: boolean
+  destroys: boolean
+  chat?: 'too' | 'only'
+  needs?: Power
+  open(input: unknown, ctx: ToolContext): Promise<Ready>
+}
+
+const text = (v: unknown): Content => ({ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v) ?? '' })
+class Shown { content: Content[]; constructor(content: Content[]) { this.content = content } }
+
+export interface Shot { bytes: Uint8Array | string; mimeType?: string }
+/** 답과 그림을 함께 준다. bytes가 글이면 base64다 */
+export const show = (answer: unknown, ...pictures: (Shot | undefined)[]) => new Shown([
+  text(answer),
+  ...pictures.flatMap((p): Content[] => (p ? [{ type: 'image', data: typeof p.bytes === 'string' ? p.bytes : Buffer.from(p.bytes).toString('base64'), mimeType: p.mimeType ?? 'image/png' }] : [])),
+])
+
+/** 승인 화면에 입력을 그대로 보인다 */
+export const plainDetail = (note: string | undefined, input: unknown): string =>
+  (note ? note + '\n\n' : '') + JSON.stringify(input, null, 2).replaceAll('\\n', '\n')
+
+export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool {
+  return {
+    name: d.name, about: d.about, schema: d.input.json, rule: d.rule, title: d.title, doing: d.doing,
+    named: d.named ?? false, reads: d.reads ?? false, destroys: d.destroys ?? false,
+    ...(d.chat && { chat: d.chat }), ...(d.needs && { needs: d.needs }),
+    async open(raw, ctx) {
+      const input = d.input.read(raw ?? {})
+      const ready = await d.prepare?.(input, ctx) as P
+      const kind = d.kind ? d.kind(input) : d.rule === 'ask' ? d.name : undefined
+      return {
+        detail: () => (d.detail ? d.detail(input, ctx, ready) : plainDetail(d.note, input)),
+        ...(kind && { kind }),
+        ...(d.items && { items: d.items(input) }),
+        async run() {
+          const out: Reply | unknown = d.run ? await d.run(input, ctx, ready) : await ctx.server.make(d.name, input, d.ms)
+          return out instanceof Shown ? out.content : [text(out)]
+        },
+      }
+    },
+  }
+}

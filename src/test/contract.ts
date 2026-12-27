@@ -1,6 +1,7 @@
 // 모든 엔진이 지킬 약속의 시험. 엔진마다 자기 AI를 흉내 내는 가짜를 만들어 contract()에 넘긴다
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { openBridge, type Bridge } from '../core/bridge.ts'
 import type { Engine, Events, Job, Toolbox, ToolResult } from '../engines/types.ts'
 
 /** 가짜 AI가 할 일
@@ -12,30 +13,30 @@ export type Scene = 'echo' | 'tool' | 'hang' | 'fail'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
-function toolbox(result: ToolResult) {
+function toolbox(result: ToolResult, bridge?: Bridge) {
   const calls: { name: string; input: unknown }[] = []
-  const tools: Toolbox = {
+  const box: Omit<Toolbox, 'mcp'> = {
     list: () => [{ name: 'say', about: '소리 내어 말한다', schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } }],
     async call(name, input) { calls.push({ name, input }); return result },
-    mcp() { throw new Error('도구의 MCP 서버는 아직 없습니다') }, // 도구를 옮길 때 진짜 서버로 바꾼다
   }
+  const tools: Toolbox = { ...box, mcp() { if (!bridge) throw new Error('이 시험에는 도구가 없다'); return bridge.add(box).server } }
   return { tools, calls }
 }
 
-const quiet: Events = { step() {}, note() {}, usage() {}, async approve() { return false } }
+const quiet: Events = { step() {}, note() {}, usage() {}, async approve() { return { ok: false, why: '거절함' } } }
 const jobOf = (more: Partial<Job> = {}): Job => ({
   text: '첫째 말', system: '비서다', cwd: process.cwd(), mode: 'work',
   tools: toolbox({ content: [] }).tools, signal: new AbortController().signal, onMore() {}, ...more,
 })
 
 export function contract(name: string, open: (scene: Scene) => Engine | Promise<Engine>) {
-  const check = (what: string, scene: Scene, f: (e: Engine) => Promise<void>, needs?: keyof Engine['can']) =>
+  const check = (what: string, scene: Scene, f: (e: Engine, bridge: Bridge) => Promise<void>, needs?: keyof Engine['can']) =>
     test(`${name}: ${what}`, { timeout: 20_000 }, async t => {
-      const engine = await open(scene)
+      const engine = await open(scene), bridge = await openBridge()
       try {
         if (needs && !engine.can[needs]) return t.skip(`can.${needs}가 아니다`)
-        await f(engine)
-      } finally { await engine.close?.() }
+        await f(engine, bridge)
+      } finally { await engine.close?.(); await bridge.close() }
     })
 
   check('쓸 수 있는지 알리고 답한다', 'echo', async e => {
@@ -45,15 +46,15 @@ export function contract(name: string, open: (scene: Scene) => Engine | Promise<
     assert.match(r.text, /첫째 말/)
   })
 
-  check('도구를 부르고 결과를 AI에게 준다', 'tool', async e => {
-    const { tools, calls } = toolbox({ content: [{ type: 'text', text: '말했습니다' }] })
+  check('도구를 부르고 결과를 AI에게 준다', 'tool', async (e, bridge) => {
+    const { tools, calls } = toolbox({ content: [{ type: 'text', text: '말했습니다' }] }, bridge)
     const r = await e.run(jobOf({ tools }), quiet)
     assert.deepEqual(calls, [{ name: 'say', input: { text: '안녕' } }])
     assert.match(r.text, /말했습니다/)
   })
 
-  check('거절된 것도 AI에게 알리고 일을 마친다', 'tool', async e => {
-    const { tools } = toolbox({ content: [{ type: 'text', text: '주인이 거절했습니다' }], error: true })
+  check('거절된 것도 AI에게 알리고 일을 마친다', 'tool', async (e, bridge) => {
+    const { tools } = toolbox({ content: [{ type: 'text', text: '주인이 거절했습니다' }], error: true }, bridge)
     const r = await e.run(jobOf({ tools }), quiet)
     assert.equal(r.error, undefined)
     assert.match(r.text, /거절했습니다/)
@@ -84,8 +85,8 @@ export function contract(name: string, open: (scene: Scene) => Engine | Promise<
     assert.match(r.text, /덧붙인 말/)
   }, 'steer')
 
-  check('도구가 준 그림을 AI에게 준다', 'tool', async e => {
-    const { tools } = toolbox({ content: [{ type: 'image', data: PNG, mimeType: 'image/png' }] })
+  check('도구가 준 그림을 AI에게 준다', 'tool', async (e, bridge) => {
+    const { tools } = toolbox({ content: [{ type: 'image', data: PNG, mimeType: 'image/png' }] }, bridge)
     assert.match((await e.run(jobOf({ tools }), quiet)).text, /image\/png/)
   }, 'images')
 }

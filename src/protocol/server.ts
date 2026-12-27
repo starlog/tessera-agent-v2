@@ -1,0 +1,32 @@
+// 게임 서버에 할 수 있는 일. 대화 하나에 묶여 있다. 주고받는 모양은 v1과 같다
+
+/** 서버가 준 답. 모양은 서버가 정하므로 쓰는 곳에서 필요한 칸만 본다. any는 여기 한 곳에만 둔다 */
+export type Reply = Record<string, any>
+
+/** 서버가 거절했다. 까닭은 AI에게 그대로 보인다 */
+export class ServerError extends Error {
+  status: number
+  constructor(status: number, message: string) { super(message); this.status = status }
+}
+
+export interface Question {
+  /** 승인 화면에 보일 도구의 이름 */
+  tool: string
+  detail: string
+  /** 주인이 미리 승인할 수 있는 일의 이름. 없으면 언제나 묻는다 */
+  kind?: string
+  /** 휴지통으로 옮길 것. 이름은 서버가 찾아 승인 화면에 적는다 */
+  items?: unknown
+}
+
+export type UploadKind = 'model' | 'texture' | 'motion' | 'clothes' | 'last'
+
+export interface TalkServer {
+  /** 세계에서 일을 한다. ms: 기다릴 시간. 기본 40초 */
+  make(does: string, args: object, ms?: number): Promise<Reply>
+  upload(kind: UploadKind, bytes: Uint8Array, name: string, more?: { part?: boolean; replace?: string }): Promise<Reply>
+  /** 서버에 있는 옷의 본 */
+  asset(file: string): Promise<Uint8Array>
+  /** 승인을 묻는다. 답은 나중에 따로 온다. id가 null이면 물을 것이 없다는 뜻이고, items를 보냈을 때만 온다 */
+  ask(q: Question): Promise<{ id: string | null }>
+}

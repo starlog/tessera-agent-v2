@@ -9,6 +9,7 @@ test('맞는 값은 그대로, 타입도 함께 얻는다', () => {
   assert.deepEqual(v, { name: '오두막', kind: 'a', at: [1, 2] })
   const kind: 'a' | 'b' = v.kind // 타입 검사가 본다
   assert.equal(kind, 'a')
+  assert.deepEqual(S.read({ name: '집', kind: 'b', at: null }), { name: '집', kind: 'b' }, '비운 칸은 없는 것으로 본다')
 })
 
 test('틀리면 어디가 왜 틀렸는지 알린다', () => {
@@ -25,6 +26,5 @@ test('AI에게 줄 JSON Schema를 만든다', () => {
     type: 'object',
     properties: { text: { type: 'string', description: '200자까지', maxLength: 200 }, run: { type: 'boolean' } },
     required: ['text'],
-    additionalProperties: false,
   })
 })

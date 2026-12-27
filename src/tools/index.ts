@@ -1,0 +1,70 @@
+// 비서의 도구 목록. 새 도구는 파일을 만들고 여기에 두 줄을 더한다. 이 차례대로 AI에게 보인다
+import help from './help.ts'
+import look from './look.ts'
+import walk_to from './walk_to.ts'
+import act from './act.ts'
+import use from './use.ts'
+import say from './say.ts'
+import leave from './leave.ts'
+import items from './items.ts'
+import items_delete from './items_delete.ts'
+import items_restore from './items_restore.ts'
+import wear from './wear.ts'
+import image_draw from './image_draw.ts'
+import texture_save from './texture_save.ts'
+import model_make from './model_make.ts'
+import object_make from './object_make.ts'
+import object_read from './object_read.ts'
+import object_edit from './object_edit.ts'
+import script_test from './script_test.ts'
+import motion_make from './motion_make.ts'
+import perform from './perform.ts'
+import body_read from './body_read.ts'
+import garment_make from './garment_make.ts'
+import avatar_make from './avatar_make.ts'
+import clothes_make from './clothes_make.ts'
+import note_make from './note_make.ts'
+import place from './place.ts'
+import placed from './placed.ts'
+import scene_view from './scene_view.ts'
+import screenshot from './screenshot.ts'
+import move from './move.ts'
+import renew from './renew.ts'
+import take_back from './take_back.ts'
+import script_log from './script_log.ts'
+import room_plan from './room_plan.ts'
+import room_furnish from './room_furnish.ts'
+import land_decorate from './land_decorate.ts'
+import land_read from './land_read.ts'
+import land_shape from './land_shape.ts'
+import farm_do from './farm_do.ts'
+import land_music from './land_music.ts'
+import remind from './remind.ts'
+import remember from './remember.ts'
+import forget from './forget.ts'
+import world_news from './world_news.ts'
+import play from './play.ts'
+import file_upload from './file_upload.ts'
+import file_write from './file_write.ts'
+import file_edit from './file_edit.ts'
+import file_delete from './file_delete.ts'
+import file_run from './file_run.ts'
+import hand_over from './hand_over.ts'
+import type { Tool } from './tool.ts'
+
+export const tools: Tool[] = [
+  help, look, walk_to, act, use, say, leave, items,
+  items_delete, items_restore, wear, image_draw, texture_save, model_make, object_make, object_read,
+  object_edit, script_test, motion_make, perform, body_read, garment_make, avatar_make, clothes_make,
+  note_make, place, placed, scene_view, screenshot, move, renew, take_back,
+  script_log, room_plan, room_furnish, land_decorate, land_read, land_shape, farm_do, land_music,
+  remind, remember, forget, world_news, play, file_upload, file_write, file_edit,
+  file_delete, file_run, hand_over,
+]
+
+/** 일하는 동안 보일 말 */
+export function speak(tool: Tool, input: unknown): string {
+  const name = tool.named && (input as { name?: unknown } | null)?.name
+  const what = typeof name === 'string' ? name.trim().slice(0, 30) : ''
+  return what ? `‘${what}’ ${tool.doing}` : tool.doing
+}

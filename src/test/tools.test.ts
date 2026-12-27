@@ -1,0 +1,396 @@
+// 비서의 도구와 승인 문. 가짜 서버를 쓴다
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { test, type TestContext } from 'node:test'
+import { setTimeout as pause } from 'node:timers/promises'
+import { openBridge } from '../core/bridge.ts'
+import { openToolbox, type ToolJob } from '../core/toolbox.ts'
+import type { ToolResult } from '../engines/types.ts'
+import { openFiles, type Power } from '../files.ts'
+import { openApprovals } from '../policy/approvals.ts'
+import { foreignKind, PRE, strays } from '../policy/foreign.ts'
+import { openGate } from '../policy/gate.ts'
+import { ruleOf, type Permissions } from '../policy/rules.ts'
+import { ServerError, type Question, type Reply, type TalkServer } from '../protocol/server.ts'
+import { ACTS } from '../tools/act.ts'
+import { BODY_PARTS, bodyPart, GROUPS, HELP, SCRIPT_TOPICS, scriptPart } from '../tools/crafthelp.mjs'
+import { speak, tools } from '../tools/index.ts'
+import { connect } from './mcp-client.ts'
+
+const KEY = 'tagent_' + 'a'.repeat(48)
+type Decide = boolean | null | 'later'
+
+async function room(t: TestContext, more: Partial<ToolJob> = {}) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-tools-'))), cwd = path.join(dir, 'work'), yard = path.join(dir, 'yard')
+  for (const d of [cwd, yard]) fs.mkdirSync(d)
+  const w = {
+    dir, cwd, yard, made: [] as { do: string; args: any }[], asked: [] as Question[], files: [] as { kind: string; name: string; bytes: Buffer; more: unknown }[], logs: [] as unknown[][],
+    replies: {} as Record<string, Reply | Error>, decide: true as Decide, can: [] as Power[], permissions: undefined as Permissions | undefined, broken: false, lastId: '',
+  }
+  const approvals = openApprovals()
+  let n = 0
+  const server: TalkServer = {
+    async make(does, args) {
+      w.made.push({ do: does, args: JSON.parse(JSON.stringify(args)) })
+      const r = w.replies[does]
+      if (r instanceof Error) throw r
+      return r ?? { ok: true, do: does }
+    },
+    async upload(kind, bytes, name, more) { w.files.push({ kind, name, bytes: Buffer.from(bytes), more }); return kind === 'last' ? { last: 'l1' } : { item: 'i1' } },
+    async asset() { throw new Error('없음') },
+    async ask(q) {
+      w.asked.push(q)
+      if (w.decide === null) return { id: null }
+      const id = w.lastId = `q${++n}`, ok = w.decide
+      if (ok !== 'later') setImmediate(() => approvals.answer({ id, ok, why: ok ? '승인함' : '거절함' }))
+      return { id }
+    },
+  }
+  const powers = () => ({ folders: [{ path: yard, can: w.can }], blocks: [] }), bridge = await openBridge()
+  const gate = openGate({ approvals, cwd, connections: () => ['Slack'], permissions() { if (w.broken) throw new Error('깨짐'); return w.permissions } })
+  const box = openToolbox({ talk: 't1', server, gate, bridge, powers, files: openFiles({ powers, trash: path.join(dir, 'trash') }), cwd, log: (...a) => { w.logs.push(a) } })
+  const job: ToolJob = { mode: 'work', signal: new AbortController().signal, images: true, files: true, ...more }
+  box.begin(job)
+  t.after(async () => { box.close(); await bridge.close(); fs.rmSync(dir, { recursive: true, force: true }) })
+  const read = (r: ToolResult) => { const c = r.content[0]!; assert.equal(c.type, 'text'); return c.type === 'text' ? c.text : '' }
+  /** 부르고 답의 글을 본다 */
+  const say = async (name: string, input: unknown = {}) => read(await box.tools.call(name, input))
+  const did = (name: string) => w.made.filter(m => m.do === name).map(m => m.args)
+  return Object.assign(w, { box, gate, approvals, server, job, say, did, read })
+}
+
+// ---------- 목록 ----------
+test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help에 있다', () => {
+  const list = tools.filter(t => t.chat !== 'only' && !t.needs), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
+  for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
+  const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
+  assert.ok(size < 11800, `도구 목록 ${size}자`)
+  for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
+  for (const k of ACTS.filter(k => !['stop', 'stand'].includes(k))) assert.match(HELP.act!, new RegExp(`\\b${k}\\b`), k)
+})
+
+test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 이름이 있고, 묶음은 있는 도구만 가리킨다', () => {
+  const names = tools.map(t => t.name)
+  assert.equal(new Set(names).size, names.length)
+  assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
+  for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'file_run']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
+  for (const t of tools.filter(t => t.rule === 'ask')) assert.ok(PRE.includes(t.name), `${t.name}을 PRE에 적지 않았다`)
+  for (const g of Object.values(GROUPS)) for (const x of g.tools) assert.ok(names.includes(x), x)
+  assert.equal(speak(tools.find(t => t.name === 'model_make')!, { name: ' 벽 ' }), '‘벽’ 모양을 만들고 있어요')
+})
+
+test('도움말은 두 단계다: 주제마다 짧고, body_read는 고른 묶음만 준다', () => {
+  for (const [k, v] of Object.entries(HELP)) {
+    assert.ok(v.length < 3000, `${k} ${v.length}자. 길면 자세한 주제로 나눈다`)
+    const i = k.lastIndexOf('_')
+    if (i > 0) assert.ok(HELP[k.slice(0, i)]!.includes(k), `${k}를 기본 주제가 알려 준다`)
+  }
+  const X = { events: ['start'], help: { 문법: 1, '새 항목': 1, 점수: 1, 가게: 1, '여럿이 앉기': 1 } }, got = { functions: [], text: [] }
+  assert.deepEqual(Object.keys(scriptPart(X, 'script').help as object), ['문법', '새 항목'])
+  assert.deepEqual(scriptPart(X, 'script_game'), { 점수: 1 })
+  assert.equal(scriptPart(got, 'script'), got, 'find로 찾은 답')
+  for (const p of BODY_PARTS) assert.ok(bodyPart({ units: 'm', skeleton: 1, fingers: 1, garment: 1, shoes: 1, accessory: 1, avatar: 1, foot: 1 }, p)![p], p)
+})
+
+// ---------- 승인 ----------
+test('묻는 일은 승인해야만 한다. 거절하면 서버에 닿지 않고 까닭을 알린다', async t => {
+  const w = await room(t)
+  assert.match(await w.say('say', { text: '안녕' }), /"do":"say"/)
+  assert.deepEqual([w.asked[0]!.tool, w.asked[0]!.kind], ['말하기', 'say'])
+  assert.match(w.asked[0]!.detail, /모든 사람이 듣습니다[^]*안녕/)
+  w.decide = false
+  assert.match(await w.say('say', { text: '또' }), /^거절함\. 주인이 허락하지 않았습니다/)
+  assert.deepEqual(w.did('say'), [{ text: '안녕' }])
+  await w.say('look')
+  assert.equal(w.asked.length, 2, '둘러보는 것은 묻지 않는다')
+})
+
+test('애매하면 하지 않는다: 답이 이상하거나, 물을 수 없거나, 설정을 읽지 못하거나, 다 보일 수 없을 때', async t => {
+  const w = await room(t), place = { item: 'i1' }
+  w.decide = null
+  assert.match(await w.say('place', place), /올바르지 않습니다/, '휴지통이 아닌데 물을 것이 없다고 하면 거절')
+  w.decide = true
+  const ask = w.server.ask
+  w.server.ask = async () => { throw new Error('끊김') }
+  assert.match(await w.say('place', place), /승인을 물을 수 없습니다: 끊김/)
+  w.server.ask = async () => ({}) as { id: string }
+  assert.match(await w.say('place', place), /올바르지 않습니다/)
+  w.server.ask = async () => { setImmediate(() => w.approvals.answer({ id: 'x', ok: 'yes' as unknown as boolean })); return { id: 'x' } }
+  assert.match(await w.say('place', place), /허락하지 않았습니다/)
+  w.server.ask = ask
+  assert.match(await w.say('object_edit', { object: 'o1', set: {} }), /object_read로 먼저/)
+  w.broken = true
+  assert.match(await w.say('look'), /settings\.json을 읽을 수 없어/)
+  w.broken = false
+  assert.match(await w.say('land_shape', { edits: [{ x: 'x'.repeat(5000) }] }), /너무 길어/)
+  assert.deepEqual(w.made, [])
+})
+
+test('승인을 기다리다 일이 끝나면 나중에 승인해도 하지 않는다. 먼저 온 답은 쓴다', async t => {
+  const halt = new AbortController(), w = await room(t, { signal: halt.signal })
+  w.decide = 'later'
+  const a = w.say('place', { item: 'i1' })
+  while (!w.approvals.asking('t1')) await pause(1)
+  halt.abort()
+  assert.match(await a, /일이 끝남/)
+  w.approvals.answer({ id: w.lastId, ok: true })
+  assert.equal(await w.say('look'), '끝난 일입니다')
+  w.box.begin({ ...w.job, signal: new AbortController().signal })
+  const b = w.say('place', { item: 'i2' })
+  while (!w.approvals.asking('t1')) await pause(1)
+  w.box.end() // 다음 일을 시작해도 앞의 일에서 부른 것은 하지 않는다
+  w.box.begin({ ...w.job, signal: new AbortController().signal })
+  w.approvals.answer({ id: w.lastId, ok: true })
+  assert.equal(await b, '끝난 일입니다')
+  assert.deepEqual(w.made, [])
+  w.approvals.answer({ id: '먼저', ok: true })
+  assert.equal((await w.approvals.wait('먼저', 't1', new AbortController().signal)).ok, true)
+})
+
+test('settings.json이 도구의 허락을 바꾼다. 애매한 규칙은 좁게 읽는다', async t => {
+  const P = { allow: ['mcp__a__x', 'mcp__a__v(k:1)', 'mcp__c__*'], ask: ['mcp__a__y', 'mcp__c__z(k:1)'], deny: ['mcp__b', 'Bash'] }
+  for (const [tool, r] of [['mcp__a__x', 'allow'], ['mcp__a__y', 'ask'], ['mcp__a__v', undefined], ['mcp__b__x', 'deny'], ['mcp__bb__x', undefined], ['mcp__c__q', 'allow'], ['mcp__c__z', 'ask'], ['Bash', 'deny']] as const) assert.equal(ruleOf(P, tool), r, tool)
+  const w = await room(t)
+  w.permissions = { ask: ['mcp__studio__move'], deny: ['mcp__studio__play'], allow: ['mcp__studio__say'] }
+  await w.say('move', { placed: 'p' })
+  assert.equal(w.asked.length, 1)
+  assert.equal(w.asked[0]!.kind, undefined, '미리 승인할 이름이 없으면 언제나 묻는다')
+  assert.match(await w.say('play', { game: 'a', do: 'b' }), /막아 둔/)
+  await w.say('say', { text: 'x' })
+  assert.equal(w.asked.length, 1)
+})
+
+test('휴지통: 승인 글은 서버가 쓰고, 옮길 것이 없으면 묻지 않고 서버가 까닭을 알린다', async t => {
+  const w = await room(t)
+  await w.say('items_delete', { items: ['a', 'b'] })
+  assert.deepEqual([w.asked[0]!.detail, w.asked[0]!.items], ['', ['a', 'b']])
+  w.decide = null
+  w.replies.items_delete = new ServerError(400, '내가 만든 것이 아닙니다')
+  assert.equal(await w.say('items_delete', { items: ['c'] }), '내가 만든 것이 아닙니다')
+})
+
+test('에이전트에 내장된 도구: 폴더 밖과 비밀은 묻지 않고 거절하고, 나머지는 주인에게 묻는다', async t => {
+  const w = await room(t), to = { talk: 't1', mode: 'work' as const, server: w.server, signal: w.job.signal }, ask = (tool: string, input: unknown, more = {}) => w.gate.foreign({ tool, input }, { ...to, ...more })
+  assert.match((await ask('Read', { file_path: '/etc/hosts' })).why!, /일하는 폴더 안/)
+  assert.match((await ask('mcp__studio__say', { text: 'x' })).why!, /바로 부르세요/)
+  assert.match((await ask('WebFetch', {}, { mode: 'chat' })).why!, /채팅에서는/)
+  w.permissions = { deny: ['Bash'] }
+  assert.match((await ask('Bash', { command: 'ls' })).why!, /막아 둔/)
+  assert.equal(w.asked.length, 0)
+  w.permissions = undefined
+  assert.deepEqual(await ask('Bash', { command: 'ls -la', description: '목록' }), { ok: true })
+  assert.deepEqual([w.asked[0]!.tool, w.asked[0]!.detail, w.asked[0]!.kind], ['명령 실행', '목록\nls -la', undefined])
+  await ask('mcp__claude_ai_Slack__slack_send_message', { message: KEY })
+  assert.equal(w.asked[1]!.kind, 'write:Slack')
+  assert.doesNotMatch(w.asked[1]!.detail, /tagent_/)
+})
+
+test('일하는 폴더 밖과 비밀 파일을 알아본다', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-stray-')), cwd = path.join(dir, 'work')
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(cwd, 'sub'), { recursive: true })
+  for (const f of [path.join(dir, 'secret'), path.join(cwd, 'a.txt')]) fs.writeFileSync(f, 'x')
+  fs.symlinkSync(path.join(dir, 'secret'), path.join(cwd, 'link'))
+  fs.symlinkSync(dir, path.join(cwd, 'up'))
+  for (const f of ['/etc/hosts', '../secret', path.join(cwd, 'link'), 'up/없는것', path.join(cwd + '2', 'a'), '.env', 'sub/.env.local', 'mcp.json', '.ENV', 'sub/MCP.json', '.Tessera/llm.json']) assert.ok(strays(cwd, 'Read', { file_path: f }), f)
+  for (const [tool, input] of [['Grep', { pattern: 'KEY', path: os.homedir() }], ['Grep', { pattern: 'KEY', glob: '../**' }], ['Glob', { pattern: '/Users/**' }], ['Glob', { pattern: 'sub/../../*' }], ['Glob', { pattern: '{a,../*}' }], ['Glob', { pattern: '*', path: '..' }]] as const) assert.ok(strays(cwd, tool, input), JSON.stringify(input))
+  for (const [tool, input] of [['Read', { file_path: 'a.txt' }], ['Read', { file_path: path.join(cwd, 'sub/없는것') }], ['Read', { file_path: 'a..b/environment.md' }], ['Grep', { pattern: '../x' }], ['Glob', { pattern: '**/*.glb' }], ['WebFetch', { url: 'https://example.com' }]] as const) assert.ok(!strays(cwd, tool, input), JSON.stringify(input))
+})
+
+test('미리 승인할 이름: 읽기와 바꾸기를 나누고, 모르거나 겹치는 연결은 이름을 주지 않는다', () => {
+  const N = ['Slack', 'Gmail', 'Microsoft 365', '메일', '달력']
+  for (const [tool, want] of [['Slack__slack_read_channel', 'read:Slack'], ['Slack__slack_search_public_and_private', 'read:Slack'], ['Slack__slack_send_message', 'write:Slack'], ['Gmail__getThread', 'read:Gmail'], ['Gmail__trash_message', 'write:Gmail'], ['Gmail__get_and_delete', 'write:Gmail'], ['Gmail__suggest', 'write:Gmail'], ['Microsoft_365__list_mail', 'read:Microsoft 365'], ['모름__get_x', undefined], ['____get_x', undefined], ['Notion__get_x', undefined]] as const) assert.equal(foreignKind('mcp__claude_ai_' + tool, N), want, tool)
+  assert.equal(foreignKind('mcp__claude_ai_Slack__slack_read_channel', ['Slack', 'Slack']), undefined)
+  assert.equal(foreignKind('Bash', N), undefined)
+  assert.equal(foreignKind('WebFetch', N), 'WebFetch')
+})
+
+// ---------- 도구가 하는 일 ----------
+test('만든 모델과 동작을 올리고 그림을 보여 준다. 그림은 모델의 재질로 쓴다', async t => {
+  const w = await room(t), { tools: T } = w.box
+  const drawn = await T.call('image_draw', { spec: { size: 128, background: '#ff0000' } })
+  assert.deepEqual([w.read(drawn), drawn.content[1]?.type], ['{"image":"img1"}', 'image'])
+  const m = await T.call('model_make', { name: '상자', part: true, spec: { materials: { a: { image: 'img1' } }, shapes: [{ shape: 'box', size: [1, 1, 1], mat: 'a' }] } })
+  assert.match(w.read(m), /"item":"i1"/)
+  assert.equal(m.content[1]?.type, 'image')
+  await w.say('motion_make', { name: '춤', replace: 'm1', spec: { keys: [{ t: 0 }, { t: 1, armL: [90, 90] }] } })
+  assert.deepEqual(w.files.map(f => [f.kind, f.name, f.more]), [['model', '상자', { part: true }], ['motion', '춤', { replace: 'm1' }]])
+  assert.equal(w.files[0]!.bytes.toString('latin1', 0, 4), 'glTF')
+  assert.match(await w.say('model_make', { name: 'x', spec: { shapes: [{ shape: '없는' }] } }), /shape가/)
+  assert.match(await w.say('texture_save', { image: 'img9', name: 'x' }), /다시 그리세요/)
+  assert.equal(w.asked.length, 0, '없는 그림은 묻지도 않는다')
+  await w.say('texture_save', { image: 'img1', name: '빨강' })
+  assert.equal(w.files.at(-1)!.kind, 'texture')
+})
+
+test('틀린 입력은 묻지 않고 돌려보낸다', async t => {
+  const w = await room(t)
+  for (const [name, input, re] of [['say', {}, /text: 꼭/], ['say', { text: 'a', loud: true }, /loud: 없는 칸/], ['act', { do: '물구나무' }, /help의 act/], ['act', { dance: '탱고' }, /dance는/], ['renew', { placed: 'p', owned: true }, /owned: 없는 칸/], ['help', { topic: '없음' }, /topic:.*model/], ['없는 도구', {}, /없는 도구/], ['toString', {}, /없는 도구/]] as const) assert.match(await w.say(name, input), re, name)
+  assert.deepEqual([w.made, w.asked], [[], []])
+})
+
+test('집 꾸미기: 승인 화면에는 서버가 준 목록과 값이 보이고, 본 그대로만 산다', async t => {
+  const w = await room(t), items = [{ n: 1, name: '소파', price: 120 }, { n: 2, name: '러그', price: 30 }, { n: 3, name: '내 의자', price: 0, from_inventory: true }]
+  w.replies.room_plan = { plan: 'p1', items }
+  await w.say('room_plan', { theme: 'cozy' })
+  assert.match(await w.say('room_furnish', { plan: '지어낸 것' }), /room_plan을 먼저/)
+  assert.equal(w.asked.length, 0)
+  // 묻는 사이에 새 목록을 뽑아도 승인받은 것만 산다
+  w.decide = 'later'
+  const buying = w.say('room_furnish', { plan: 'p1', skip: [2] })
+  while (!w.approvals.asking('t1')) await pause(1)
+  w.replies.room_plan = { plan: 'p1', items: [{ n: 1, name: '금', price: 9999 }] }
+  await w.say('room_plan', { theme: 'gold' })
+  w.approvals.answer({ id: w.lastId, ok: true })
+  await buying
+  assert.match(w.asked[0]!.detail, /가구 2개.*모두 120틸[^]*소파: 120틸\n- 내 의자: 인벤토리의 것/)
+  assert.doesNotMatch(w.asked[0]!.detail, /러그/)
+  assert.deepEqual(w.did('room_furnish'), [{ plan: 'p1', pick: [0, 2], total: 120 }])
+})
+
+test('주인의 물건 고치기: 읽은 것만, 이름을 보여 주고 승인을 받는다', async t => {
+  const w = await room(t)
+  w.replies.object_read = { objects: [{ object: 'o1', name: '우리\n집', x: 40.2, z: 50 }, { object: 'o2', name: '내 종', x: 1, z: 2, placed_by_me: true }] }
+  await w.say('object_read')
+  await w.say('object_edit', { object: 'o1', set: { script_edits: [{ find: 'a', put: '새 글' }] } })
+  assert.match(w.asked[0]!.detail, /'우리 집'\(x 40, z 50\)[^]*새 글/)
+  await w.say('object_edit', { object: 'o1', undo: true })
+  assert.match(w.asked[1]!.detail, /'우리 집'.*되돌립니다/)
+  for (const placed of ['o1', 'o2', 'o3']) await w.say('renew', { placed })
+  assert.match(w.asked[2]!.detail, /내가 놓은 물건 '우리 집'/)
+  assert.match(w.asked[4]!.detail, /이미 세계에 놓은 물건/)
+  assert.deepEqual(w.did('renew').map(a => a.owned), [true, undefined, undefined])
+})
+
+test('목록에 없는 곡과 테마는 묻지 않고 목록과 함께 돌려보낸다. 방송 주소는 따로 알린다', async t => {
+  const w = await room(t)
+  w.decide = false
+  const music = { songs: { plaza: '잔잔한 광장 (합성)' }, radios: { 'love-radio': 'LOVE RADIO · 이탈리아' } }, decorate = { themes: { flowers: '꽃밭: 들꽃' }, density: { mid: '보통' } }
+  const ask = async (tool: string, input: unknown) => { w.asked.length = 0; w.replies.choices = tool === 'land_music' ? music : decorate; return [await w.say(tool, input), w.asked.length] as const }
+  for (const [tool, input, re] of [['land_music', { song: 'romantic' }, /없는 song입니다: romantic.*love-radio/], ['land_music', { song: 'love-radio' }, /없는 song/], ['land_music', { song: 'constructor' }, /없는 song/], ['land_music', { song: 'plaza', radio: 'love-radio' }, /하나만/], ['land_music', {}, /하나만/], ['land_decorate', { theme: 'flower' }, /없는 theme입니다.*flowers/], ['land_decorate', {}, /theme을 적으세요/]] as const) {
+    const [said, asked] = await ask(tool, input)
+    assert.match(said, re)
+    assert.equal(asked, 0, JSON.stringify(input))
+  }
+  for (const [tool, input] of [['land_music', { song: 'plaza' }], ['land_music', { radio: 'LOVE RADIO' }], ['land_music', { off: true }], ['land_decorate', { theme: '꽃밭', density: 'mid' }], ['land_decorate', { clear: true }]] as const) assert.equal((await ask(tool, input))[1], 1, JSON.stringify(input))
+  await ask('land_music', { url: 'https://radio.example.com/live.mp3' })
+  assert.match(w.asked[0]!.detail, /IP 주소가 그 방송 서버에[^]*radio\.example\.com\/live\.mp3/)
+  assert.equal(w.asked[0]!.kind, 'land_radio')
+  w.asked.length = 0
+  w.replies.choices = new Error('끊김')
+  await w.say('land_music', { song: 'romantic' })
+  assert.equal(w.asked.length, 1, '목록을 모르면 묻는다')
+})
+
+test('공방: 그림을 보여 주고 VRM 파일을 덮어쓰지 않고 남긴다. 직접 적은 신발은 모양을 먼저 올린다', async t => {
+  const w = await room(t), picture = Buffer.from('그림').toString('base64')
+  w.replies.avatar = { saved: true, picture, vrm: Buffer.from('glTF').toString('base64') }
+  for (const [name, file] of [['../../나 <1>', '나 1.vrm'], ['나 1', '나 1-2.vrm']] as const) assert.deepEqual(JSON.parse(await w.say('avatar_make', { name, spec: { sex: 'male' } })), { saved: true, file })
+  assert.deepEqual(fs.readdirSync(w.cwd).toSorted(), ['나 1-2.vrm', '나 1.vrm'])
+  await w.say('garment_make', { name: '신', spec: { kind: 'shoes', shapes: [{ shape: 'box', size: [.08, .02, .2], at: [.05, .01, .03] }] } })
+  assert.equal(w.files[0]!.kind, 'last')
+  assert.deepEqual(w.did('garment'), [{ name: '신', spec: { kind: 'shoes', last: 'l1' }, preview: false }])
+  w.replies.body = { units: 'm', picture }
+  assert.equal((await w.box.tools.call('body_read', {})).content.length, 2)
+  assert.equal((await w.box.tools.call('body_read', { part: 'garment' })).content.length, 1)
+})
+
+test('기억과 알림의 글에서 비밀을 가리고, 폴더 밖의 파일은 올리지 않는다', async t => {
+  const w = await room(t)
+  await w.say('remember', { text: `열쇠는 ${KEY}` })
+  await w.say('remind', { text: KEY, minutes: 3 })
+  assert.deepEqual([w.did('remember')[0].text, w.did('remind')[0].text], ['열쇠는 [비밀 값 가림]', '[비밀 값 가림]'])
+  fs.writeFileSync(path.join(w.cwd, 'a.glb'), '처음')
+  fs.writeFileSync(path.join(w.cwd, '.env'), 'x')
+  fs.symlinkSync('/etc/hosts', path.join(w.cwd, 'link'))
+  for (const p of ['/etc/hosts', '../yard', '.env', 'link', '.']) assert.match(await w.say('file_upload', { path: p, kind: 'model', name: 'x' }), /일하는 폴더 안의 파일만/, p)
+  assert.equal(w.asked.length, 0)
+  w.decide = 'later'
+  const up = w.say('file_upload', { path: 'a.glb', kind: 'model', name: 'x' })
+  while (!w.approvals.asking('t1')) await pause(1)
+  fs.writeFileSync(path.join(w.cwd, 'a.glb'), '바꿈')
+  w.approvals.answer({ id: w.lastId, ok: true })
+  await up
+  assert.equal(w.files[0]!.bytes.toString(), '처음', '승인받는 동안 바뀐 것은 올리지 않는다')
+})
+
+test('파일 도구: 주인이 허락한 것만 보이고, 실행은 승인을 받는다', async t => {
+  const w = await room(t), seen = () => w.box.tools.list().map(x => x.name).filter(n => /^file_(?!upload)/.test(n)), file = path.join(w.yard, 'a.txt')
+  assert.deepEqual(seen(), [])
+  assert.match(await w.say('file_write', { path: file, content: 'x' }), /여기서는 쓸 수 없는/)
+  w.can = ['write']
+  assert.deepEqual(seen(), ['file_write', 'file_edit'])
+  await w.say('file_write', { path: file, content: '안녕' })
+  assert.equal(fs.readFileSync(file, 'utf8'), '안녕')
+  assert.match(await w.say('file_write', { path: path.join(w.dir, 'x'), content: 'x' }), /허락된 폴더가 아닙니다/)
+  w.can = ['run']
+  w.decide = false
+  assert.match(await w.say('file_run', { dir: w.yard, command: 'echo 1' }), /허락하지 않았습니다/)
+  assert.match(w.asked[0]!.detail, /echo 1/)
+  w.box.begin({ ...w.job, files: false })
+  assert.deepEqual(seen(), [])
+})
+
+test('채팅: 몸을 움직이는 도구와 넘기기만 있고, 묻는 일은 하지 않는다', async t => {
+  const w = await room(t, { mode: 'chat' })
+  assert.deepEqual(w.box.tools.list().map(x => x.name).toSorted(), ['act', 'hand_over', 'leave', 'look', 'use', 'walk_to'])
+  for (const x of ['items', 'say', 'remember', 'file_write', 'help']) assert.match(await w.say(x, {}), /여기서는 쓸 수 없는/, x)
+  w.permissions = { ask: ['mcp__studio__use'] }
+  assert.match(await w.say('use'), /채팅에서는 할 수 없는/)
+  assert.deepEqual([w.made, w.asked], [[], []])
+  assert.equal(w.box.end().handed, false)
+  w.box.begin(w.job)
+  await w.say('hand_over')
+  assert.equal(w.box.end().handed, true)
+  w.box.begin({ ...w.job, mode: 'work' })
+  assert.match(await w.say('hand_over'), /여기서는 쓸 수 없는/)
+})
+
+test('그림을 못 보는 모델에는 그림을 빼고 알리고, 뜻밖의 오류는 기록한다', async t => {
+  const w = await room(t, { images: false }), r = await w.box.tools.call('image_draw', { spec: {} })
+  assert.ok(r.content.every(c => c.type === 'text'))
+  assert.match(JSON.stringify(r), /그림을 볼 수 없어/)
+  w.replies.look = new TypeError('고장')
+  assert.match(await w.say('look'), /하지 못했습니다: 고장/)
+  assert.equal(w.logs.length, 1)
+})
+
+// ---------- MCP ----------
+test('MCP: 목록과 답이 같고, 승인도 같은 문을 지나며, 다음 일에도 이어 쓴다', async t => {
+  const w = await room(t), info = w.box.tools.mcp(), mcp = connect(info)
+  t.after(() => mcp.close())
+  assert.equal(info, w.box.tools.mcp(), '대화마다 하나')
+  assert.deepEqual(Object.keys(info.env).toSorted(), ['TESSERA_TOOLS_TOKEN', 'TESSERA_TOOLS_URL'])
+  assert.deepEqual((await mcp.list()).map(x => x.name), w.box.tools.list().map(x => x.name))
+  const raw = await mcp.raw()
+  assert.deepEqual(raw.find((x: any) => x.name === 'items_delete').annotations, { readOnlyHint: false, destructiveHint: true, openWorldHint: false })
+  w.decide = false
+  const r = await mcp.call('place', { item: 'i1' })
+  assert.ok(r.error && /허락하지 않았습니다/.test(w.read(r)))
+  w.box.end()
+  assert.match(w.read(await mcp.call('look', {})), /끝난 일/)
+  w.box.begin(w.job)
+  assert.match(w.read(await mcp.call('look', {})), /"do":"look"/)
+  await assert.rejects(mcp.ask('없는 것'), /not found/)
+  const post = (token: string, to = '/list') => fetch(info.env.TESSERA_TOOLS_URL + to, { method: 'POST', body: '{}', headers: { Authorization: `Bearer ${token}` } })
+  assert.equal((await post('')).status, 403)
+  assert.equal((await post('a'.repeat(64))).status, 403)
+  w.box.close()
+  assert.equal((await post(info.env.TESSERA_TOOLS_TOKEN!)).status, 403, '닫은 대화의 토큰은 쓸 수 없다')
+})
+
+test('MCP: 에이전트가 그만두거나 꺼지면 나중에 승인해도 하지 않는다', async t => {
+  const w = await room(t), mcp = connect(w.box.tools.mcp())
+  w.decide = 'later'
+  for (const quit of [mcp.cancel, mcp.close]) {
+    void mcp.call('place', { item: 'i1' })
+    while (!w.approvals.asking('t1')) await pause(5)
+    quit()
+    while (w.approvals.asking('t1')) await pause(5)
+    w.approvals.answer({ id: w.lastId, ok: true })
+  }
+  await pause(20)
+  assert.deepEqual(w.made, [])
+})

@@ -1,0 +1,89 @@
+// 대화 하나의 도구 상자. 엔진에는 Toolbox로, MCP를 쓰는 에이전트에는 bridge를 거쳐 준다.
+// 대화가 이어지는 동안 하나를 계속 쓴다. 켜 둔 에이전트가 다음 일에도 같은 MCP 서버를 쓰기 때문이다. 일을 하지 않는 동안에 온 부름은 거절한다
+import { BadCraft } from '../craft/craft.mjs'
+import type { McpServer, Toolbox, ToolInfo, ToolResult } from '../engines/types.ts'
+import { BadFile, type openFiles, type Powers } from '../files.ts'
+import type { Asker, Gate } from '../policy/gate.ts'
+import { ServerError, type TalkServer } from '../protocol/server.ts'
+import { BadInput } from '../schema.ts'
+import { tools as all } from '../tools/index.ts'
+import { BadTool, newMemory, type Tool, type ToolContext } from '../tools/tool.ts'
+import type { Bridge } from './bridge.ts'
+
+export interface ToolJob {
+  mode: 'work' | 'chat'
+  signal: AbortSignal
+  /** 모델이 그림을 볼 수 있는가 */
+  images: boolean
+  /** 허락한 폴더의 파일 도구를 주는가 */
+  files: boolean
+  onCall?(tool: Tool, input: unknown): void
+}
+export interface ToolboxOptions {
+  talk: string
+  server: TalkServer
+  gate: Gate
+  bridge: Bridge
+  files: ReturnType<typeof openFiles>
+  powers: Powers
+  cwd: string
+  log(...a: unknown[]): void
+  /** 도구를 부르기 전에 기다릴 것. 일을 시작했다는 신호가 서버에 먼저 닿게 한다 */
+  before?(): Promise<unknown>
+  tools?: Tool[]
+}
+
+const say = (text: string): ToolResult => ({ content: [{ type: 'text', text }], error: true })
+const told = (e: unknown): e is Error => [BadTool, BadInput, BadCraft, BadFile, ServerError].some(X => e instanceof X)
+
+export function openToolbox(o: ToolboxOptions) {
+  const memory = newMemory(), tools = o.tools ?? all
+  let job: ToolJob | null = null, handed = false, link: ReturnType<Bridge['add']> | null = null
+
+  function shown(): Tool[] {
+    if (!job) return []
+    const { mode, files } = job
+    if (mode === 'chat') return tools.filter(t => t.chat)
+    const can = new Set(files ? o.powers().folders.flatMap(f => f.can) : [])
+    return tools.filter(t => t.chat !== 'only' && (!t.needs || can.has(t.needs)))
+  }
+
+  async function call(name: string, input: unknown, gone?: AbortSignal): Promise<ToolResult> {
+    const now = job
+    if (!now || now.signal.aborted) return say('끝난 일입니다')
+    const signal = gone ? AbortSignal.any([now.signal, gone]) : now.signal
+    const live = () => { if (job !== now || signal.aborted) throw new BadTool('끝난 일입니다') }
+    try {
+      const tool = shown().find(t => t.name === name)
+      if (!tool) return say(tools.some(t => t.name === name) ? '여기서는 쓸 수 없는 도구입니다' : `${name.slice(0, 40)}: 없는 도구입니다`)
+      now.onCall?.(tool, input)
+      await o.before?.()
+      const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, signal, log: o.log, handedOver: () => { handed = true } }
+      const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal }
+      const ready = await tool.open(input, ctx)
+      await o.gate.pass(tool, ready, to)
+      live() // 승인을 기다리는 사이에 끝났으면 하지 않는다
+      const content = await ready.run()
+      return { content: now.images ? content : content.map(c => (c.type === 'image' ? { type: 'text', text: '(이 모델은 그림을 볼 수 없어 미리보기를 뺐습니다)' } : c)) }
+    } catch (e) {
+      if (told(e)) return say(e.message)
+      o.log('도구 오류:', name, e)
+      return say(`하지 못했습니다: ${e instanceof Error ? e.message : e}`)
+    }
+  }
+
+  const list = (): ToolInfo[] => shown().map(t => ({ name: t.name, about: t.about, schema: t.schema, reads: t.reads, destroys: t.destroys }))
+  const box: Toolbox = {
+    list,
+    call: (name, input) => call(name, input),
+    mcp(): McpServer { link ??= o.bridge.add({ list, call }); return link.server },
+  }
+  return {
+    tools: box,
+    begin(next: ToolJob): void { job = next; handed = false },
+    /** 끝난 일에서 비서 창으로 넘겼는지 알려 준다 */
+    end(): { handed: boolean } { job = null; return { handed } },
+    /** 대화를 지울 때 부른다 */
+    close(): void { job = null; link?.close(); link = null },
+  }
+}

@@ -44,8 +44,8 @@ export interface Events {
   /** 일하는 중간에 한 말 */
   note(text: string): void
   usage(u: Usage): void
-  /** 에이전트에 내장된 도구를 써도 되는지 주인에게 묻는다. Job.tools의 도구는 본체가 묻으므로 부르지 않는다 */
-  approve(ask: Ask): Promise<boolean>
+  /** 에이전트에 내장된 도구를 써도 되는지 주인에게 묻는다. Job.tools의 도구는 본체가 묻으므로 부르지 않는다. 안 되면 why를 AI에게 알린다 */
+  approve(ask: Ask): Promise<{ ok: boolean; why?: string }>
 }
 
 export interface Result {
@@ -72,7 +72,15 @@ export interface Toolbox {
   mcp(): McpServer
 }
 
-export interface ToolInfo { name: string; about: string; schema: Record<string, unknown> }
+export interface ToolInfo {
+  name: string
+  about: string
+  schema: Record<string, unknown>
+  /** 읽기만 한다 */
+  reads?: boolean
+  /** 되돌리기 어렵다 */
+  destroys?: boolean
+}
 export type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
 export interface ToolResult { content: Content[]; error?: boolean }
 export interface McpServer { name: string; command: string; args: string[]; env: Record<string, string> }
