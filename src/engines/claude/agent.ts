@@ -20,6 +20,10 @@ export interface Heard {
 }
 const WAIT = 3000 // 문맥의 크기를 알려 줄 때까지, 그리고 스스로 꺼질 때까지 기다릴 시간
 
+/** claude는 말에 적힌 @경로의 파일을 도구 없이 스스로 읽어 붙인다. 도구를 모두 꺼도, 묻게 해도 그렇다. 말은 게임 서버를 거쳐 오므로
+ * @ 뒤를 띄워 그 기능이 알아보지 못하게 한다. 메일 주소는 그대로 둔다 */
+export const unhook = (s: string): string => s.replace(/(?<![A-Za-z0-9._%+-])@(?=\S)|@(?=[^A-Za-z0-9\s])/g, '@ ')
+
 export function startAgent(bin: string, args: string[], { cwd, env }: { cwd: string; env: Record<string, string> }) {
   const p = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: true })
   let ears: Ears | null = null, done: ((h: Heard) => void) | null = null
@@ -106,7 +110,7 @@ export function startAgent(bin: string, args: string[], { cwd, env }: { cwd: str
 
   function say(text: string): void {
     sent++
-    put({ type: 'user', message: { role: 'user', content: text } })
+    put({ type: 'user', message: { role: 'user', content: unhook(text) } })
   }
   return {
     gone,

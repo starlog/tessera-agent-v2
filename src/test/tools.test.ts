@@ -171,6 +171,10 @@ test('settings.json이 도구의 허락을 바꾼다. 애매한 규칙은 좁게
   assert.match(await w.say('play', { game: 'a', do: 'b' }), /막아 둔/)
   await w.say('say', { text: 'x' })
   assert.equal(w.asked.length, 1)
+  w.can = ['run']
+  w.permissions = { allow: ['mcp__studio'] }
+  await w.say('file_run', { dir: w.yard, command: 'true' })
+  assert.equal(w.asked.length, 2, '명령은 allow에 적어도 묻는다')
 })
 
 test('휴지통: 승인 글은 서버가 쓰고, 옮길 것이 없으면 묻지 않고 서버가 까닭을 알린다', async t => {

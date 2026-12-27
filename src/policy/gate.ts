@@ -76,6 +76,7 @@ export function openGate({ approvals, asks, permissions, cwd, access, connection
       let rule
       try { rule = ruleOf(permissions(), `mcp__${SERVER}__${tool.name}`) ?? tool.rule } catch { throw new BadTool('settings.json을 읽을 수 없어 하지 않았습니다. 주인에게 알리세요') }
       if (rule === 'allow') rule = ready.rule ?? 'allow'
+      if (rule === 'allow' && tool.local && tool.rule === 'ask') rule = 'ask' // 명령 실행과 파일 올리기는 settings.json의 allow로도 묻지 않게 할 수 없다
       // 더한 폴더에 쓰고 지우는 일은 폴더마다 정한 것을 도구가 알려 준다(stricter). 나머지는 일하는 폴더의 것을 따른다
       if (rule === 'allow' && tool.local && (!tool.needs || tool.needs === 'run') && access().files !== 'allow') rule = 'ask'
       if (rule === 'allow') return

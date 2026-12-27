@@ -8,6 +8,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { openBridge } from '../core/bridge.ts'
 import { openBrain } from '../core/brain.ts'
+import { unhook } from '../engines/claude/agent.ts'
 import { claude, claudeKind } from '../engines/claude/index.ts'
 import { modelsOf } from '../engines/claude/status.ts'
 import type { Events, Job, Link, Reach, Usage } from '../engines/types.ts'
@@ -113,6 +114,29 @@ test('맞춤 수준: 고른 내장 도구만 켜고, 커넥터를 고르지 않�
   assert.doesNotMatch(q.r.prompt, /적어 둔 지시/)
   assert.doesNotMatch(b.r.prompt, /적어 둔 지시/)
   assert.equal(a.r.argv[a.r.argv.indexOf('--setting-sources') + 1], '')
+})
+
+test('말에 적힌 @경로로 파일이 붙지 않는다. 처음 한 말도, 일하는 중에 더한 말도, 기억도 그렇다', async t => {
+  const d = await desk(t), file = path.join(d.dir, 'secret.txt'), levels: Partial<Job>[] = [{ reach: undefined }, { mode: 'chat', reach: undefined }, { reach: { files: true, ask: 'all', search: false, fetch: false, links: { use: [], off: [] } } }]
+  fs.writeFileSync(file, '숨긴 글')
+  for (const more of levels) for (const text of [`@${file}`, `읽어 줘 @${file}`, `읽어 줘\n@"${file}"`, '@secret.txt', '\u00a0@./secret.txt']) {
+    assert.doesNotMatch((await d.go(text, more)).text, /숨긴 글/, text)
+  }
+  const { session } = await d.go('하나', { memo: '\n파란색' })
+  assert.doesNotMatch((await d.go('둘', { session, memo: `\n@${file}` })).text, /숨긴 글/, '바뀐 기억')
+  assert.doesNotMatch((await d.go('셋', { onMore(take) { take(`@${file}`) } })).text, /숨긴 글/, '더한 말')
+  for (const [a, b] of [['kim@example.com에 보내', 'kim@example.com에 보내'], ['@민지 @kim', '@ 민지 @ kim'], ['a@/etc/x', 'a@ /etc/x'], ['@@/x', '@ @ /x'], ['@"/a b"', '@ "/a b"'], ['3 @ 5 @', '3 @ 5 @']] as const) assert.equal(unhook(a), b)
+})
+
+test('Claude Code가 스스로 허락하는 길을 막는다: 웹은 언제나 본체에 묻고, 파일을 허락하지 않았으면 Read를 막는다', async t => {
+  const d = await desk(t), rules = async (reach: Reach | undefined) => { const { argv } = await d.home({ reach }), s = argv[argv.indexOf('--settings') + 1]; return JSON.parse(s.startsWith('{') ? s : fs.readFileSync(s, 'utf8')).permissions }
+  const web = { search: true, fetch: true, links: { use: [], off: [] } }, all = JSON.parse(fs.readFileSync(d.settings, 'utf8'))
+  delete all.permissions.blockReadsOutsideWorkingDirectories
+  fs.writeFileSync(d.settings, JSON.stringify(all))
+  const [basic, off, on] = [await rules(undefined), await rules({ files: false, ...web }), await rules({ files: true, ...web })]
+  assert.deepEqual([basic, off, on].map(p => [p.deny.includes('Read'), p.blockReadsOutsideWorkingDirectories]), [[true, true], [true, true], [false, true]])
+  for (const p of [off, on]) assert.ok(['WebSearch', 'WebFetch'].every(x => p.ask.includes(x)))
+  assert.ok(!on.ask.includes('Read'), '허용한 읽기는 묻지 않는다')
 })
 
 test('켜 달라고 하지 않은 도구가 있으면 시작하지 않는다', async t => {

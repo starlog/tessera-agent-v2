@@ -27,7 +27,7 @@ const DOING: Record<string, string> = {
 
 /** 세계 밖에 닿는 길을 모두 뺀다: claude.ai 커넥터와 다른 MCP, 내장 도구, 설정과 CLAUDE.md, 스킬, 자동 기억. 채팅과 기본 접근 수준에서 쓴다 */
 const closedArgs = (own: string) => [
-  '--strict-mcp-config', '--settings', JSON.stringify({ permissions: { defaultMode: 'default', disableAutoMode: 'disable', disableBypassPermissionsMode: 'disable', allow: [own] } }),
+  '--strict-mcp-config', '--settings', JSON.stringify({ permissions: { defaultMode: 'default', disableAutoMode: 'disable', disableBypassPermissionsMode: 'disable', blockReadsOutsideWorkingDirectories: true, allow: [own], deny: ['Read'] } }), // Read를 막으면 말에 적힌 @경로도 붙이지 않는다
 ]
 const QUIET = { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' }
 
@@ -116,8 +116,13 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
     const raw = fs.readFileSync(settings, 'utf8'), all = JSON.parse(raw)
     const p = (all.permissions ??= {})
     p.allow = (Array.isArray(p.allow) ? p.allow : []).filter((r: unknown) => /^(Read|Grep|Glob)\b/.test(String(r)))
-    if (ask) p.ask = [...(Array.isArray(p.ask) ? p.ask : []), 'Read', 'Grep', 'Glob'] // ask가 allow보다 앞선다
-    if (!files) delete p.additionalDirectories
+    // ask가 allow보다 앞선다. 웹은 언제나 본체에 묻게 한다. 적지 않으면 claude가 미리 믿는 주소(docs.python.org 등)를 묻지 않고 연다
+    p.ask = [...(Array.isArray(p.ask) ? p.ask : []), 'WebSearch', 'WebFetch', ...(ask ? ['Read', 'Grep', 'Glob'] : [])]
+    p.blockReadsOutsideWorkingDirectories = true
+    if (!files) {
+      delete p.additionalDirectories
+      p.deny = [...(Array.isArray(p.deny) ? p.deny : []), 'Read']
+    }
     all.deniedMcpServers = [...(Array.isArray(all.deniedMcpServers) ? all.deniedMcpServers : []), ...links.off.map(n => ({ serverName: `claude.ai ${n}` }))]
     const file = settings.replace(/(\.json)?$/, '.link.json'), next = JSON.stringify(all, null, 2) + '\n'
     fs.writeFileSync(file + '.tmp', next, { mode: 0o600 })

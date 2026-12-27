@@ -87,7 +87,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       access(a) {
         const was = access.now(), saved = access.save(a), now = access.now(), use = Object.keys(saved.links).filter(k => saved.links[k]!.read !== 'off' || saved.links[k]!.write !== 'off')
         log(now.level === 'custom' ? `접근 수준을 바꿨습니다: 맞춤. 파일 ${now.files}, 웹 검색 ${now.search}, 웹 페이지 ${now.fetch}, 연결 ${use.join(', ') || '없음'}` : '접근 수준을 바꿨습니다: 기본(세계의 도구만)')
-        if (!covers(now, was)) desk.stopWork() // 하던 일은 앞의 수준으로 켜져 있다
+        if (!covers(now, was) || (was.files === 'allow' && now.files === 'ask')) desk.stopWork() // 하던 일은 앞의 수준으로 켜져 있다
         void report.tell()
       },
       /** 길어서 상태에 넣지 않고 화면이 따로 묻는다. added: 비서 창의 지시 뒤에 저절로 붙는 접근 수준과 엔진의 글 */

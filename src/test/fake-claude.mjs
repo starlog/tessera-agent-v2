@@ -70,5 +70,7 @@ lines().on('line', async l => {
   state.heard.push(m.message.content)
   fs.writeFileSync(file, JSON.stringify(state))
   put({ ...m, isReplay: true })
-  await answer(m.message.content)
+  // 진짜처럼, 말에 적힌 @경로의 파일을 도구 없이 읽어 붙인다
+  const files = [...m.message.content.matchAll(/(?:^|\s)@(?:"([^"]+)"|(\S+))/g)].flatMap(x => { try { return [fs.readFileSync(path.resolve(x[1] ?? x[2]), 'utf8')] } catch { return [] } })
+  await answer(m.message.content + files.map(s => `\n[붙인 파일] ${s}`).join(''))
 }).on('close', () => process.exit(0))

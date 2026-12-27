@@ -163,6 +163,11 @@ test('접근 수준은 대시보드에서만 바꾸고, 좁히면 하던 일을 
   await until(async () => (await state(port)).tasks.length, '하는 일')
   await post(port, 'access', { ...custom, files: 'off' })
   await until(() => w.said(a).includes('멈췄습니다.'), '멈춤')
+  await post(port, 'access', custom)
+  const b = w.say('오래')
+  await until(async () => (await state(port)).tasks.length, '하는 일')
+  await post(port, 'access', { ...custom, files: 'ask' })
+  await until(() => w.said(b).includes('멈췄습니다.'), '읽기를 묻게 바꾸면 묻지 않고 읽던 일을 멈춤')
   assert.doesNotMatch(JSON.stringify(w.got), /Slack/)
 })
 
