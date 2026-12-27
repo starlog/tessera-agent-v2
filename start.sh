@@ -12,7 +12,7 @@ node -e 'process.exit(+process.versions.node.split(".")[0] >= 24 ? 0 : 1)' ||
 
 if [ ! -f .env ]; then
   (umask 077 && cp .env.example .env)
-  fail "$HERE/.env 파일을 만들었습니다." '게임의 설정 → 사람 → 내 AI 에이전트에서 받은 TESSERA_URL과 TESSERA_KEY를, 그리고 쓸 AI를 ENGINE에 적고 다시 실행하세요.'
+  fail "$HERE/.env 파일을 만들었습니다." '게임의 설정 → 사람 → 내 AI 에이전트에서 받은 TESSERA_URL과 TESSERA_KEY를 적고 다시 실행하세요. 쓸 AI는 켠 뒤에 대시보드에서 고릅니다.'
 fi
 
 # 이 폴더의 비서가 이미 켜져 있으면 또 켜지 않는다. 둘이 켜지면 먼저 켠 쪽이 꺼지고 대시보드의 포트가 겹친다

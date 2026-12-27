@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { openBridge, type Bridge } from '../../core/bridge.ts'
 import { safeEnv } from '../env.ts'
-import type { Engine, EngineHome, Events, Job, Result, ToolResult } from '../types.ts'
+import type { Engine, EngineHome, EngineKind, Events, Job, Result, ToolResult } from '../types.ts'
 import { startAgent, type Agent, type Ears } from './agent.ts'
 import { check, limits, stateOf, type Program } from './status.ts'
 
@@ -39,10 +39,24 @@ interface Desk {
   wipe(): void
 }
 
+function cleanModel(v: unknown): string {
+  const s = String(v ?? '').trim()
+  if (s.length > 200 || s.startsWith('-') || /[\s\x00-\x1f]/.test(s)) throw new Error('모델 이름이 올바르지 않습니다')
+  return s
+}
+
+export const claudeKind: EngineKind = {
+  open: claude,
+  title: 'Claude Code',
+  about: '이 컴퓨터에 설치하고 로그인한 Claude Code를 claude -p로 부립니다. 고르기 전에 자기 요금제의 약관에 맞는지 확인하세요.',
+  fields: [{ key: 'model', label: '모델 이름 (비우면 Claude Code의 기본 모델)', type: 'text', hints: ['opus', 'sonnet', 'haiku'] }],
+  tidy: o => ({ model: cleanModel(o.model) }),
+}
+
 export function claude({ dir, options, settings }: EngineHome): Engine {
   const text = (k: string) => (typeof options[k] === 'string' ? options[k].trim() : '')
   const count = (k: string, or: number, most: number) => { const n = Number(options[k] ?? or); return Number.isFinite(n) ? Math.min(most, Math.max(0, n)) : or }
-  const bin = text('bin') || 'claude', model = text('model')
+  const binOf = () => text('bin') || 'claude'
   const warmFor = () => count('warm', 5, 60) * 60_000 // 답한 뒤 켜 두는 시간(분). 이어서 말하면 도구 목록이 문맥에 다시 쌓이지 않는다
   const most = count('keep', 2, 10) // 켜 둘 수
   const env = { ...safeEnv(), MCP_TOOL_TIMEOUT: String(20 * 60_000) } // 승인을 오래 기다릴 수 있다
@@ -52,7 +66,7 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
 
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
   for (const f of fs.readdirSync(dir)) if (TEMP.test(f)) fs.rmSync(path.join(dir, f), { force: true }) // 갑자기 꺼져 남은 것
-  const cwdOf = (): Program => ({ bin, env, cwd: dir })
+  const cwdOf = (): Program => ({ bin: binOf(), env, cwd: dir })
 
   // ---------- 세션마다 알려 준 기억 ----------
   // claude는 대화를 이을 때 처음 받은 지시문을 그대로 쓴다. 그 뒤에 바뀐 기억은 말로 알려야 한다. 내용은 적지 않고 같은지만 알 수 있게 남긴다
@@ -135,22 +149,22 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
     fs.writeFileSync(config, JSON.stringify({ mcpServers: servers }), { mode: 0o600 })
     fs.writeFileSync(prompt, job.system + asideOf(job), { mode: 0o600 })
     const wipe = () => { for (const f of [config, prompt]) fs.rmSync(f, { force: true }) }
-    const agent = startAgent(bin, [
+    const agent = startAgent(binOf(), [
       '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages', '--verbose',
       '--permission-mode', 'default', old ? '--resume' : '--session-id', session,
       '--append-system-prompt-file', prompt, '--mcp-config', config,
       ...(chat ? chatArgs(own) : ['--setting-sources', 'project,local', '--settings', file, '--permission-prompt-tool', 'mcp__approval__request', '--allowedTools', own]),
-      ...(model ? ['--model', model] : []),
+      ...(text('model') ? ['--model', text('model')] : []),
     ], { cwd: job.cwd, env: chat ? { ...env, ...CHAT_ENV } : env })
     void agent.gone.then(() => { wipe(); shut() })
     return Object.assign(now, { agent, sig, session, wipe })
   }
 
   async function run(job: Job, on: Events): Promise<Result> {
-    if (model.startsWith('-') || /\s/.test(model)) throw new Error('모델 이름이 올바르지 않습니다')
+    const model = cleanModel(options.model)
     const chat = job.mode === 'chat', set = chat ? { file: '', raw: '' } : settingsFor(job.off ?? [])
     const names = job.tools.list().map(t => t.name), doing = new Map(job.tools.list().map(t => [`mcp__${job.tools.mcp().name}__${t.name}`, t.doing]))
-    const sig = JSON.stringify([job.mode, job.cwd, job.system, set.raw, names, job.tools.mcp(), job.servers]), aside = asideOf(job)
+    const sig = JSON.stringify([binOf(), model, job.mode, job.cwd, job.system, set.raw, names, job.tools.mcp(), job.servers]), aside = asideOf(job)
     let session = job.session, begun = false, d: Desk | null = null
     const more: string[] = [], said: string[] = [] // said는 새로 켜게 되면 다시 할 말이다
 

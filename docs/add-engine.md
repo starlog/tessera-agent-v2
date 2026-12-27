@@ -4,15 +4,15 @@
 
 AI 하나는 **엔진** 파일 하나입니다. 서버 연결, 대기열, 비서 도구의 승인, 비밀값 가리기, 답 올리기는 본체의 몫이므로 엔진은 AI와 말하는 일만 합니다.
 
-> v2는 만드는 중입니다. 지금은 엔진을 만들어 시험할 수 있지만 게임에 연결할 수는 없습니다.
-
 ## 순서
 1. `src/engines/example.ts`를 복사합니다. 예: `src/engines/my-ai.ts`
 2. AI와 말하는 부분(`Model`)을 바꾸고 `name`, `can`, `check`를 고칩니다. 약속은 `src/engines/types.ts`에 있습니다.
 3. `src/engines/index.ts`에 한 줄을 더합니다.
    ```ts
-   'my-ai': home => myAi(home),
+   'my-ai': { open: home => myAi(home), title: '내 AI' },
    ```
+   이것만으로 `.env`의 `ENGINE`과 대시보드에서 고를 수 있습니다.
+
    `home.options`는 이용자가 이 엔진에 정한 값(모델, 주소 등)이고, `home.dir`은 이 엔진만 쓰는 폴더입니다. 필요 없으면 받지 않아도 됩니다. 스스로 도구를 쓰는 에이전트라면 `home.settings`(주인의 허락 규칙 파일)도 넘깁니다.
 4. 자기 AI를 흉내 내는 가짜를 만들어 공통 시험을 돌립니다. `src/test/engines.test.ts`에 보기가 있습니다.
    ```ts
@@ -21,6 +21,29 @@ AI 하나는 **엔진** 파일 하나입니다. 서버 연결, 대기열, 비서
    ```sh
    npm test
    ```
+
+## 대시보드에 설정 칸 두기
+화면은 고치지 않습니다. 목록에 적은 것(`src/engines/types.ts`의 `EngineKind`)을 대시보드가 그대로 그립니다. 모두 없어도 됩니다.
+
+```ts
+'my-ai': {
+  open: home => myAi(home),
+  title: '내 AI',
+  about: '고르기 전에 알아야 할 것. 요금이나 약관도 적습니다',
+  fields: [
+    { key: 'url', label: '서버 주소', type: 'url', initial: 'http://localhost:9000' },
+    { key: 'model', label: '모델', type: 'model' },
+    { key: 'key', label: 'API 토큰', type: 'secret' },
+  ],
+  tidy(o) { if (!o.model) throw new Error('모델을 고르세요'); return o },
+  models: async o => [{ id: 'small', name: 'Small' }],
+},
+```
+
+- `fields`의 `key`가 `home.options`의 이름이 됩니다. **켜 둔 채로 바뀌므로 일을 시작할 때마다 읽으세요.** 만들 때 한 번 읽어 두면 저장해도 바뀌지 않습니다.
+- `secret` 값은 화면에 주지 않고 저장했는지만 보입니다. `url`이 다른 서버로 바뀌면 지웁니다.
+- `tidy`는 저장하기 전에 검사하고, `models`는 고를 목록을, `buttons`는 시험하기 같은 단추를 만듭니다. 보기는 `src/engines/local/index.ts`에 있습니다.
+- 다른 AI로 바꿔도 앞의 엔진은 하던 일을 마칠 때까지 켜져 있습니다.
 
 ## 비서의 도구를 주는 두 방법
 | AI의 종류 | 쓰는 것 |

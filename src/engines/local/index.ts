@@ -4,10 +4,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { safeEnv } from '../env.ts'
 import { openServers } from '../mcp.ts'
-import type { Engine, EngineHome, Events, Job } from '../types.ts'
+import type { Engine, EngineHome, EngineKind, Events, Job } from '../types.ts'
 import { converse } from './converse.ts'
 import { discreet } from './manner.ts'
-import { look, placeOf, prepare, type Kind } from './models.ts'
+import { listModels, look, NAME, placeOf, prepare, reload, START_CONTEXT, tryOut, URLS, type Kind, type LocalModel } from './models.ts'
 import { shelf, type LocalTool } from './shelf.ts'
 import { openTalks } from './talks.ts'
 
@@ -44,6 +44,45 @@ async function toolsOf(job: Job, on: Events): Promise<{ tools: LocalTool[]; clos
   }))
   return { tools: [...own, ...theirs], close: box.close }
 }
+
+const n = (v: number) => v.toLocaleString('ko-KR')
+const aboutOf = (m: LocalModel): string => [
+  m.tools && '도구 사용 가능', m.vision === false ? '그림을 보지 못해 미리보기를 확인할 수 없음' : m.vision && '그림 보기 가능',
+  m.max && `문맥 최대 ${n(m.max)}`, m.size && `${(m.size / 1e9).toFixed(1)} GB`,
+  m.isLoaded ? `지금 ${m.loaded ? `문맥 ${n(m.loaded)}으로 ` : ''}불러와 있음` : '첫 일에서 불러오므로 시간이 걸림',
+].filter(Boolean).join(' · ')
+
+export const localKind = (kind: Kind): EngineKind => ({
+  open: home => local(kind, home),
+  title: kind === 'lmstudio' ? 'LM Studio, Bionic' : NAME[kind],
+  about: '이 컴퓨터의 모델로 일합니다. 웹 검색, claude.ai에 붙은 연결(Slack, Gmail 등), 폴더에 쓰기와 실행하기는 쓸 수 없습니다. 아바타, 만들기, 기억, mcp.json의 도구는 됩니다.',
+  ...(kind === 'lmstudio' && { badge: 'bionic' }),
+  fields: [
+    { key: 'url', label: '서버 주소', type: 'url', initial: URLS[kind] },
+    { key: 'model', label: '모델', type: 'model' },
+    { key: 'context', label: '문맥 크기 (토큰, 32000 이상을 권합니다)', type: 'number', initial: START_CONTEXT },
+    { key: 'key', label: 'API 토큰 (서버가 요구할 때만)', type: 'secret' },
+  ],
+  tidy(o) {
+    const { url, model, context, key } = placeOf(kind, o)
+    if (!model) throw new Error('모델을 고르세요')
+    return { url, model, context, key }
+  },
+  models: async o => (await listModels(placeOf(kind, { ...o, model: '' }))).map(m => ({ id: m.id, name: m.name, about: aboutOf(m), ...(m.tools === false && { warn: '도구를 쓰도록 훈련되지 않아 비서로 쓰기 어렵습니다' }) })),
+  buttons: [
+    {
+      id: 'test', label: '시험하기', doing: '모델에 말을 걸고 있습니다. 처음에는 불러오느라 몇 분 걸릴 수 있습니다',
+      async run(o) {
+        const r = await tryOut(placeOf(kind, o))
+        return `${(r.ms / 1000).toFixed(1)}초 만에 답했습니다. ${r.tools ? '도구도 쓸 수 있습니다.' : '하지만 도구를 부르지 않았습니다. 비서로 쓰기 어려울 수 있습니다.'}`
+      },
+    },
+    ...(kind === 'lmstudio' ? [{
+      id: 'reload', label: '이 문맥으로 다시 불러오기', doing: '모델을 다시 불러오고 있습니다',
+      async run(o: Record<string, unknown>) { await reload(placeOf(kind, o)); return '정한 문맥으로 불러왔습니다.' },
+    }] : []),
+  ],
+})
 
 export function local(kind: Kind, { dir, options }: EngineHome): Engine {
   const talks = openTalks(dir)

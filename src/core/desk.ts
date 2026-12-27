@@ -1,5 +1,5 @@
 // 맡은 일을 줄 세우고 엔진에 맡긴다. 대화 하나는 한 번에 한 가지 일만 한다
-import type { Engine, Job, ServerSpec, Usage } from '../engines/types.ts'
+import type { Engine, Events, Job, ServerSpec, Usage } from '../engines/types.ts'
 import type { openFiles, Powers } from '../files.ts'
 import type { Approvals } from '../policy/approvals.ts'
 import type { Gate } from '../policy/gate.ts'
@@ -7,6 +7,7 @@ import type { ReadRules } from '../policy/read-rules.ts'
 import { redact } from '../policy/redact.ts'
 import type { Client, Message } from '../protocol/client.ts'
 import { speak } from '../tools/index.ts'
+import type { Brain } from './brain.ts'
 import type { Bridge } from './bridge.ts'
 import { cut, wordsOf } from './events.ts'
 import type { History } from './history.ts'
@@ -27,13 +28,16 @@ interface Task {
   why?: Why
   step: string
   tools: number
+  /** 이 일을 맡은 AI. 도중에 다른 AI를 골라도 하던 일은 끝까지 맡는다 */
+  engine: Engine
+  model: string
   /** 엔진이 일하는 중에 온 말을 받는 함수 */
   add?: (text: string) => void
 }
 
 export interface DeskOptions {
   client: Client
-  engine: Engine
+  brain: Brain
   talks: Talks
   history: History
   bridge: Bridge
@@ -48,16 +52,14 @@ export interface DeskOptions {
   prompts: { work: string; chat: string }
   /** 지금 쓸 수 있는 MCP 서버와 막은 연결. 일을 시작할 때마다 읽는다 */
   links(): { servers: Record<string, ServerSpec>; off: string[] }
-  onLinks: NonNullable<import('../engines/types.ts').Events['links']>
+  onLinks: NonNullable<Events['links']>
   /** 일 하나가 끝났다 */
   onDone(): void
-  /** 대화를 지웠다. 엔진별 세션을 지운다 */
-  forget(sessions: Record<string, string>): Promise<void>
   log(...a: unknown[]): void
 }
 
 export function openDesk(o: DeskOptions) {
-  const { client, engine, talks, log } = o
+  const { client, brain, talks, log } = o
   const tasks = new Map<string, Task>(), running = new Set<Promise<void>>(), boxes = new Map<string, ReturnType<typeof openToolbox>>()
   const queue: { talk: string; text: string; open: boolean }[] = []
   let closed = false
@@ -86,7 +88,7 @@ export function openDesk(o: DeskOptions) {
 
   // ---------- 일 하나 ----------
   async function work(t: Task, asked: string): Promise<void> {
-    const { talk, open, from, halt } = t, rec = talks.get(talk), used = { input: 0, output: 0 }
+    const { talk, open, from, halt, engine } = t, rec = talks.get(talk), used = { input: 0, output: 0 }
     let ctx: Usage['context'], notes = 0, timer: NodeJS.Timeout | null = null
     if (open) {
       if (from - rec.at > CHAT_REST) rec.sessions = {}
@@ -141,8 +143,8 @@ export function openDesk(o: DeskOptions) {
 
     const sec = Math.round((Date.now() - from) / 1000), ended = t.why ?? (r.error ? 'error' : 'done')
     log(`대화 ${talk.slice(0, 8)}: ${ended} · ${sec}초 · 도구 ${t.tools}번`)
-    o.history.add({ at: from, talk: talk.slice(0, 8), end: ended, sec, tools: t.tools, ...used, engine: engine.name })
-    if (t.why === 'drop') return erase(talk, r.session)
+    o.history.add({ at: from, talk: talk.slice(0, 8), end: ended, sec, tools: t.tools, ...used, engine: engine.name, ...(t.model && { model: t.model }) })
+    if (t.why === 'drop') return erase(talk, { [engine.name]: r.session })
     if (r.session) rec.sessions[engine.name] = r.session
     if (!t.why && !r.error) talks.done(talk, engine.name, rec.left ?? asked, r.text)
     talks.save(talk)
@@ -160,21 +162,23 @@ export function openDesk(o: DeskOptions) {
     if (fault) notice(talk, `오류가 나서 끝내지 못했습니다.\n${fault}`)
   }
 
-  async function erase(talk: string, session?: string): Promise<void> {
+  async function erase(talk: string, more: Record<string, string | undefined> = {}): Promise<void> {
     const { sessions } = talks.get(talk)
     boxes.get(talk)?.close()
     boxes.delete(talk)
     talks.drop(talk)
-    await o.forget({ ...sessions, ...(session && { [engine.name]: session }) })
+    for (const [name, session] of Object.entries({ ...sessions, ...more })) if (session) await brain.of(name)?.forget?.(session)
   }
 
   // ---------- 줄 ----------
   const full = () => [...tasks.values()].filter(t => !t.open).length >= o.most // 채팅은 자리를 차지하지 않는다. 긴 일을 하는 동안에도 부르면 답한다
   function next(): void {
     while (!closed) {
+      const { engine } = brain
+      if (!engine) return
       const i = queue.findIndex(q => !tasks.has(q.talk) && (q.open || !full()))
       if (i < 0) return
-      const [q] = queue.splice(i, 1), t: Task = { talk: q!.talk, open: q!.open, from: Date.now(), halt: new AbortController(), step: '', tools: 0 }
+      const [q] = queue.splice(i, 1), t: Task = { talk: q!.talk, open: q!.open, from: Date.now(), halt: new AbortController(), step: '', tools: 0, engine, model: brain.model() }
       tasks.set(t.talk, t)
       const job = work(t, q!.text).catch(e => {
         log('오류:', e)
@@ -190,6 +194,8 @@ export function openDesk(o: DeskOptions) {
   }
 
   return {
+    /** 하고 있는 일인가 */
+    has: (talk: string): boolean => tasks.has(talk),
     take(m: Message): void {
       const text = wordsOf(m)
       if (text === null || closed) return
@@ -224,7 +230,7 @@ export function openDesk(o: DeskOptions) {
       await this.stopAll()
       for (const b of boxes.values()) b.close()
     },
-    state: () => ({ queued: queue.length, tasks: [...tasks.values()].map(t => ({ talk: t.talk, open: t.open, step: t.step, sec: (Date.now() - t.from) / 1000, tools: t.tools, asking: o.approvals.asking(t.talk) })) }),
+    state: () => ({ queued: queue.length, tasks: [...tasks.values()].map(t => ({ talk: t.talk, open: t.open, step: t.step, sec: (Date.now() - t.from) / 1000, tools: t.tools, engine: t.engine.name, model: t.model, asking: o.approvals.asking(t.talk) })) }),
   }
 }
 export type Desk = ReturnType<typeof openDesk>

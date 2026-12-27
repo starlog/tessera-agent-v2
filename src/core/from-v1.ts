@@ -61,8 +61,8 @@ export function copyFromV1(old: string, data: string, log: (...a: unknown[]) => 
   const done = (Array.isArray(past) ? past : []).flatMap((x): Done[] => {
     const engine = obj(x) ? engineOf(x.model) : undefined
     if (!engine) return []
-    const { model, ...rest } = x
-    return [{ ...rest, engine } as Done]
+    const { model, ...rest } = x, name = String(model).split(' · ')[1]
+    return [{ ...rest, engine, ...(name && name !== '기본' && { model: name }) } as Done]
   })
   if (done.length) {
     const mine: Done[] = Array.isArray(now) ? now : [], has = new Set(mine.map(x => `${x.at}:${x.talk}`))

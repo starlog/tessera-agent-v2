@@ -7,8 +7,9 @@ const bad = (why: string): never => { throw new BadLocal(why) }
 
 export const LEAST_CONTEXT = 24_000 // 도구 설명과 지시가 1만 토큰쯤이다
 const LOAD = 5 * 60_000
-const NAME = { ollama: 'Ollama', lmstudio: 'LM Studio' }
-const URLS = { ollama: 'http://localhost:11434', lmstudio: 'http://localhost:1235' }
+export const START_CONTEXT = 64_000
+export const NAME = { ollama: 'Ollama', lmstudio: 'LM Studio' }
+export const URLS = { ollama: 'http://localhost:11434', lmstudio: 'http://localhost:1235' }
 
 export interface Place {
   kind: Kind
@@ -42,7 +43,7 @@ function cleanUrl(v: unknown): string {
 
 /** 이용자가 적은 값을 검사한다 */
 export function placeOf(kind: Kind, o: Record<string, unknown>): Place {
-  const model = String(o.model ?? '').trim(), context = Number(o.context ?? 64_000), key = String(o.key ?? '').trim()
+  const model = String(o.model ?? '').trim(), context = Number(o.context ?? START_CONTEXT), key = String(o.key ?? '').trim()
   if (model.length > 200 || model.startsWith('-') || /[\s\x00-\x1f]/.test(model)) bad('모델 이름이 올바르지 않습니다')
   if (!Number.isInteger(context) || context < LEAST_CONTEXT || context > 2e6) bad(`문맥 크기는 ${LEAST_CONTEXT} 이상이어야 합니다`)
   if (/[\r\n]/.test(key) || key.length > 500) bad('토큰이 올바르지 않습니다')

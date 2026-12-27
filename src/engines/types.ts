@@ -32,11 +32,43 @@ export interface Engine {
 export interface EngineHome {
   /** 이 엔진만 쓰는 폴더. 대화처럼 꺼도 남길 것을 둔다 */
   dir: string
-  /** 이용자가 이 엔진에 정한 값(모델, 주소 등). 엔진이 검사한다. warm(답한 뒤 켜 둘 시간, 분)은 게임에서 바꾸면 도중에 바뀐다 */
+  /** 이용자가 이 엔진에 정한 값(모델, 주소 등). 엔진을 켜 둔 채로 대시보드나 게임에서 바꾸므로, 따로 적어 두지 말고 일을 시작할 때마다 읽는다.
+   * warm은 답한 뒤 켜 둘 시간(분)이다 */
   options: Record<string, unknown>
   /** 주인의 허락 규칙(settings.json)의 경로. 스스로 도구를 쓰는 에이전트에 넘긴다 */
   settings?: string
 }
+
+/** 엔진의 소개. src/engines/index.ts의 목록에 넣는다. open만 있으면 되고, 나머지를 적으면 대시보드가 그대로 그린다 */
+export interface EngineKind {
+  open(home: EngineHome): Engine
+  /** 화면에 보일 이름. 없으면 목록의 이름 */
+  title?: string
+  /** 고르기 전에 알아야 할 것. 한두 문장 */
+  about?: string
+  /** 게임의 '연결됨' 뒤에 보이는 짧은 이름 */
+  badge?: string
+  /** 이용자가 정할 값. 이름(key)이 그대로 EngineHome.options의 이름이 된다 */
+  fields?: Field[]
+  /** 저장하기 전에 검사하고 다듬는다. 틀리면 무엇을 고치면 되는지 적어 던진다 */
+  tidy?(options: Record<string, unknown>): Record<string, unknown>
+  /** 'model' 칸에서 고를 목록. AI를 부르지 않고 알 수 있을 때만 만든다 */
+  models?(options: Record<string, unknown>): Promise<ModelChoice[]>
+  /** 대시보드에 둘 단추. 돌려준 글을 보인다 */
+  buttons?: { id: string; label: string; doing: string; run(options: Record<string, unknown>): Promise<string> }[]
+}
+export interface Field {
+  key: string
+  label: string
+  /** secret: 저장했는지만 보이고 값은 화면에 주지 않는다. url이 다른 서버로 바뀌면 secret을 지운다 */
+  type: 'text' | 'url' | 'number' | 'secret' | 'model'
+  /** 비웠을 때 쓰는 값 */
+  initial?: string | number
+  /** 적어 두면 좋은 보기. 목록에 없는 것도 적을 수 있다 */
+  hints?: string[]
+}
+/** about: 크기나 문맥 같은 것. warn: 쓰기 어려운 까닭 */
+export interface ModelChoice { id: string; name: string; about?: string; warn?: string }
 
 export interface Health {
   ok: boolean

@@ -16,7 +16,7 @@ export const ROOT = fs.realpathSync(fileURLToPath(new URL('..', import.meta.url)
 export interface Config {
   url: URL
   key: string
-  /** 고른 엔진과 그 설정 */
+  /** .env에서 고른 엔진과 그 설정. 고르지 않았으면 빈 글이고, 대시보드에서 고를 때까지 기다린다 */
   engine: string
   options: Record<string, unknown>
   /** 일하는 폴더 */
@@ -28,6 +28,8 @@ export interface Config {
   /** 함께 할 수 있는 일의 수와 일 하나의 시간 제한(ms) */
   most: number
   time: number
+  /** 대시보드의 포트. null이면 열지 않는다 */
+  port: number | null
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -41,8 +43,9 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const near = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && (near || get('ALLOW_HTTP') === 'true'))) bad('다른 컴퓨터의 Tessera에는 https로 연결해야 합니다. 키와 글이 그대로 드러납니다. 믿을 수 있는 내부망이면 ALLOW_HTTP=true를 적으세요')
   const key = must('TESSERA_KEY'), engine = get('ENGINE'), names = Object.keys(engines).join(', ')
-  if (!engine) bad(`쓸 AI를 고르지 않았습니다. .env에 ENGINE을 적으세요. 고를 수 있는 것: ${names}`)
-  if (!Object.hasOwn(engines, engine)) bad(`ENGINE=${engine}: 없는 엔진입니다. 고를 수 있는 것: ${names}`)
+  const port = Number(get('DASHBOARD_PORT') || 7420)
+  if (!Number.isInteger(port) || port < 0 || port > 65535) bad('DASHBOARD_PORT는 0부터 65535 사이의 수로 적으세요. 0이면 대시보드를 열지 않습니다')
+  if (engine && !Object.hasOwn(engines, engine)) bad(`ENGINE=${engine}: 없는 엔진입니다. 고를 수 있는 것: ${names}`)
 
   const cwd = home(get('WORK_DIR') || '~/tessera-agent')
   if (within(cwd, ROOT) || within(ROOT, cwd)) bad(`일하는 폴더(${cwd})와 이 프로그램의 폴더는 서로 달라야 합니다. WORK_DIR을 바꾸세요`)
@@ -64,5 +67,5 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   } catch (e) { bad(`${mcp}를 읽을 수 없습니다: ${(e as Error).message}`) }
 
   const options = Object.fromEntries(Object.entries({ model: get('MODEL'), url: get('MODEL_URL'), key: get('MODEL_KEY'), context: get('MODEL_CONTEXT'), bin: get('CLAUDE_BIN') }).filter(([, v]) => v))
-  return { url, key, engine, options, cwd, data, settings, servers, most: Math.floor(count('MAX_TASKS', 2)), time: count('TIMEOUT_MIN', 60) * 60_000 }
+  return { url, key, engine, options, cwd, data, settings, servers, most: Math.floor(count('MAX_TASKS', 2)), time: count('TIMEOUT_MIN', 60) * 60_000, port: port || null }
 }

@@ -2,67 +2,96 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { ROOT, type Config } from './config.ts'
+import { openBrain } from './core/brain.ts'
 import { openBridge } from './core/bridge.ts'
 import { openDesk } from './core/desk.ts'
 import { copyFromV1 } from './core/from-v1.ts'
 import { openHistory } from './core/history.ts'
 import { openReport } from './core/report.ts'
 import { openTalks } from './core/talks.ts'
-import { engines, openEngine } from './engines/index.ts'
+import { openDashboard } from './dashboard/server.ts'
+import { engines } from './engines/index.ts'
 import { openFiles } from './files.ts'
 import { openApprovals } from './policy/approvals.ts'
+import { openFolders } from './policy/folders.ts'
 import { openGate } from './policy/gate.ts'
 import { openPowers } from './policy/powers.ts'
 import { readRules } from './policy/read-rules.ts'
+import { redact } from './policy/redact.ts'
 import { Disconnected, openClient, type LinkSettings } from './protocol/client.ts'
 import { ServerError } from './protocol/server.ts'
 
-const CHECK = 30 * 60_000, SLOWEST = 60_000
+const CHECK = 30 * 60_000, SLOWEST = 60_000, LINES = 200
 const prompt = (name: string) => fs.readFileSync(new URL(`./prompts/${name}.md`, import.meta.url), 'utf8')
 
 export interface App {
   /** 스스로 끝났을 때의 종료 코드. 3은 같은 키로 다른 프로그램이 켜진 것이다 */
   done: Promise<number>
   close(): Promise<void>
+  /** 열려 있는 대시보드의 포트 */
+  port: number | null
 }
 
 /** slow: 다시 해 볼 때 쉬는 시간(ms). 시험에서 줄인다 */
-export async function openApp(conf: Config, log: (...a: unknown[]) => void, { slow = 1000 }: { slow?: number } = {}): Promise<App> {
+export async function openApp(conf: Config, print: (line: string) => void, { slow = 1000 }: { slow?: number } = {}): Promise<App> {
+  const lines: string[] = []
+  function log(...a: unknown[]): void {
+    const s = `${new Date().toLocaleString('sv')} ${redact(a.map(x => (x instanceof Error ? x.message : String(x))).join(' '))}`
+    if (lines.push(s) > LINES) lines.shift()
+    print(s)
+  }
+  log(`일하는 폴더: ${conf.cwd}`)
   copyFromV1(path.dirname(conf.data), conf.data, log)
   const permissions = () => JSON.parse(fs.readFileSync(conf.settings, 'utf8')).permissions, reads = () => readRules(permissions())
-  const home = (name: string) => ({ dir: path.join(conf.data, 'engines', name), settings: conf.settings, options: name === conf.engine ? conf.options : {} })
-  const engine = openEngine(conf.engine, home(conf.engine)), bridge = await openBridge(), client = openClient(conf.url, conf.key, { slow })
-  const powers = openPowers(conf.settings, path.join(conf.data, 'powers.json'), [ROOT, conf.settings, conf.cwd]), files = openFiles({ powers, trash: path.join(conf.data, 'trash'), secret: [fs.realpathSync.native(path.dirname(conf.data))] })
+  const brain = openBrain({ kinds: engines, file: path.join(conf.data, 'engine.json'), first: conf, home: name => ({ dir: path.join(conf.data, 'engines', name), settings: conf.settings }) }), bridge = await openBridge(), client = openClient(conf.url, conf.key, { slow })
+  const own = [ROOT, conf.settings, conf.cwd], store = path.join(conf.data, 'powers.json')
+  const powers = openPowers(conf.settings, store, own), folders = openFolders({ settings: conf.settings, store, cwd: conf.cwd, own })
+  const files = openFiles({ powers, trash: path.join(conf.data, 'trash'), secret: [fs.realpathSync.native(path.dirname(conf.data))] })
   const approvals = openApprovals(), history = openHistory(path.join(conf.data, 'history.json')), talks = openTalks(path.join(conf.data, 'talks'))
-  const report = openReport({ client, engine, model: String(conf.options.model ?? ''), own: Object.keys(conf.servers), history, log })
+  const report = openReport({ client, brain, own: Object.keys(conf.servers), history, log })
   const gate = openGate({ approvals, permissions, cwd: conf.cwd, connections: report.names })
-  let off: string[] = []
+  let off: string[] = [], warm = 0
 
   const desk = openDesk({
-    client, engine, talks, history, bridge, gate, approvals, files, powers, reads, log,
+    client, brain, talks, history, bridge, gate, approvals, files, powers, reads, log,
     cwd: conf.cwd, most: conf.most, time: conf.time, prompts: { work: prompt('work'), chat: prompt('chat') },
     links: () => ({ servers: conf.servers, off }), onLinks: report.learn, onDone: report.plan,
-    async forget(sessions) {
-      for (const [name, session] of Object.entries(sessions)) {
-        if (name === engine.name) await engine.forget?.(session)
-        else if (Object.hasOwn(engines, name)) { // 전에 쓰던 엔진이 남긴 것도 지운다
-          const old = openEngine(name, home(name))
-          await old.forget?.(session)
-          await old.close?.()
-        }
-      }
-    },
   })
 
   /** 주인이 비서 창에서 정한 것: 막은 연결과, 답한 뒤 AI를 켜 두는 시간(분) */
   function adopt(link: LinkSettings | undefined): void {
     if (!link) return
-    const next = Array.isArray(link.off) ? link.off.filter(x => typeof x === 'string') : [], warm = Number.isFinite(link.warm) ? Number(link.warm) : 5
-    if (JSON.stringify([next, warm]) === JSON.stringify([off, conf.options.warm])) return
+    const next = Array.isArray(link.off) ? link.off.filter(x => typeof x === 'string') : [], minutes = Number.isFinite(link.warm) ? Number(link.warm) : 5
+    if (JSON.stringify([next, minutes]) === JSON.stringify([off, warm])) return
     off = next
-    conf.options.warm = warm
+    warm = minutes
+    brain.warm(warm)
     log(`비서 설정: 막은 연결 ${off.join(', ') || '없음'} · 답한 뒤 ${warm}분 켜 두기`)
   }
+
+  // ---------- 대시보드 ----------
+  const wire = { on: false, error: '' }
+  const dashboard = conf.port === null ? { port: null, async close() {} } : await openDashboard({
+    port: conf.port, log,
+    state: () => {
+      const { queued, tasks } = desk.state()
+      return {
+        origin: conf.url.origin, link: wire, uptime: process.uptime(), ai: brain.view(), health: report.health && { ok: report.health.ok, why: report.health.why ?? '' }, links: report.list(), off,
+        folders: folders.view(), queued, tasks: tasks.map(t => ({ ...t, step: redact(t.step) })), history: history.list.slice(-500), lines,
+      }
+    },
+    actions: {
+      async save(a) { await brain.save(a.engine, a.options); log(`AI를 바꿨습니다: ${brain.title()} · ${brain.model() || '기본 모델'}`); void report.check() },
+      models: async a => ({ models: await brain.models(a.engine, a.options) }),
+      press: async a => ({ said: await brain.press(a.engine, a.id, a.options) }),
+      folders(a) {
+        const r = folders.save(a), name = { write: '쓰기', delete: '지우기', run: '실행하기' }
+        log(`비서가 읽을 폴더를 바꿨습니다: ${r.folders.map(x => `${x.path}(${['읽기', ...x.can.map(k => name[k])].join(', ')})`).join(', ') || '없음'}. 막은 경로 ${r.blocks.length}개`)
+      },
+      check: () => report.check(),
+      stop(a) { if (typeof a.talk === 'string' && desk.has(a.talk)) desk.stop(a.talk, 'stop') },
+    },
+  })
 
   // ---------- 서버의 소식 기다리기 ----------
   const leaving = new AbortController()
@@ -71,7 +100,14 @@ export async function openApp(conf: Config, log: (...a: unknown[]) => void, { sl
     leaving.signal.addEventListener('abort', end, { once: true })
   })
   async function listen(): Promise<number> {
-    const can = [...(engine.can.chat ? ['chat'] : []), 'pre', 'event', 'cue', 'link'], seen = new Set<string>()
+    if (!brain.engine) {
+      const how = '쓸 AI를 고르지 않아 아직 연결하지 않았습니다'
+      if (dashboard.port === null) { log(`${how}. .env에 ENGINE을 적으세요. 고를 수 있는 것: ${Object.keys(engines).join(', ')}`); return 1 }
+      wire.error = how
+      log(`${how}. 대시보드에서 고르세요`)
+      await Promise.race([brain.picked, new Promise(ok => leaving.signal.addEventListener('abort', ok, { once: true }))])
+    }
+    const can = ['chat', 'pre', 'event', 'cue', 'link'], seen = new Set<string>() // 채팅에서 쓸 수 없는 AI면 desk가 까닭을 답한다. AI는 도중에 바뀔 수 있다
     let on = false, ack: object = {}, wait = slow
     while (!leaving.signal.aborted) try {
       if (!on) {
@@ -81,11 +117,13 @@ export async function openApp(conf: Config, log: (...a: unknown[]) => void, { sl
         ack = {}
         adopt(hi.link)
         on = true
-        log(`연결했습니다: ${conf.url.origin} · ${engine.name}`)
+        log(`연결했습니다: ${conf.url.origin} · ${brain.title()}`)
         void report.check()
       }
       const r = await client.wait(ack)
       wait = slow
+      wire.on = true
+      wire.error = ''
       adopt(r.link)
       // 받은 것은 다음 요청에서 받았다고 알린다. 답이 도중에 사라져도 서버가 다시 준다
       ack = { msgs: r.msgs.map(m => [m.talk, m.n]), asks: r.answers.map(a => a.id), stops: r.stops, drops: r.drops, check: r.check === true, ...(r.link && { link: r.link.n }) }
@@ -102,6 +140,8 @@ export async function openApp(conf: Config, log: (...a: unknown[]) => void, { sl
       }
     } catch (e) {
       if (leaving.signal.aborted) break
+      wire.on = false
+      wire.error = (e as Error).message
       if (e instanceof Disconnected && on) {
         log(e.message)
         on = false
@@ -124,11 +164,12 @@ export async function openApp(conf: Config, log: (...a: unknown[]) => void, { sl
   const close = () => (closing ??= (async () => {
     leaving.abort()
     clearInterval(timer)
+    await dashboard.close()
     await desk.close()
     await client.bye()
-    await engine.close?.()
+    await brain.close()
     await bridge.close()
   })())
   const done = listen().then(async code => { await close(); return code })
-  return { done, close: async () => { await close(); await done } }
+  return { done, port: dashboard.port, close: async () => { await close(); await done } }
 }

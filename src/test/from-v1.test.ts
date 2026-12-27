@@ -37,7 +37,7 @@ test('v1의 세션, 끝내지 못한 말, 지난 이야기, 권한, 일한 기�
   for (const k of ['ollama', 'lmstudio']) assert.deepEqual(localTalks(path.join(x.data, 'engines', k)).read(talks.get('b').sessions[k]!), SAID)
   assert.match(talks.missed('b', 'claude'), /주인: 상자/)
   assert.deepEqual(fs.readdirSync(path.join(x.data, 'talks')).sort(), ['a.json', 'b.json', 'chat.json'])
-  assert.deepEqual(openHistory(path.join(x.data, 'history.json')).list.map(h => [h.engine, h.end, 'model' in h]), [['claude', 'done', false], ['lmstudio', 'error', false]])
+  assert.deepEqual(openHistory(path.join(x.data, 'history.json')).list.map(h => [h.engine, h.end, h.model]), [['claude', 'done', 'opus'], ['lmstudio', 'error', 'x']])
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(x.data, 'powers.json'), 'utf8')), { [x.root]: ['write'] })
   for (const f of ['talks/a.json', 'powers.json', 'history.json']) assert.equal(fs.statSync(path.join(x.data, f)).mode & 0o777, 0o600)
   assert.match(x.out.join(), /대화 3개, 권한을 준 폴더 1개, 일한 기록 2개/)

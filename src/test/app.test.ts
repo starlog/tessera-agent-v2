@@ -22,14 +22,14 @@ const temp = (t: TestContext) => { const d = fs.realpathSync(fs.mkdtempSync(path
 function envOf(dir: string, url: string, more: Record<string, string> = {}): Record<string, string> {
   const bin = path.join(dir, 'claude.sh')
   fs.writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${FAKE}' "$@"\n`, { mode: 0o755 })
-  return { TESSERA_URL: url, TESSERA_KEY: KEY, ENGINE: 'claude', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), ...more }
+  return { TESSERA_URL: url, TESSERA_KEY: KEY, ENGINE: 'claude', DASHBOARD_PORT: '0', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), ...more }
 }
 async function open(t: TestContext, more: Record<string, string> = {}, ready?: (w: Awaited<ReturnType<typeof fakeServer>>, dir: string) => void) {
   const dir = temp(t), w = await fakeServer(), out: string[] = []
   t.after(() => w.close())
   ready?.(w, dir)
   const start = async () => {
-    const app = await openApp(readConfig(envOf(dir, w.url, more)), (...a) => { out.push(a.map(String).join(' ')) }, { slow: 20 })
+    const app = await openApp(readConfig(envOf(dir, w.url, more)), s => { out.push(s) }, { slow: 20 })
     t.after(() => app.close())
     return app
   }
@@ -209,7 +209,8 @@ test('막은 연결과 켜 두는 시간을 받고, 받았다고 알린다', asy
 
 test('설정이 틀리면 무엇을 고칠지 알린다. 기본 엔진은 없다', async t => {
   const dir = temp(t), read = (more: Record<string, string>) => () => readConfig(envOf(dir, 'http://localhost:1/', more))
-  assert.throws(read({ ENGINE: '' }), /쓸 AI를 고르지 않았습니다[^]*claude, ollama, lmstudio/)
+  assert.throws(read({ DASHBOARD_PORT: 'x' }), /DASHBOARD_PORT/)
+  assert.equal(read({ DASHBOARD_PORT: '' })().port, 7420)
   assert.throws(read({ ENGINE: 'constructor' }), /없는 엔진/)
   assert.throws(read({ TESSERA_KEY: '' }), /TESSERA_KEY가 없습니다/)
   assert.throws(read({ TESSERA_URL: 'http://example.com/' }), /https로/)
