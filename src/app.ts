@@ -6,7 +6,7 @@ import { openBrain } from './core/brain.ts'
 import { openBridge } from './core/bridge.ts'
 import { openDesk } from './core/desk.ts'
 import { copyFromV1 } from './core/from-v1.ts'
-import { openHistory } from './core/history.ts'
+import { daysOf, openHistory } from './core/history.ts'
 import { openReport } from './core/report.ts'
 import { openTalks } from './core/talks.ts'
 import { openDashboard } from './dashboard/server.ts'
@@ -77,7 +77,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       const { queued, tasks } = desk.state()
       return {
         origin: conf.url.origin, link: wire, uptime: process.uptime(), ai: brain.view(), health: report.health && { ok: report.health.ok, why: report.health.why ?? '' }, links: report.list(), off,
-        folders: folders.view(), queued, tasks: tasks.map(t => ({ ...t, step: redact(t.step) })), history: history.list.slice(-500), lines,
+        folders: folders.view(), queued, tasks: tasks.map(t => ({ ...t, step: redact(t.step) })), history: history.list.slice(-30), days: daysOf(history.list), lines,
       }
     },
     actions: {

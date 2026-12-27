@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { copyFromV1 } from '../core/from-v1.ts'
-import { openHistory } from '../core/history.ts'
+import { daysOf, openHistory } from '../core/history.ts'
 import { openTalks } from '../core/talks.ts'
 import { openTalks as localTalks } from '../engines/local/talks.ts'
 import { openPowers } from '../policy/powers.ts'
@@ -40,6 +40,7 @@ test('v1의 세션, 끝내지 못한 말, 지난 이야기, 권한, 일한 기�
   assert.deepEqual(openHistory(path.join(x.data, 'history.json')).list.map(h => [h.engine, h.end, h.model]), [['claude', 'done', 'opus'], ['lmstudio', 'error', 'x']])
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(x.data, 'powers.json'), 'utf8')), { [x.root]: ['write'] })
   for (const f of ['talks/a.json', 'powers.json', 'history.json']) assert.equal(fs.statSync(path.join(x.data, f)).mode & 0o777, 0o600)
+  assert.match(x.out.join(), /기록 1개는 어느 AI의 것인지/)
   assert.match(x.out.join(), /대화 3개, 권한을 준 폴더 1개, 일한 기록 2개/)
 })
 
@@ -54,6 +55,12 @@ test('한 번만 옮긴다. v2에서 지운 대화가 돌아오지 않고, 이�
   openTalks(path.join(x.data, 'talks')).drop('b')
   x.copy()
   assert.ok(!fs.existsSync(path.join(x.data, 'talks/b.json')))
+})
+
+test('며칠의 합계는 일이 많아도 빠짐없이 센다', () => {
+  const now = new Date(2026, 0, 3, 12), row = (d: number, h: number, end = 'done') => ({ at: new Date(2026, 0, d, h).getTime(), talk: 'a', end, sec: 2, tools: 0, input: 3, output: 1, engine: 'claude' })
+  const days = daysOf([row(1, 23), row(2, 0), row(2, 23, 'error'), ...Array.from({ length: 1500 }, () => row(3, 9))], 2, now)
+  assert.deepEqual(days.map(d => [d.jobs, d.done, d.errors, d.sec, d.input, d.output]), [[2, 1, 1, 4, 6, 2], [1500, 1500, 0, 3000, 4500, 1500]])
 })
 
 test('도중에 꺼졌으면 이어서 옮기고, 기록이 두 번 쌓이지 않는다', t => {

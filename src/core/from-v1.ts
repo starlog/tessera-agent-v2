@@ -64,6 +64,8 @@ export function copyFromV1(old: string, data: string, log: (...a: unknown[]) => 
     const { model, ...rest } = x, name = String(model).split(' · ')[1]
     return [{ ...rest, engine, ...(name && name !== '기본' && { model: name }) } as Done]
   })
+  const lost = Array.isArray(past) ? past.length - done.length : 0
+  if (lost) log(`v1의 일한 기록 ${lost}개는 어느 AI의 것인지 알 수 없어 옮기지 않았습니다`)
   if (done.length) {
     const mine: Done[] = Array.isArray(now) ? now : [], has = new Set(mine.map(x => `${x.at}:${x.talk}`))
     saveJson(file, [...done.filter(x => !has.has(`${x.at}:${x.talk}`)), ...mine].sort((a, b) => a.at - b.at))

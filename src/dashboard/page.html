@@ -224,34 +224,33 @@ $('folder-undo').onclick = async () => { try { S = await api('state'); sayFolder
 
 // ---------- 상태 ----------
 function drawBars() {
-  const day = t => new Date(t).toDateString()
-  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { d, L: S.history.filter(h => day(h.at) === d.toDateString()) } }), top = Math.max(1, ...days.map(x => x.L.length))
+  const top = Math.max(1, ...S.days.map(x => x.jobs))
   const tip = el('div'), hide = () => { tip.hidden = true }
   tip.id = 'tip'
   tip.hidden = true
-  $('bars').replaceChildren(...days.map(({ d, L }) => {
-    const x = el('div', undefined, 'day'), bar = el('i'), name = `${d.getMonth() + 1}/${d.getDate()}`
-    const text = `${name} · 맡은 일 ${L.length}개 · 오류 ${L.filter(h => h.end === 'error').length}개 · ${dur(L.reduce((a, h) => a + h.sec, 0))}`
-    bar.style.height = `${L.length / top * 65}%`
+  $('bars').replaceChildren(...S.days.map(one => {
+    const x = el('div', undefined, 'day'), bar = el('i'), d = new Date(one.at), name = `${d.getMonth() + 1}/${d.getDate()}`
+    const text = `${name} · 맡은 일 ${one.jobs}개 · 오류 ${one.errors}개 · ${dur(one.sec)}`
+    bar.style.height = `${one.jobs / top * 65}%`
     x.tabIndex = 0
     x.setAttribute('role', 'img')
     x.setAttribute('aria-label', text)
     x.onmouseenter = x.onfocus = () => { tip.textContent = text; tip.hidden = false; const w = tip.offsetWidth / 2; tip.style.left = `${Math.max(w, Math.min($('bars').offsetWidth - w, x.offsetLeft + x.offsetWidth / 2))}px` }
     x.onmouseleave = x.onblur = hide
-    x.append(el('span', String(L.length)), bar, el('span', name))
+    x.append(el('span', String(one.jobs)), bar, el('span', name))
     return x
   }), tip)
 }
 let drawn = ''
 function draw() {
-  const day = t => new Date(t).toDateString(), L = S.link
+  const L = S.link
   $('link').textContent = L.on ? `${S.origin}에 연결됨 · 켠 지 ${dur(S.uptime)}` : L.error || '연결하고 있습니다'
   $('link').className = L.on || !L.error ? 'soft' : 'err'
   $('now').textContent = S.ai.engine ? `지금: ${kindOf(S.ai.engine)?.title}, ${S.ai.model || '기본 모델'}. 바꾸면 다음에 시작하는 일부터 쓰고, 하던 대화는 이어집니다.` : '아직 고르지 않았습니다. 고르고 저장하면 게임에 연결합니다.'
-  const today = S.history.filter(h => day(h.at) === day(Date.now())), count = e => today.filter(h => h.end === e).length, sum = k => today.reduce((a, h) => a + (h[k] || 0), 0)
+  const today = S.days.at(-1)
   $('stats').replaceChildren(...[
-    ['오늘 끝낸 일', `${count('done')}개`], ['오늘 오류', `${count('error')}개`], ['평균 걸린 시간, 오늘', today.length ? dur(sum('sec') / today.length) : '없음'],
-    ['읽은 토큰, 오늘', short(sum('input'))], ['쓴 토큰, 오늘', short(sum('output'))], ['하는 일 + 기다리는 일', `${S.tasks.length} + ${S.queued}`],
+    ['오늘 끝낸 일', `${today.done}개`], ['오늘 오류', `${today.errors}개`], ['평균 걸린 시간, 오늘', today.jobs ? dur(today.sec / today.jobs) : '없음'],
+    ['읽은 토큰, 오늘', short(today.input)], ['쓴 토큰, 오늘', short(today.output)], ['하는 일 + 기다리는 일', `${S.tasks.length} + ${S.queued}`],
   ].map(([t, v]) => { const d = el('div'); d.append(el('b', v), el('span', t, 'soft')); return d }))
   if (!document.activeElement?.closest('#tasks')) $('tasks').replaceChildren(...(S.tasks.length ? S.tasks.map(t => {
     const li = el('li'), d = el('div'), b = el('button', '멈추기')
@@ -264,12 +263,12 @@ function draw() {
   $('health').textContent = h ? h.why : S.ai.engine ? '확인하고 있습니다' : ''
   $('health').className = h && !h.ok ? 'gap err' : 'soft gap'
   $('links').replaceChildren(...(S.links.length ? S.links.map(t => { const li = el('li'), cut = S.off.includes(t.name); li.append(el('span', t.name), el('span', cut ? '게임에서 막아 둠' : LINK[t.state] || t.state, cut || t.state === 'on' || t.state === 'wait' ? 'soft' : 'err')); return li }) : [el('li', '연결된 도구가 없습니다. mcp.json에 적은 것도 여기에 나옵니다.', 'soft')]))
-  const key = JSON.stringify([S.history.length, S.history.at(-1), day(Date.now())])
+  const key = JSON.stringify([S.history.at(-1), S.days])
   if (key !== drawn) { // 바뀌었을 때만 다시 그려, 보고 있던 것이 사라지지 않게 한다
     drawn = key
     drawBars()
     $('none').hidden = S.history.length > 0
-    $('history').replaceChildren(...S.history.slice(-30).reverse().map(x => {
+    $('history').replaceChildren(...S.history.toReversed().map(x => {
       const r = el('tr')
       for (const v of [new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.talk, END[x.end] || x.end, dur(x.sec), `${x.tools}번`, n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
       if (x.end === 'error') r.children[2].className = 'err'
