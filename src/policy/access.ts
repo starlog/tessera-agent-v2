@@ -8,7 +8,7 @@ export type Level = 'off' | 'ask' | 'allow'
 export interface Access {
   /** basic이면 아래에 무엇이 적혀 있든 세계의 도구만 쓴다 */
   level: 'basic' | 'custom'
-  /** 일하는 폴더와 '읽을 폴더'에 적은 곳 */
+  /** off이면 어느 폴더도 쓰지 않는다. ask와 allow는 일하는 폴더를 읽을 때의 것이고, 더한 폴더는 powers.json에 따로 적는다 */
   files: Level
   search: Level
   fetch: Level

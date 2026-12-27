@@ -99,8 +99,9 @@ test('읽을 폴더: 넓거나 숨은 곳과 비서의 것은 열지 않고, 규
   at('.hidden')
   fs.symlinkSync(own, path.join(root, 'link'))
   fs.writeFileSync(settings, JSON.stringify({ other: 1, permissions: { allow: ['Read'], deny: ['Bash', 'Read(**/.env)', 'Read(old/**)'], additionalDirectories: ['/이미/없는/곳'] } }))
-  const f = openFolders({ settings, store, cwd: work, own: [own, settings, work] }), now = () => { const v = f.view(); assert.ok('rev' in v); return v }
-  const save = (folders: object[], blocks: string[] = []) => f.save({ rev: now().rev, folders, blocks }), F = (p: string, ...can: string[]) => ({ path: p, can })
+  let careful = false
+  const f = openFolders({ settings, store, cwd: work, own: [own, settings, work], careful: () => careful }), now = () => { const v = f.view(); assert.ok('rev' in v); return v }
+  const save = (folders: object[], blocks: string[] = []) => f.save({ rev: now().rev, folders, blocks }), F = (p: string, ...can: string[]) => ({ path: p, can, ask: ['read', 'delete'] })
   assert.deepEqual(now().blocks, ['old/**'])
   for (const [L, re] of [
     [[F('code')], /전체 경로/], [[F('/')], /너무 넓습니다/], [[F('~')], /너무 넓습니다/], [[F(path.join(root, '.hidden'))], /숨은 폴더/], [[F('~/Library/Fonts')], /폴더가 없습니다|Library/], [[F(path.join(root, '없음'))], /폴더가 없습니다/],
@@ -109,13 +110,23 @@ test('읽을 폴더: 넓거나 숨은 곳과 비서의 것은 열지 않고, 규
   for (const b of ['/etc', '~/x', '../x', './x', 'a)b', '!x', 'code/data/**']) assert.throws(() => save([F(code)], [b]), BadFolder, b)
   assert.throws(() => f.save({ rev: '옛것', folders: [], blocks: [] }), /그사이/)
 
+  const inner = at('code/in'), wide = { path: code, can: ['write'], ask: ['write'] }
+  for (const x of [{ path: inner, can: ['write'], ask: ['read', 'write'] }, { path: inner, can: [], ask: [] }]) assert.throws(() => save([wide, x]), /더 막을 수 없습니다/, '안쪽을 더 막은 것처럼 보이지 않게 한다')
+  save([F('/이미/없는/곳'), wide, { path: inner, can: ['write', 'delete'], ask: [] }])
   save([F('/이미/없는/곳'), F(code, 'delete', 'write')], ['data/**', ' '])
   const s = JSON.parse(fs.readFileSync(settings, 'utf8'))
   assert.equal(s.other, 1)
   assert.deepEqual([s.permissions.allow, s.permissions.additionalDirectories, s.permissions.blockReadsOutsideWorkingDirectories], [['Read'], ['/이미/없는/곳', code], true])
   assert.ok(['Bash', 'Read(data/**)', 'Read(./.tessera/**)', 'Read(**/.env)', 'Read(**/mcp.json)'].every(r => s.permissions.deny.includes(r)) && !s.permissions.deny.includes('Read(old/**)'))
-  assert.deepEqual(JSON.parse(fs.readFileSync(store, 'utf8')), { [code]: ['write', 'delete'] })
-  assert.deepEqual(openPowers(settings, store, [own])().folders, [F(code, 'write', 'delete')])
+  assert.deepEqual(JSON.parse(fs.readFileSync(store, 'utf8')), { '/이미/없는/곳': { can: [], ask: ['read', 'delete'] }, [code]: { can: ['write', 'delete'], ask: ['read', 'delete'] } })
+  const powers = openPowers(settings, store, [own], () => careful)
+  assert.deepEqual(powers().folders, [F('/이미/없는/곳'), F(code, 'write', 'delete')])
+  // 옛 모양으로 적힌 것은 일하는 폴더를 따르고, 모르는 모양은 묻는다
+  for (const [v, slow, ask] of [[['write'], false, []], [['write'], true, ['read', 'write', 'delete']], [{ can: ['write'] }, false, ['read', 'write', 'delete']]] as const) {
+    careful = slow
+    fs.writeFileSync(store, JSON.stringify({ [code]: v }))
+    assert.deepEqual([powers().folders[1], now().folders[1]], [{ path: code, can: ['write'], ask }, { path: code, can: ['write'], ask }])
+  }
 })
 
 test('허락을 물을 것이 생기면 화면에 바로 알린다. 다른 웹 페이지는 듣지 못한다', async t => {

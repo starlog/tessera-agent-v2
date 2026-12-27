@@ -10,6 +10,7 @@ export default tool({
   doing: '파일을 고치고 있어요',
   destroys: true,
   needs: 'write',
+  stricter: ({ files }, { path }) => (files.asks(path, 'write') ? 'ask' : 'allow'),
   run(input, { files, log }) {
     const r = files.edit(input)
     log(`file_edit: ${r.path}`)

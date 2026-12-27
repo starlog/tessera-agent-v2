@@ -10,6 +10,7 @@ export default tool({
   doing: '파일을 휴지통으로 옮기고 있어요',
   destroys: true,
   needs: 'delete',
+  stricter: ({ files }, { path }) => (files.asks(path, 'delete') ? 'ask' : 'allow'),
   run(input, { files, log }) {
     const r = files.remove(input)
     log(`file_delete: ${r.deleted}`)

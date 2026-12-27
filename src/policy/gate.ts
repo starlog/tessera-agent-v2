@@ -2,11 +2,12 @@
 import type { Ask } from '../engines/types.ts'
 import type { Question, TalkServer } from '../protocol/server.ts'
 import { BadTool, plainDetail, type Ready, type Tool } from '../tools/tool.ts'
+import type { Powers } from '../files.ts'
 import { t, type Lang } from '../words.ts'
 import { levelFor, type Access } from './access.ts'
 import type { Approvals } from './approvals.ts'
 import type { Asks } from './asks.ts'
-import { foreignTitle, READING, strays } from './foreign.ts'
+import { calm, foreignTitle, READING, strays } from './foreign.ts'
 import { readRules } from './read-rules.ts'
 import { redact } from './redact.ts'
 import { strings } from './powers.ts'
@@ -34,13 +35,15 @@ export interface GateOptions {
   access(): Access
   /** 주인이 연결한 도구의 이름들 */
   connections(): string[]
+  /** 더한 폴더. 부를 때마다 읽는다 */
+  powers: Powers
 }
 
 const LONGEST = 3900, LOCAL_LONGEST = 20_000 // 승인 화면에 다 보이는 길이. 게임, 대시보드
 /** 비서의 도구를 MCP로 줄 때의 서버 이름. settings.json의 규칙도 이 이름으로 적는다 */
 export const SERVER = 'studio'
 
-export function openGate({ approvals, asks, permissions, cwd, access, connections }: GateOptions) {
+export function openGate({ approvals, asks, permissions, cwd, access, connections, powers }: GateOptions) {
   /** 묻지 않고 하는 일에도 건다 */
   function clean(detail: string): void {
     // 가린 글을 보고 승인하면 실제로는 가리지 않은 것이 나간다. 본 것과 하는 일이 다르지 않게 묻지 않고 거절한다
@@ -73,7 +76,8 @@ export function openGate({ approvals, asks, permissions, cwd, access, connection
       let rule
       try { rule = ruleOf(permissions(), `mcp__${SERVER}__${tool.name}`) ?? tool.rule } catch { throw new BadTool('settings.json을 읽을 수 없어 하지 않았습니다. 주인에게 알리세요') }
       if (rule === 'allow') rule = ready.rule ?? 'allow'
-      if (rule === 'allow' && tool.local && access().files !== 'allow') rule = 'ask'
+      // 더한 폴더에 쓰고 지우는 일은 폴더마다 정한 것을 도구가 알려 준다(stricter). 나머지는 일하는 폴더의 것을 따른다
+      if (rule === 'allow' && tool.local && (!tool.needs || tool.needs === 'run') && access().files !== 'allow') rule = 'ask'
       if (rule === 'allow') return
       if (rule === 'deny') throw new BadTool('막아 둔 도구입니다')
       await askOwner({ tool: t(to.lang, tool.title), detail: ready.detail(), ...(ready.kind && { kind: ready.kind }), ...(tool.local && { local: true }), ...(ready.items !== undefined && { items: ready.items }) }, to)
@@ -93,6 +97,10 @@ export function openGate({ approvals, asks, permissions, cwd, access, connection
         if (level === 'off') throw new BadTool('주인이 허락하지 않은 도구입니다. 주인에게 묻지도 않았습니다. 필요하면 비서를 켜 둔 컴퓨터의 대시보드에서 접근 수준을 바꾸면 된다고 알리세요')
         const detail = tool === 'Bash' ? `${values.description ? `${values.description}\n` : ''}${values.command}` : plainDetail(undefined, input ?? {})
         if (level === 'allow') { clean(detail); return { ok: true } }
+        if (reading) { // 묻는 폴더가 하나라도 있으면 읽을 때마다 여기로 온다. 묻지 않기로 한 폴더 안의 것은 그냥 지나간다
+          const all = [{ path: cwd, ask: access().files !== 'allow' }, ...powers().folders.map(f => ({ path: f.path, ask: f.ask.includes('read') }))]
+          if (all.some(f => f.ask) && calm(cwd, tool, values, all.filter(f => !f.ask).map(f => f.path))) { clean(detail); return { ok: true } }
+        }
         await askOwner({ tool: t(to.lang, foreignTitle(tool)), detail, local: true }, to)
         if (levelFor(access(), tool, connections()) === 'off') throw new BadTool('그사이 주인이 막았습니다')
         return { ok: true }

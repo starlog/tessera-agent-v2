@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { within, type Folder, type Power } from '../files.ts'
+import { within, type Asked, type Folder, type Power } from '../files.ts'
 import { loadJson, saveJson } from '../store.ts'
-import { ALL, guard, LOCKED, strings } from './powers.ts'
+import { ALL, ASKED, folderOf as entryOf, guard, LOCKED, strings } from './powers.ts'
 import { readRules } from './read-rules.ts'
 
 /** 이용자가 고칠 수 있는 문제다. 글을 그대로 화면에 보인다 */
@@ -19,12 +19,12 @@ const free = (rule: string) => { const v = pathOf(rule); return v !== undefined 
 
 export interface FolderView { folders: Folder[]; blocks: string[]; rev: string }
 
-/** settings: 읽을 폴더와 막을 경로, store: 폴더마다 허락한 일(이 컴퓨터에만 둔다) */
-export function openFolders({ settings, store, cwd, own }: { settings: string; store: string; cwd: string; own: string[] }) {
+/** settings: 읽을 폴더와 막을 경로, store: 폴더마다 허락한 일(이 컴퓨터에만 둔다), careful: 일하는 폴더를 읽을 때 묻는가 */
+export function openFolders({ settings, store, cwd, own, careful }: { settings: string; store: string; cwd: string; own: string[]; careful(): boolean }) {
   const canRun = process.platform === 'darwin'
   function look(permissions: any): FolderView {
     const can = loadJson(store) ?? {}
-    const folders = strings(permissions?.additionalDirectories).map(f => ({ path: f, can: Object.hasOwn(can, f) ? ALL.filter(k => strings(can[f]).includes(k)) : [] }))
+    const folders = strings(permissions?.additionalDirectories).map(f => entryOf(f, can, careful()))
     const blocks = strings(permissions?.deny).filter(free).map(r => pathOf(r)!)
     return { folders, blocks, rev: createHash('sha256').update(JSON.stringify([folders, blocks])).digest('hex').slice(0, 16) }
   }
@@ -59,13 +59,13 @@ export function openFolders({ settings, store, cwd, own }: { settings: string; s
 
   return {
     view() {
-      try { return { ...look(load().permissions), locked: LOCKED, canRun, file: settings } } catch (e) { return { error: `${settings}을 읽을 수 없습니다: ${(e as Error).message}` } }
+      try { return { ...look(load().permissions), work: cwd, locked: LOCKED, canRun, file: settings } } catch (e) { return { error: `${settings}을 읽을 수 없습니다: ${(e as Error).message}` } }
     },
     save(a: Record<string, unknown>): FolderView {
       const all = load(), p = (all.permissions ??= {}), now = look(p), strong = guard(own)
       if (a.rev !== now.rev) bad('그사이 설정이 바뀌었습니다. 되돌리기를 누르고 다시 하세요')
-      if (!Array.isArray(a.folders) || a.folders.some(x => typeof x?.path !== 'string' || !Array.isArray(x.can) || x.can.some((k: Power) => !ALL.includes(k)))) bad('폴더를 읽을 수 없습니다')
-      const next = new Map<string, Power[]>()
+      if (!Array.isArray(a.folders) || a.folders.some(x => typeof x?.path !== 'string' || !Array.isArray(x.can) || x.can.some((k: Power) => !ALL.includes(k)) || !Array.isArray(x.ask) || x.ask.some((k: Asked) => !ASKED.includes(k)))) bad('폴더를 읽을 수 없습니다')
+      const next = new Map<string, Folder>()
       for (const x of a.folders as Folder[]) {
         const v = x.path.trim()
         if (!v) continue
@@ -73,9 +73,12 @@ export function openFolders({ settings, store, cwd, own }: { settings: string; s
         if (next.has(f)) bad(`${v}: 두 번 적었습니다`)
         if (x.can.length && !strong(f)) bad(`${f}: 비서의 프로그램이나 설정이 있는 곳이라 읽기만 허락할 수 있습니다`)
         if (x.can.includes('run') && !canRun) bad('실행하기는 macOS에서만 됩니다')
-        next.set(f, ALL.filter(k => x.can.includes(k)))
+        next.set(f, { path: f, can: ALL.filter(k => x.can.includes(k)), ask: ASKED.filter(k => x.ask.includes(k)) })
       }
       if (next.size > MOST) bad(`폴더는 ${MOST}개까지 적을 수 있습니다`)
+      // 바깥 폴더의 허락으로 안쪽도 할 수 있으므로, 안쪽을 더 막은 것처럼 보이게 두지 않는다
+      const rank = (x: Folder, k: Asked | 'run') => (k !== 'read' && !x.can.includes(k) ? 0 : k !== 'run' && x.ask.includes(k) ? 1 : 2)
+      for (const a of next.values()) for (const b of next.values()) if (a !== b && within(a.path, b.path) && ([...ASKED, 'run'] as const).some(k => rank(b, k) < rank(a, k))) bad(`${b.path}: 바깥의 ${a.path}에서 허용한 일을 여기서 더 막을 수 없습니다. 바깥 폴더를 좁히거나 막을 경로에 적으세요`)
       const folders = [...next.keys()], blocks = blocksOf(a.blocks).map(v => (now.blocks.includes(v) ? v : blockOf(v, folders)))
 
       p.additionalDirectories = folders
@@ -84,7 +87,7 @@ export function openFolders({ settings, store, cwd, own }: { settings: string; s
       p.blockReadsOutsideWorkingDirectories = true
       const real = fs.realpathSync(settings)
       saveJson(real, all, { mode: fs.statSync(real).mode & 0o777, pretty: true })
-      saveJson(store, Object.fromEntries([...next].filter(([, can]) => can.length)))
+      saveJson(store, Object.fromEntries([...next].map(([f, { can, ask }]) => [f, { can, ask }])))
       return look(p)
     },
   }

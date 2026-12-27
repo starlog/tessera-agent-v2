@@ -143,7 +143,7 @@ export function openDesk(o: DeskOptions) {
         system: (open ? o.prompts.chat : o.prompts.work + tellAccess(access)) + tongue(t.lang), cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
         ...(rec.sessions[engine.name] && { session: rec.sessions[engine.name] }),
         ...(!open && { memo }),
-        ...(access.level === 'custom' && { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' && { ask: true }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } }),
+        ...(access.level === 'custom' && { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' ? { ask: 'all' as const } : o.powers().folders.some(f => f.ask.includes('read')) && { ask: 'some' as const }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } }),
         onMore(take) { if (engine.can.steer) t.add = take },
       }
       try {

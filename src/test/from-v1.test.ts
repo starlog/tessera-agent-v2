@@ -91,5 +91,5 @@ test('옮겨 온 권한이라도 비서의 프로그램이나 설정과 겹치�
   const L = [ok, up, own, inner, conf]
   fs.writeFileSync(settings, JSON.stringify({ permissions: { additionalDirectories: L } }))
   fs.writeFileSync(store, JSON.stringify(Object.fromEntries(L.map(f => [f, ['write', 'run']]))))
-  assert.deepEqual(openPowers(settings, store, [own, settings])().folders, [{ path: ok, can: ['write', 'run'] }])
+  assert.deepEqual(openPowers(settings, store, [own, settings], () => false)().folders.filter(x => x.can.length), [{ path: ok, can: ['write', 'run'], ask: [] }])
 })

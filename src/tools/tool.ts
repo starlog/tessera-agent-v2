@@ -64,7 +64,7 @@ interface Definition<I extends object, P> {
   /** 이 컴퓨터의 파일을 읽는다. needs나 bare를 적은 도구는 적지 않아도 된다. 접근 수준에서 파일을 허락했을 때만 보이고, 미리 승인할 수 없다 */
   local?: true
   /** 이번 부름에만 rule보다 엄한 허락이 있으면 준다 */
-  stricter?(ctx: ToolContext): Rule
+  stricter?(ctx: ToolContext, input: I): Rule
   /** 승인을 묻기 전에 한다. 안 될 일이면 여기서 BadTool을 던져 주인에게 묻지 않는다. 돌려준 값은 승인 화면과 실행이 함께 쓰므로 본 것과 하는 일이 같다 */
   prepare?(input: I, ctx: ToolContext): P | Promise<P>
   /** 승인 화면에서 입력 앞에 붙일 말. 주인의 언어로 옮겨 보인다 */
@@ -136,7 +136,7 @@ export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool
         detail: () => (d.detail ? d.detail(input, ctx, ready) : plainDetail(d.note && ctx.tr(d.note), input)),
         ...(kind && { kind }),
         ...(d.items && { items: d.items(input) }),
-        ...(d.stricter && { rule: d.stricter(ctx) }),
+        ...(d.stricter && { rule: d.stricter(ctx, input) }),
         async run() {
           const out: Reply | unknown = d.run ? await d.run(input, ctx, ready) : await ctx.server.make(d.name, input, d.ms)
           return out instanceof Shown ? out.content : [text(out)]

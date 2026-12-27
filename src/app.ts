@@ -48,13 +48,13 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
   const permissions = () => JSON.parse(fs.readFileSync(conf.settings, 'utf8')).permissions, reads = () => readRules(permissions())
   const brain = openBrain({ kinds: engines, file: path.join(conf.data, 'engine.json'), first: conf, home: name => ({ dir: path.join(conf.data, 'engines', name), settings: conf.settings }) }), bridge = await openBridge(), client = openClient(conf.url, conf.key, { slow })
   const own = [ROOT, conf.settings, conf.cwd], store = path.join(conf.data, 'powers.json')
-  const powers = openPowers(conf.settings, store, own), folders = openFolders({ settings: conf.settings, store, cwd: conf.cwd, own })
+  const access = openAccess(path.join(conf.data, 'access.json')), careful = () => access.view().files !== 'allow'
+  const powers = openPowers(conf.settings, store, own, careful), folders = openFolders({ settings: conf.settings, store, cwd: conf.cwd, own, careful })
   const files = openFiles({ powers, trash: path.join(conf.data, 'trash'), secret: [fs.realpathSync.native(path.dirname(conf.data))] })
-  const access = openAccess(path.join(conf.data, 'access.json'))
   log(`접근 수준: ${access.now().level === 'custom' ? '맞춤' : '기본(세계의 도구만)'}`)
   const approvals = openApprovals(), asks = openAsks({ log }), history = openHistory(path.join(conf.data, 'history.json')), talks = openTalks(path.join(conf.data, 'talks'))
   const report = openReport({ client, brain, own: Object.keys(conf.servers), access: access.now, history, log })
-  const gate = openGate({ approvals, asks, permissions, cwd: conf.cwd, access: access.now, connections: report.names })
+  const gate = openGate({ approvals, asks, permissions, cwd: conf.cwd, access: access.now, connections: report.names, powers })
   let warm = 0
 
   const desk = openDesk({
@@ -90,7 +90,8 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       press: async (a, lang) => ({ said: say(lang, await brain.press(a.engine, a.id, a.options)) }),
       folders(a) {
         const r = folders.save(a), name = { write: '쓰기', delete: '지우기', run: '실행하기' }
-        log(`비서가 읽을 폴더를 바꿨습니다: ${r.folders.map(x => `${x.path}(${['읽기', ...x.can.map(k => name[k])].join(', ')})`).join(', ') || '없음'}. 막은 경로 ${r.blocks.length}개`)
+        log(`비서가 쓸 폴더를 바꿨습니다: ${r.folders.map(x => `${x.path}(${[`읽기${x.ask.includes('read') ? '(묻기)' : ''}`, ...x.can.map(k => name[k] + (k === 'run' || x.ask.includes(k) ? '(묻기)' : ''))].join(', ')})`).join(', ') || '없음'}. 막은 경로 ${r.blocks.length}개`)
+        return { rev: r.rev }
       },
       access(a) {
         const was = access.now(), saved = access.save(a), now = access.now(), use = Object.keys(saved.links).filter(k => saved.links[k]!.read !== 'off' || saved.links[k]!.write !== 'off')

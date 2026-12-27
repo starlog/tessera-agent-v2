@@ -8,7 +8,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { openBridge } from '../core/bridge.ts'
 import { openToolbox, type ToolJob } from '../core/toolbox.ts'
 import type { ToolResult } from '../engines/types.ts'
-import { openFiles, type Power } from '../files.ts'
+import { openFiles, type Asked, type Power } from '../files.ts'
 import { openAsks } from '../policy/asks.ts'
 import { openApprovals } from '../policy/approvals.ts'
 import { BASIC, covers, levelFor, openAccess, type Access } from '../policy/access.ts'
@@ -31,7 +31,7 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
   for (const d of [cwd, yard]) fs.mkdirSync(d)
   const w = {
     dir, cwd, yard, made: [] as { do: string; args: any }[], asked: [] as Question[], files: [] as { kind: string; name: string; bytes: Buffer; more: unknown }[], logs: [] as unknown[][],
-    replies: {} as Record<string, Reply | Error>, decide: true as Decide, can: [] as Power[], permissions: undefined as Permissions | undefined, broken: false, lastId: '',
+    replies: {} as Record<string, Reply | Error>, decide: true as Decide, can: [] as Power[], ask: [] as Asked[], permissions: undefined as Permissions | undefined, broken: false, lastId: '',
     access: { level: 'custom', files: 'allow', search: 'ask', fetch: 'ask', links: { Slack: { read: 'ask', write: 'ask' } } } as Access,
   }
   const approvals = openApprovals()
@@ -53,12 +53,12 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
       return { id }
     },
   }
-  const powers = () => ({ folders: [{ path: yard, can: w.can }], blocks: [] }), bridge = await openBridge()
+  const powers = () => ({ folders: [{ path: yard, can: w.can, ask: w.ask }], blocks: [] }), bridge = await openBridge()
   // 대시보드에서 묻는 것. local을 붙여 asked에 함께 모은다
   const asks = openAsks(), seen = new Set<string>()
   asks.serve(true)
   asks.watch(() => { for (const q of asks.list()) if (!seen.has(q.id)) { seen.add(q.id); w.asked.push({ tool: q.tool, detail: q.detail, local: true }); const ok = w.decide; if (ok !== 'later') setImmediate(() => asks.answer(q.id, ok)) } })
-  const gate = openGate({ approvals, asks, cwd, access: () => w.access, connections: () => ['Slack'], permissions() { if (w.broken) throw new Error('깨짐'); return w.permissions } })
+  const gate = openGate({ approvals, asks, cwd, access: () => w.access, connections: () => ['Slack'], permissions() { if (w.broken) throw new Error('깨짐'); return w.permissions }, powers })
   const box = openToolbox({ talk: 't1', server, gate, bridge, powers, access: () => w.access, files: openFiles({ powers, trash: path.join(dir, 'trash') }), cwd, reads: () => readRules(w.permissions), log: (...a) => { w.logs.push(a) } })
   const job: ToolJob = { mode: 'work', signal: new AbortController().signal, images: true, files: true, ...more }
   box.begin(job)
@@ -452,7 +452,7 @@ test('세계 밖의 일은 대시보드에서만 묻는다. 게임 서버에는 
 test('파일도 묻고 허용이면 읽기, 쓰기, 지우기마다 대시보드에서 묻는다', async t => {
   const w = await room(t), file = path.join(w.yard, 'a.txt')
   w.can = ['write', 'delete']
-  w.access = { ...w.access, files: 'ask' }
+  w.ask = ['read', 'write', 'delete']
   w.decide = false
   assert.match(await w.say('file_write', { path: file, content: '길게 '.repeat(2000) }), /거절함/)
   assert.deepEqual([fs.existsSync(file), w.asked.length, w.asked[0]!.local], [false, 1, true])
@@ -467,9 +467,31 @@ test('파일도 묻고 허용이면 읽기, 쓰기, 지우기마다 대시보드
   const read = (f: string) => w.gate.foreign({ tool: 'Read', input: { file_path: f } }, { talk: 't1', mode: 'work', server: w.server, signal: w.job.signal })
   assert.deepEqual(await read(path.join(w.yard, 'b.txt')), { ok: true }, '읽을 폴더의 것은 묻는다')
   for (const f of [path.join(w.yard, '.env'), path.join(w.yard, 'data/x.txt'), path.join(w.yard, '../x.txt'), '/etc/hosts']) assert.equal((await read(f)).ok, false, f)
+  assert.deepEqual(await read(path.join(w.cwd, 'c.txt')), { ok: true }, '일하는 폴더는 허용이라 묻지 않는다')
   assert.equal(w.asked.length, 4, '폴더 밖과 비밀, 막은 경로는 묻지도 않는다')
   rules.deny.push('Read')
   assert.equal((await read(path.join(w.yard, 'b.txt'))).ok, false)
+})
+
+test('폴더마다, 일마다 따로 묻는다', async t => {
+  const w = await room(t), file = path.join(w.yard, 'a.txt'), link = path.join(w.yard, 'link')
+  w.can = ['write', 'delete']
+  w.ask = ['delete']
+  w.access = { ...w.access, files: 'ask' }
+  w.permissions = { additionalDirectories: [w.yard] }
+  await w.say('file_write', { path: file, content: '글' })
+  assert.deepEqual([fs.readFileSync(file, 'utf8'), w.asked.length], ['글', 0], '일하는 폴더를 묻기로 해도 이 폴더의 쓰기는 허용이다')
+  w.decide = false
+  assert.match(await w.say('file_delete', { path: file }), /거절함/)
+  fs.symlinkSync('/etc/hosts', link)
+  assert.match(await w.say('file_delete', { path: link }), /거절함/)
+  assert.deepEqual([fs.existsSync(file), fs.existsSync(link), w.asked.length], [true, true, 2])
+  assert.match(await w.say('file_write', { path: '/etc/x', content: '' }), /허락된 폴더가 아닙니다/)
+  const look = async (tool: string, input: object) => (await w.gate.foreign({ tool, input }, { talk: 't1', mode: 'work', server: w.server, signal: w.job.signal })).ok
+  assert.equal(w.asked.length, 2, '밖은 묻지도 않는다')
+  assert.deepEqual([await look('Read', { file_path: file }), await look('Grep', { pattern: 'x', path: w.yard }), await look('Glob', { pattern: `${w.yard}/**` , path: w.yard })], [true, true, true])
+  assert.deepEqual([await look('Read', { file_path: path.join(w.cwd, 'a') }), await look('Grep', { pattern: 'x' }), await look('Read', { file_path: link })], [false, false, false], '일하는 폴더는 묻고, 밖을 가리키는 바로가기는 거절한다')
+  assert.equal(w.asked.length, 4)
 })
 
 test('기본 수준에서는 폴더를 열어 두었어도 파일 도구가 없다', async t => {

@@ -11,7 +11,10 @@ import { t } from './words.ts'
 export class BadFile extends Error {}
 
 export type Power = 'write' | 'delete' | 'run'
-export interface Folder { path: string; can: Power[] }
+/** 할 때마다 물을 수 있는 일. 실행하기는 늘 묻는다 */
+export type Asked = 'read' | 'write' | 'delete'
+/** ask: 하기 전에 대시보드에서 묻는 일 */
+export interface Folder { path: string; can: Power[]; ask: Asked[] }
 /** 부를 때마다 새로 읽는다. 주인이 허락을 거두면 바로 따른다 */
 export type Powers = () => { folders: Folder[]; blocks: string[] }
 
@@ -143,7 +146,7 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
   function open(given: unknown, need: Power): Spot {
     const { folders, blocks } = powers(), file = real(given)
     const able = folders.filter(x => x.can.includes(need)), folder = able.find(x => within(x.path, file))
-    if (!folder) return no(`${WORD[need]}가 허락된 폴더가 아닙니다. ${able.length ? `되는 곳: ${able.map(x => x.path).join(', ')}` : '주인이 대시보드의 읽을 폴더에서 체크해야 합니다'}`)
+    if (!folder) return no(`${WORD[need]}가 허락된 폴더가 아닙니다. ${able.length ? `되는 곳: ${able.map(x => x.path).join(', ')}` : '주인이 대시보드의 권한에서 폴더에 허락해야 합니다'}`)
     const rel = path.relative(folder.path, file), rules = rulesOf(blocks)
     const shut = (r: string) => rules.blocks(r) || r.split(path.sep).some(s => INNER.includes(s.toLowerCase()))
     if (rel && shut(rel)) no('막아 둔 경로입니다')
@@ -186,6 +189,13 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
   }
 
   return {
+    /** 이 자리에 하기 전에 물어야 하는가. 폴더가 겹치면 바깥에서 허용한 것을 따른다(그 폴더의 허락으로 할 수 있기 때문이다) */
+    asks(given: unknown, need: 'write' | 'delete'): boolean {
+      const p = String(given), link = need === 'delete' && path.isAbsolute(p) && linkStatOf(path.resolve(p))?.isSymbolicLink() // 바로가기는 그것만 지우므로 있는 자리를 본다
+      const { file } = open(link ? path.dirname(path.resolve(p)) : given, need)
+      return powers().folders.filter(x => x.can.includes(need) && within(x.path, file)).every(x => x.ask.includes(need))
+    },
+
     /** 명령을 실행하기 전에 승인 화면에 보일 글 */
     ask(a: { dir: string; command: string }, tr = (key: string, ...v: unknown[]): string => t('ko', key, ...v)): string {
       const o = place(a), may = (k: Power, yes: string, no: string) => tr(o.can.includes(k) ? yes : no)
