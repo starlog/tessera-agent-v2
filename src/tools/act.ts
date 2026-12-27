@@ -15,8 +15,8 @@ export const ACTS = [
   'flap', 'zombie', 'crouch', 'kneel', 'pray', 'hurt', 'highfive', 'shake', 'greet', 'hug', 'hands', 'waltz',
   'step', 'whirl',
 ]
-const DANCES = ['line', 'disco', 'ring', 'groove', 'wave', 'charleston', 'club', 'pump']
-const FORMS = ['line', 'ring']
+export const DANCES = ['line', 'disco', 'ring', 'groove', 'wave', 'charleston', 'club', 'pump']
+export const FORMS = ['line', 'ring']
 
 export default tool({
   name: 'act',
