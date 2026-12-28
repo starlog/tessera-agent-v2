@@ -161,7 +161,7 @@ spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants
 예: 셔츠 { kind:"top", sleeve:"long", collar:"shirt", ease:"loose", color:"#dfe8f2", buttons:"#ffffff" }
 예: 긴 외투 { kind:"outer", length:"calf", collar:"shirt", ease:"loose", color:"#8a6a48", buttons:"#221a14" }
 - 옷은 기준 몸에 맞춰 지어지고, 입을 때 저마다의 몸에 맞게 늘어난다. 뼈를 따라 움직이고 옷에 가린 살은 숨겨진다.
-- 미리보기: 윗줄은 앞, 아랫줄은 뒤이고 왼쪽부터 서기, 앉기, 팔 들기, 걷기다. 원피스와 치마는 다섯째 칸에 무릎 꿇기의 앞과 뒤, 여섯째 칸에 그 옆모습(위 기도, 아래 큰절)이 더 있다. 손이 옷 앞을 지나는 것은 괜찮다. poke_percent는 살이 뚫고 나온 정도이고 1.2를 넘으면 넣지 않는다(kneel은 알리기만). 품을 늘리거나 길이를 바꾼다.
+- 미리보기: 윗줄은 앞, 아랫줄은 뒤이고 왼쪽부터 서기, 앉기, 팔 들기, 걷기다. 원피스와 치마는 다섯째 칸에 무릎 꿇기의 앞과 뒤, 여섯째 칸에 그 옆모습(위 기도, 아래 큰절)이 더 있다. 손이 옷 앞을 지나는 것은 괜찮다. poke_percent는 살이 뚫고 나온 정도이고 1.2를 넘으면 넣지 않는다(kneel은 알리기만). spike_cm는 걸을 때 천이 뾰족하게 튀어나온 길이이고 4를 넘으면 넣지 않는다. 품을 늘리거나 길이를 바꾼다.
 - 원피스와 치마의 crush_percent는 천이 눌리고(squashed) 늘고(stretched) 뒤집힌(folded) 넓이다. kneel에는 바닥 밑에 묻힌 넓이(under_floor)와 천을 꿰뚫은 정강이 수(legs_through)도 있다. 지나치면 warnings로 알리지만 저장은 된다. 앉으면 squashed가 50까지는 보통이다.
 - 무릎 꿇어도 무릎을 덮으려면 length를 .45 이하(calf쯤)로 한다. 긴 자락은 바닥에 펴진다.
 - 소매 끝이 넓으면 앉을 때 무릎에 닿는다. 앉을 때 다리가 드러나지 않게 하려면 치마를 knee보다 길게 한다.
