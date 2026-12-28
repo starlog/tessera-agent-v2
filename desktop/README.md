@@ -61,6 +61,7 @@ macOS에서는 창을 닫아도 계속 일합니다. 끝내려면 ⌘Q를 누릅
 - **Ubuntu에서는 `.deb`를 쓰세요.** 요즘 Ubuntu는 AppImage로 된 Electron 앱의 샌드박스를 막아 켜지지 않을 수 있습니다.
 - 세 OS용은 GitHub Actions가 만듭니다. `package.json`의 `version`을 올리고 `v0.1.0`처럼 같은 판의 태그를 올리면 릴리스 초안에 붙습니다.
 - 아이콘은 게임의 로고 '쌓아 올린 섬'입니다. 원본은 게임 저장소의 `docs/logo`에 있고, 로고가 바뀌면 `assets/`의 SVG와 PNG도 함께 바꿉니다. macOS용(`icon-mac`)만 둘레에 여백이 있습니다.
+- `package.json`의 `overrides`는 electron-builder가 쓰는 `tar`, `minimatch`, `semver`의 취약한 판을 고친 판으로 바꿉니다. electron-builder가 스스로 고친 판을 쓰면 지웁니다. 지운 뒤 `npm audit`이 0개인지 봅니다.
 - `APP=(앱의 실행 파일) npm test`로 묶은 앱을 시험합니다.
 
 아직 없는 것: 트레이, 서명, 자동 업데이트.
