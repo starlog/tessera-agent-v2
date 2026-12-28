@@ -13,7 +13,8 @@ export const ACTS = [
   'liftweight', 'yogatree', 'warrior', 'boxing', 'kick', 'fightready', 'tennis', 'batting', 'golf', 'dribble', 'guitar', 'drums',
   'violin', 'flute', 'conduct', 'headbang', 'snap', 'twist', 'robot', 'moonwalk', 'heropose', 'swordready', 'magic', 'roar',
   'flap', 'zombie', 'crouch', 'kneel', 'pray', 'hurt', 'highfive', 'shake', 'greet', 'hug', 'hands', 'waltz',
-  'step', 'whirl',
+  'step', 'whirl', 'fistbump', 'doublefive', 'lowfive', 'pinky', 'rps', 'headpat', 'secret', 'handkiss', 'propose', 'armlink',
+  'shoulders', 'leanon', 'duoheart', 'backtoback', 'patty', 'hop', 'tango', 'slow', 'twirl', 'salsa',
 ]
 export const DANCES = ['line', 'disco', 'ring', 'groove', 'wave', 'charleston', 'club', 'pump']
 export const FORMS = ['line', 'ring']
