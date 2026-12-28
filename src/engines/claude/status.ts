@@ -23,11 +23,17 @@ export async function versionOf(at: Program): Promise<number[] | undefined> {
   return v.missing ? undefined : /^(\d+)\.(\d+)\.(\d+).*Claude Code/m.exec(v.out)?.slice(1).map(Number)
 }
 
-export async function check(at: Program): Promise<Health> {
-  const n = await versionOf(at)
+/** 일을 맡길 수 없는 판이면 그 까닭 */
+export function unfit(n: number[] | undefined): Health | undefined {
   if (!n) return { ok: false, login: 'missing', why: 'claude를 찾을 수 없습니다. Claude Code를 설치하세요. 설치했다면 .env의 CLAUDE_BIN에 경로를 적거나, 데스크톱 앱의 ‘연결 바꾸기’에서 고르세요' }
   const i = n.findIndex((x, k) => x !== LEAST[k])
-  if (i >= 0 && n[i]! < LEAST[i]!) return { ok: false, login: 'old', why: `Claude Code가 오래됐습니다. claude update로 ${LEAST.join('.')} 이상으로 올리세요. 그 전에는 승인 규칙이 다르게 동작할 수 있습니다` }
+  if (i >= 0 && n[i]! < LEAST[i]!) return { ok: false, login: 'old', why: `Claude Code가 오래됐습니다. claude update로 ${LEAST.join('.')} 이상으로 올리세요. 승인 규칙이 다르게 동작할 수 있어 그 전에는 일을 맡기지 않습니다` }
+  return undefined
+}
+
+export async function check(at: Program): Promise<Health> {
+  const bad = unfit(await versionOf(at))
+  if (bad) return bad
 
   let a: { loggedIn?: boolean; authMethod?: string } = {}
   try { a = JSON.parse((await ran(at, ['auth', 'status'])).out) ?? {} } catch { /* 모르면 로그인하지 않은 것으로 본다 */ }

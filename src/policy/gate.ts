@@ -43,6 +43,9 @@ const LONGEST = 3900, LOCAL_LONGEST = 20_000 // 승인 화면에 다 보이는 �
 /** 비서의 도구를 MCP로 줄 때의 서버 이름. settings.json의 규칙도 이 이름으로 적는다 */
 export const SERVER = 'studio'
 
+/** 눈에 보이지 않거나 글자의 차례를 뒤집는 글자를 드러낸다. 승인 화면에서 본 것과 하는 일이 다르지 않게 한다. 그림 글자를 잇는 것(U+200D)은 둔다 */
+export const plainly = (s: string): string => s.replace(/(?![\n\t\r\u200d])[\p{Cc}\p{Cf}]/gu, c => `[U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`)
+
 export function openGate({ approvals, asks, permissions, cwd, access, connections, powers }: GateOptions) {
   /** 묻지 않고 하는 일에도 건다 */
   function clean(detail: string): void {
@@ -50,10 +53,11 @@ export function openGate({ approvals, asks, permissions, cwd, access, connection
     if (redact(detail) !== detail) throw new BadTool('토큰, 비밀 열쇠, 주민등록번호, 카드 번호로 보이는 값이 들어 있어 하지 않았습니다. 주인에게 묻지도 않았습니다. 그 값을 빼고 다시 하세요. 그 값이 꼭 있어야 하는 일이면 주인에게 직접 해 달라고 하되, 값은 되풀이해 적지 마세요')
   }
   /** 허락받지 못하면 BadTool을 던진다 */
-  async function askOwner(q: Question, to: Asker): Promise<void> {
+  async function askOwner(given: Question, to: Asker): Promise<void> {
+    clean(given.detail)
+    const q = { ...given, detail: plainly(given.detail) }
     if (to.mode === 'chat') throw new BadTool('채팅에서는 할 수 없는 일입니다. hand_over로 비서 창에 넘기세요')
     const { detail } = q
-    clean(detail)
     if (detail.length > (q.local ? LOCAL_LONGEST : LONGEST)) throw new BadTool('내용이 너무 길어 주인이 모두 보고 승인할 수 없습니다. 짧게 나누세요') // 잘린 것을 승인하게 하지 않는다
     if (to.signal.aborted) throw new BadTool('끝난 일입니다')
     if (q.local) { // 게임 서버에는 묻지도 알리지도 않는다

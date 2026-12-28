@@ -15,26 +15,20 @@ concurrency:
 defaults:
   run:
     shell: bash
-env:
-  GH_TOKEN: ${{ github.token }}
 jobs:
-  draft:
-    name: 릴리스 초안
+  check:
+    name: 판 확인
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - name: 태그와 판이 같은지 보고 초안을 만든다
+      - name: 태그와 판이 같은지 본다
         if: github.ref_type == 'tag'
-        run: |
-          test "$GITHUB_REF_NAME" = "v$(node -p "require('./desktop/package.json').version")"
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Tessera Agent $GITHUB_REF_NAME" --generate-notes
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./desktop/package.json').version")"
   build:
     name: ${{ matrix.os }}
-    needs: draft
+    needs: check
     strategy:
       fail-fast: false
       matrix:
@@ -44,8 +38,6 @@ jobs:
           - { os: ubuntu-latest, args: --x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -55,7 +47,6 @@ jobs:
         working-directory: desktop
       - run: npm run pack -- ${{ matrix.args }}
         working-directory: desktop
-        env: { GH_TOKEN: '' }
       - name: 설치해서 시험한다 (macOS)
         if: runner.os == 'macOS'
         working-directory: desktop
@@ -84,8 +75,42 @@ jobs:
           APP="$(readlink -f "$(which tessera-agent)")" xvfb-run -a npm test
       - run: ls -lh dist | grep -E 'dmg$|exe$|AppImage$|deb$'
         working-directory: desktop
-      - if: github.ref_type == 'tag'
-        working-directory: desktop
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+  gather:
+    name: 설치 파일 확인
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: files, merge-multiple: true }
+      - run: ls -lh files && test "$(ls files | wc -l)" -eq 5
+  # 저장소를 고칠 수 있는 토큰은 여기에만 준다. 이 작업은 밖에서 받은 꾸러미의 코드를 돌리지 않는다
+  release:
+    name: 릴리스 초안
+    if: github.ref_type == 'tag'
+    needs: gather
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: files, merge-multiple: true }
+      - name: 초안에 붙인다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          shopt -s nullglob
-          gh release upload "$GITHUB_REF_NAME" --clobber dist/*.dmg dist/*.exe dist/*.AppImage dist/*.deb
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Tessera Agent $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" --clobber files/*

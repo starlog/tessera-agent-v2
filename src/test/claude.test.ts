@@ -210,9 +210,20 @@ test('켤 수 없으면 까닭을 알린다. 허락 규칙이 없으면 켜지 �
   assert.match((await job(run({}))).error!, /허락 규칙 없이/)
   assert.match((await job(run({ settings: '/없음.json' }))).error!, /ENOENT/)
   const none = run({ settings: d.settings, options: { bin: '/없는/claude' } })
-  assert.match((await job(none)).error!, /실행하지 못했습니다/)
+  assert.match((await job(none)).error!, /찾을 수 없습니다/)
   await none.close!()
   assert.match((await job(run({ settings: d.settings, options: { model: '--x' } }))).error!, /모델 이름/)
+})
+
+test('오래된 Claude Code에는 일을 맡기지 않고, 올리면 바로 맡긴다', async t => {
+  const d = await desk(t, {}, { FAKE_VERSION: '2.1.351' }), r = await d.go('안녕')
+  assert.match(r.error!, /오래됐습니다/)
+  assert.deepEqual([r.text, d.log.usage], ['', []], '켜지도 않는다')
+  assert.equal((await (await desk(t, {}, { FAKE_VERSION: '2.1.352' })).go('안녕')).error, undefined)
+  const dir = temp(), bin = fakeClaude(dir, { FAKE_VERSION: '2.0.0' }), e = await desk(t, { bin })
+  assert.match((await e.go('안녕')).error!, /오래됐습니다/)
+  fakeClaude(dir, { FAKE_VERSION: '2.1.400' })
+  assert.equal((await e.go('안녕')).error, undefined, '올린 뒤에는 다시 켜지 않아도 된다')
 })
 
 test('답이 없어도 끝내고, 로그인과 연결과 사용률은 이름과 상태만 알린다', async t => {

@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { readRules, type ReadRules } from './policy/read-rules.ts'
 import { redact } from './policy/redact.ts'
+import { WINDOWS } from './proc.ts'
 import { t } from './words.ts'
 
 /** 할 수 없는 일이다. AI에게 까닭과 고칠 것을 알린다 */
@@ -19,7 +20,8 @@ export interface Folder { path: string; can: Power[]; ask: Asked[] }
 export type Powers = () => { folders: Folder[]; blocks: string[] }
 
 export interface RunResult { exit: number | null; stopped?: string; note?: string; output: string }
-interface Spot { root: string; can: Power[]; file: string; rel: string; blocks: string[]; shut(rel: string): boolean }
+/** bases: root와 겹치는 폴더들. 막은 경로는 폴더마다 그 안에서의 경로로 따진다. shut: 전체 경로가 막혔는가 */
+interface Spot { root: string; can: Power[]; file: string; rel: string; blocks: string[]; bases: string[]; shut(file: string): boolean }
 
 const WORD: Record<Power, string> = { write: '쓰기', delete: '지우기', run: '실행하기' }
 const BIG = 1e6, SHOWN = 12000
@@ -37,9 +39,25 @@ export function within(a: string, b: string): boolean {
   return r === '' || (r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r))
 }
 
+/** Windows에서 열어 보기만 해도 위험하거나, 적힌 글자와 다른 파일을 가리키는 경로인가. 디스크를 보지 않고 글자만 본다.
+ * \\서버\폴더는 여는 순간 로그인 정보를 그 서버에 보낼 수 있다. 이름:흐름과, 점이나 빈칸으로 끝나는 이름은 막은 이름을 달리 적은 것일 수 있다 */
+export function strange(file: string, roots: string[], windows = WINDOWS): boolean {
+  if (!windows) return false
+  const { resolve, relative, isAbsolute } = path.win32, f = resolve(file)
+  const inside = (r: string) => { const x = relative(r, f); return !/^\.\.(\\|$)/.test(x) && !isAbsolute(x) }
+  if (f.startsWith('\\\\') && !roots.some(inside)) return true
+  return f.replace(/^[a-z]:/i, '').includes(':') || f.split('\\').some(x => /[. ]$/.test(x))
+}
+
 function rulesOf(blocks: string[]): ReadRules {
   const all = [...blocks, ...SECRET].flatMap(v => (v.endsWith('/**') ? [v, v.slice(0, -3)] : [v])) // data/**는 data 폴더 자체도 막는다
   return readRules({ deny: all.map(v => `Read(${v})`) })
+}
+
+/** 막은 것을 품은 폴더들의 식. 이것의 이름을 바꾸거나 옮기면 막은 것이 다른 경로로 나온다 */
+function holdersOf(blocks: string[]): string[] {
+  const up = blocks.flatMap(v => { const L = v.replace(/^\.\//, '').split('/').filter(Boolean); return L.slice(1).map((_, i) => L.slice(0, i + 1)) }).filter(L => L.some(x => x !== '**'))
+  return readRules({ deny: [...new Set(up.map(L => `Read(./${L.join('/')})`))] }).list.map(x => x.source.replace(/\(\?:\\\/\.\*\)\?\$$/, '$')) // 안에 든 것까지 막지는 않는다
 }
 
 /** 바로가기를 풀어 진짜 자리를 찾는다. 없는 파일은 있는 윗폴더까지 푼다 */
@@ -67,16 +85,18 @@ const plain = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const anyCase = (s: string) => s.replace(/\\.|\[\^\/\]|\p{L}/gu, x =>
   (x.length > 1 || x.toLowerCase() === x.toUpperCase() ? x : `[${x.toLowerCase()}${x.toUpperCase()}]`))
 
-interface Cage { root: string; can: Power[]; blocks: string[]; tmp: string; bins: string[]; secret: string[] }
+interface Cage { root: string; can: Power[]; blocks: string[]; bases: string[]; tmp: string; bins: string[]; secret: string[] }
 
 // 뒤의 규칙이 앞의 것을 이긴다. 다만 file-read-data처럼 좁은 이름은 file-read*보다 앞서므로 늘 함께 적는다
-function profile({ root, can, blocks, tmp, bins, secret }: Cage): string {
+function profile({ root, can, blocks, bases, tmp, bins, secret }: Cage): string {
   const rules = rulesOf(blocks)
   if (rules.rule === 'deny') no('settings.json에 뜻을 모르는 Read 규칙이 있어 실행할 수 없습니다')
-  quote(root)
+  for (const b of [root, ...bases]) quote(b)
   const sub = (f: string) => `(subpath ${quote(f)})`, re = (s: string) => `(regex #"${s}")`
   const home = fs.realpathSync.native(os.homedir()), at = `^${plain(root)}/`
-  const shut = rules.list.map(x => re(at + anyCase(x.source.slice(1).replaceAll('(?:', '(').replaceAll('\\/', '/'))))
+  const each = (sources: string[]) => bases.flatMap(b => sources.map(s => re(`^${plain(b)}/` + anyCase(s.slice(1).replaceAll('(?:', '(').replaceAll('\\/', '/')))))
+  const shut = each(rules.list.map(x => x.source)), inside = bases.filter(b => b !== root && within(root, b))
+  const held = [...each(holdersOf(blocks)), ...inside.flatMap(b => { const L = []; for (let d = b; d !== root; d = path.dirname(d)) L.push(`(literal ${quote(d)})`); return L })]
   const inner = INNER.map(x => re(`${at}(.*/)?${anyCase(plain(x))}(/.*)?$`))
   const change = can.includes('write')
     ? [`(allow file-write* file-write-unlink ${sub(root)})`, ...(can.includes('delete') ? [] : [`(deny file-write-unlink ${sub(root)})`])]
@@ -99,7 +119,7 @@ function profile({ root, can, blocks, tmp, bins, secret }: Cage): string {
     `(allow file-read* file-read-data ${sub(root)})`,
     ...change,
     `(deny file-write* file-write-unlink ${inner.join(' ')})`,
-    `(deny file-write-unlink (literal ${quote(root)}))`,
+    `(deny file-write-unlink ${[`(literal ${quote(root)})`, ...held].join(' ')})`,
     `(deny file-read* file-read-data file-write* file-write-unlink ${[...shut, ...secret.map(sub)].join(' ')})`,
   ].join('\n')
 }
@@ -144,13 +164,22 @@ function runCaged(command: string, cwd: string, rules: string, env: Record<strin
 export function openFiles({ powers, trash, secret = [] }: { powers: Powers; trash: string; secret?: string[] }) {
   /** 허락한 폴더 안의, 막지 않은 자리만 연다 */
   function open(given: unknown, need: Power): Spot {
-    const { folders, blocks } = powers(), file = real(given)
+    const { folders, blocks } = powers()
+    if (typeof given === 'string' && strange(given, folders.map(x => x.path))) no('막아 둔 경로입니다')
+    const file = real(given)
     const able = folders.filter(x => x.can.includes(need)), folder = able.find(x => within(x.path, file))
     if (!folder) return no(`${WORD[need]}가 허락된 폴더가 아닙니다. ${able.length ? `되는 곳: ${able.map(x => x.path).join(', ')}` : '주인이 대시보드의 권한에서 폴더에 허락해야 합니다'}`)
     const rel = path.relative(folder.path, file), rules = rulesOf(blocks)
-    const shut = (r: string) => rules.blocks(r) || r.split(path.sep).some(s => INNER.includes(s.toLowerCase()))
-    if (rel && shut(rel)) no('막아 둔 경로입니다')
-    return { root: folder.path, can: folder.can, file, rel, blocks, shut }
+    const bases = folders.map(x => x.path).filter(b => within(b, folder.path) || within(folder.path, b))
+    const shut = (f: string) => bases.some(b => b !== f && within(b, f) && rules.blocks(path.relative(b, f))) || path.relative(folder.path, f).split(path.sep).some(s => INNER.includes(s.toLowerCase()))
+    if (shut(file)) no('막아 둔 경로입니다')
+    return { root: folder.path, can: folder.can, file, rel, blocks, bases, shut }
+  }
+  /** 바로가기이면 그것이 있는 자리 */
+  function linkAt(given: unknown): string | undefined {
+    if (typeof given !== 'string' || !path.isAbsolute(given) || strange(given, powers().folders.map(x => x.path))) return undefined
+    const p = path.resolve(given)
+    return linkStatOf(p)?.isSymbolicLink() ? p : undefined
   }
 
   function trashSpot(f: string): string {
@@ -191,8 +220,8 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
   return {
     /** 이 자리에 하기 전에 물어야 하는가. 폴더가 겹치면 바깥에서 허용한 것을 따른다(그 폴더의 허락으로 할 수 있기 때문이다) */
     asks(given: unknown, need: 'write' | 'delete'): boolean {
-      const p = String(given), link = need === 'delete' && path.isAbsolute(p) && linkStatOf(path.resolve(p))?.isSymbolicLink() // 바로가기는 그것만 지우므로 있는 자리를 본다
-      const { file } = open(link ? path.dirname(path.resolve(p)) : given, need)
+      const link = need === 'delete' ? linkAt(given) : undefined // 바로가기는 그것만 지우므로 있는 자리를 본다
+      const { file } = open(link ? path.dirname(link) : given, need)
       return powers().folders.filter(x => x.can.includes(need) && within(x.path, file)).every(x => x.ask.includes(need))
     },
 
@@ -221,17 +250,16 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
 
     remove(a: { path: string }): { deleted: string; kept: string } {
       // 바로가기는 가리키는 것이 아니라 그것만 지운다
-      const p = path.resolve(String(a.path)), link = path.isAbsolute(String(a.path)) && linkStatOf(p)?.isSymbolicLink()
-      const o = open(link ? path.dirname(p) : a.path, 'delete')
-      const file = link ? path.join(o.file, path.basename(p)) : o.file, rel = link ? path.join(o.rel, path.basename(p)) : o.rel
+      const link = linkAt(a.path), o = open(link ? path.dirname(link) : a.path, 'delete')
+      const file = link ? path.join(o.file, path.basename(link)) : o.file, rel = path.relative(o.root, file)
       if (!rel) no('폴더 전체는 지울 수 없습니다')
-      if (o.shut(rel)) no('막아 둔 경로입니다')
+      if (o.shut(file)) no('막아 둔 경로입니다')
       const st = linkStatOf(file)
       if (!st) return no('파일이 없습니다')
       const look = (dir: string, at: string): void => {
         for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
           const q = path.join(at, e.name)
-          if (o.shut(q)) no(`안에 막아 둔 ${q}이(가) 있어 지울 수 없습니다`)
+          if (o.shut(path.join(dir, e.name))) no(`안에 막아 둔 ${q}이(가) 있어 지울 수 없습니다`)
           if (e.isDirectory()) look(path.join(dir, e.name), q)
         }
       }
@@ -246,7 +274,7 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
       const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-run-')))
       try {
         const { PATH, bins } = programs()
-        const rules = profile({ root: o.root, can: o.can, blocks: o.blocks, tmp, bins, secret })
+        const rules = profile({ root: o.root, can: o.can, blocks: o.blocks, bases: o.bases, tmp, bins, secret })
         // 키와 토큰은 넘기지 않는다
         const env = { PATH, HOME: tmp, TMPDIR: tmp, npm_config_cache: path.join(tmp, 'npm'), npm_config_update_notifier: 'false', LANG: 'ko_KR.UTF-8', CI: '1' }
         return await runCaged(a.command, o.file, rules, env, limit, signal)

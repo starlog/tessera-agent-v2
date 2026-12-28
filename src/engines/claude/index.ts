@@ -12,7 +12,7 @@ import { notesOf } from '../notes.ts'
 import type { Engine, EngineHome, EngineKind, Events, Job, Reach, Result, ToolResult } from '../types.ts'
 import { findClaude } from './find.ts'
 import { startAgent, type Agent, type Ears } from './agent.ts'
-import { check, limits, modelsOf, stateOf, type Program } from './status.ts'
+import { check, limits, modelsOf, stateOf, unfit, versionOf, type Program } from './status.ts'
 
 const THINK = '생각하고 있어요'
 const LOST = '(이 컴퓨터에 앞의 대화 기록이 없어 새로 시작합니다. 앞의 내용이 필요하면 주인에게 물으세요.)\n\n'
@@ -85,6 +85,16 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
   for (const f of fs.readdirSync(dir)) if (TEMP.test(f)) fs.rmSync(path.join(dir, f), { force: true }) // 갑자기 꺼져 남은 것
   const cwdOf = (): Program => ({ bin: binOf(), env, cwd: dir })
+
+  /** 일을 맡길 수 있는 판인지 본다. 까닭이 있으면 맡기지 않는다. 같은 파일은 한 번만 켜 본다 */
+  let fine = ''
+  async function refuse(): Promise<string | undefined> {
+    const at = cwdOf(), st = fs.statSync(at.bin, { throwIfNoEntry: false }), key = st ? `${at.bin} ${st.ino} ${st.mtimeMs} ${st.size}` : ''
+    if (key && key === fine) return undefined
+    const why = unfit(await versionOf(at))?.why
+    if (!why) fine = key
+    return why
+  }
 
   // ---------- 세션마다 알려 준 기억 ----------
   // claude는 대화를 이을 때 처음 받은 지시문을 그대로 쓴다. 그 뒤에 바뀐 기억은 말로 알려야 한다. 내용은 적지 않고 같은지만 알 수 있게 남긴다
@@ -222,6 +232,8 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
     }
 
     try {
+      const no = await refuse()
+      if (no) return { text: '', error: no, ...(session && { session }) }
       for (let lost = false; ; lost = true) {
         const old = lost ? undefined : job.session, kept = old && warm.get(old)
         if (kept && kept.sig === sig && !kept.agent.dead) {

@@ -5,7 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { openFiles } from '../files.ts';
+import { openFiles, strange } from '../files.ts';
 import { tempDir } from './fake-program.ts';
 
 const temp = () => tempDir('files');
@@ -28,6 +28,31 @@ test('쓰기와 지우기: 체크한 폴더 안의 막지 않은 파일만, 전�
   assert.throws(() => F.remove({ path: at('sub') }), /막아 둔/); assert.equal(fs.readFileSync(path.join(dir, 'secret'), 'utf8'), '비밀'); assert.equal(read('data/key'), '비밀');
   const d = F.remove({ path: at('dir') }); assert.ok(!fs.existsSync(at('dir'))); assert.equal(fs.readFileSync(path.join(d.kept, 'b.txt'), 'utf8'), 'b'); F.remove({ path: at('up') }); assert.ok(!fs.existsSync(at('up'))); assert.ok(fs.existsSync(path.join(dir, 'secret')), '바로가기만 지운다');
   on.can = ['write']; assert.throws(() => F.remove({ path: at('a.txt') }), /지우기가 허락/); on.can = ['delete']; assert.throws(() => F.write({ path: at('a.txt'), content: 'x' }), /쓰기가 허락/); on.can = []; assert.throws(() => F.ask({ dir: root, command: 'ls' }), /실행하기가 허락/);
+});
+
+test('Windows의 별난 경로: 열어 보기 전에 글자만 보고 거른다', () => {
+  const roots = ['C:\\work', '\\\\nas\\team\\work'], odd = f => strange(f, roots, true);
+  for (const f of ['\\\\evil.example\\s\\f.txt', '//evil.example/s/f.txt', '\\\\nas\\other\\f.txt', '\\\\?\\C:\\work\\a.txt', '\\\\.\\C:\\work\\a.txt', 'C:\\work\\.env::$DATA', 'C:\\work\\a.txt:b', 'C:\\work\\.claude::$INDEX_ALLOCATION\\settings.json', 'C:\\work\\.env.', 'C:\\work\\.env ', 'C:\\work\\.git.\\config']) assert.ok(odd(f), f);
+  for (const f of ['C:\\work\\a.txt', 'c:/work/새 폴더/b.c.txt', 'D:\\', '\\\\nas\\team\\work\\a.txt', 'C:\\work\\..a\\b']) assert.ok(!odd(f), f);
+  assert.ok(!strange('/work/a:b', ['/work'], false), '다른 OS에서는 보통 이름이다');
+});
+
+test('Windows: 막은 이름을 달리 적어도 만들지 못한다', { skip: process.platform !== 'win32' }, t => {
+  const { F, at, read } = yard(t, ['write', 'delete']);
+  for (const n of ['.env::$DATA', '새것::$DATA', '.env.', '.env ', '.claude::$INDEX_ALLOCATION\\s.json', '.git.\\config', 'data.\\key']) { assert.throws(() => F.write({ path: `${at('')}${path.sep}${n}`.replace(/\\{2,}/g, '\\'), content: 'x' }), /막아 둔/, n); assert.throws(() => F.remove({ path: at(n) }), /막아 둔/, n); }
+  assert.throws(() => F.write({ path: '\\\\evil.invalid\\s\\f.txt', content: 'x' }), /막아 둔/); assert.equal(read('.env'), '비밀'); assert.ok(!fs.existsSync(at('.claude')));
+});
+
+test('겹친 폴더: 어느 폴더에서 보든 막힌 것은 막는다', t => {
+  const dir = temp(t), root = path.join(dir, 'w'), inner = path.join(root, 'x'); fs.mkdirSync(path.join(inner, 'data'), { recursive: true }); fs.writeFileSync(path.join(inner, 'data/key'), '비밀');
+  for (const L of [[root, inner], [inner, root], [inner]]) { const F = openFiles({ powers: () => ({ folders: L.map(p => ({ path: p, can: ['write', 'delete'], ask: [] })), blocks: ['data/**'] }), trash: path.join(dir, 'trash') }); assert.throws(() => F.write({ path: path.join(inner, 'data/key'), content: 'x' }), /막아 둔/); assert.throws(() => F.remove({ path: path.join(inner, 'data') }), /막아 둔/); }
+});
+
+test('실행하기: 막은 것을 품은 폴더의 이름을 바꿔 읽지 못한다', { skip: process.platform !== 'darwin' }, async t => {
+  const { root, at, F } = yard(t, ['write', 'delete', 'run'], ['a/b/hidden.txt', 'c/*/key', 'sub/x/data/**']); for (const f of ['a/b/hidden.txt', 'a/b/open.txt', 'c/d/key', 'sub/x/data/key', 'free/f.txt']) { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), f.includes('open') || f.includes('free') ? '보통' : '비밀'); }
+  const go = command => F.run({ dir: root, command });
+  for (const c of ['mv a z && cat z/b/hidden.txt', 'mv a/b z && cat z/hidden.txt', 'mv A z && cat z/b/hidden.txt', 'mv c/d z && cat z/key', 'mv sub/x z && cat z/data/key']) { const r = await go(c); assert.notEqual(r.exit, 0, c); assert.doesNotMatch(r.output, /비밀/, c); }
+  const ok = await go('cat a/b/open.txt && rm a/b/open.txt && echo 새 > a/b/n.txt && mv free free2 && cat free2/f.txt'); assert.equal(ok.exit, 0, ok.output);
 });
 
 test('실행하기: 폴더 밖, 막은 파일, 인터넷에 닿지 못하고, 쓰기와 지우기의 체크를 따른다', { skip: process.platform !== 'darwin' }, async t => {

@@ -106,7 +106,7 @@ test('읽을 폴더: 넓거나 숨은 곳과 비서의 것은 열지 않고, 규
   const save = (folders: object[], blocks: string[] = []) => f.save({ rev: now().rev, folders, blocks }), F = (p: string, ...can: string[]) => ({ path: p, can, ask: ['read', 'delete'] })
   assert.deepEqual(now().blocks, ['old/**'])
   for (const [L, re] of [
-    [[F('code')], /전체 경로/], [[F('/')], /너무 넓습니다/], [[F('~')], /너무 넓습니다/], [[F(path.join(root, '.hidden'))], /숨은 폴더/], [[F('~/Library/Fonts')], /폴더가 없습니다|Library/], [[F(path.join(root, '없음'))], /폴더가 없습니다/],
+    [[F('code')], /전체 경로/], [[F('/')], /너무 넓습니다/], [[F('~')], /너무 넓습니다/], [[F(path.join(root, '.hidden'))], /숨은 폴더/], [[F('~/Library/Fonts')], /폴더가 없습니다|Library/], [[F('~/AppData/Roaming')], process.platform === 'win32' ? /AppData/ : /폴더가 없습니다/], [[F(path.join(root, '없음'))], /폴더가 없습니다/],
     [[F(work)], /이미 읽을 수/], [[F(root)], /품은 폴더/], [[F(own, 'write')], /읽기만/], [[F(path.join(root, 'link'), 'run')], /읽기만/], [[F(code), F(code)], /두 번/], [[F(code, 'admin')], /읽을 수 없습니다/],
   ] as [object[], RegExp][]) assert.throws(() => save(L), (e: Error) => e instanceof BadFolder && re.test(e.message), JSON.stringify(L))
   for (const b of ['/etc', '~/x', '../x', './x', 'a)b', '!x', 'code/data/**']) assert.throws(() => save([F(code)], [b]), BadFolder, b)

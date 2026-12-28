@@ -32,13 +32,13 @@ export function openFolders({ settings, store, cwd, own, careful }: { settings: 
 
   /** 새로 여는 폴더. 링크를 풀어 진짜 자리를 적는다 */
   function folderOf(v: string): string {
-    const home = fs.realpathSync.native(os.homedir()), work = fs.realpathSync.native(cwd), p = v.replace(/^~(?=[\\/]|$)/, home)
+    const home = fs.realpathSync.native(os.homedir()), work = fs.realpathSync.native(cwd), temp = fs.realpathSync.native(os.tmpdir()), p = v.replace(/^~(?=[\\/]|$)/, home)
     if (!path.isAbsolute(p)) bad(`${v}: /나 ~/로 시작하는 전체 경로를 적으세요`)
     let f = ''
     try { f = fs.realpathSync.native(p) } catch { /* 아래에서 알린다 */ }
     if (!f || !fs.statSync(f).isDirectory()) bad(`${v}: 폴더가 없습니다`)
     if (within(f, home) || path.parse(f).root === f) bad(`${v}: 너무 넓습니다. 필요한 폴더만 적으세요`) // Windows에는 홈이 없는 드라이브도 있다
-    if (f.split(path.sep).some(x => x.startsWith('.')) || within(path.join(home, 'Library'), f)) bad(`${v}: 숨은 폴더와 Library에는 열쇠와 앱의 자료가 있어 열 수 없습니다`)
+    if (f.split(path.sep).some(x => x.startsWith('.')) || within(path.join(home, 'Library'), f) || (within(path.join(home, 'AppData'), f) && !within(temp, f))) bad(`${v}: 숨은 폴더와 Library, AppData에는 열쇠와 앱의 자료가 있어 열 수 없습니다`)
     if (within(work, f)) bad(`${v}: 일하는 폴더 안은 이미 읽을 수 있습니다`)
     if (within(f, work)) bad(`${v}: 일하는 폴더를 품은 폴더는 열 수 없습니다`)
     return f

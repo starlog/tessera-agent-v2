@@ -13,7 +13,7 @@ import { openAsks } from '../policy/asks.ts'
 import { openApprovals } from '../policy/approvals.ts'
 import { BASIC, covers, levelFor, openAccess, type Access } from '../policy/access.ts'
 import { foreignKind, PRE, strays } from '../policy/foreign.ts'
-import { openGate } from '../policy/gate.ts'
+import { openGate, plainly } from '../policy/gate.ts'
 import { readRules } from '../policy/read-rules.ts'
 import { ruleOf, type Permissions } from '../policy/rules.ts'
 import { ServerError, type Question, type Reply, type TalkServer } from '../protocol/server.ts'
@@ -244,6 +244,26 @@ test('비밀 값이 든 일은 가려서 묻지 않고 거절한다: 승인 화�
   assert.deepEqual(w.did('say'), [{ text: '주문 번호는 1234567890123' }], '비밀이 아닌 긴 숫자는 막지 않는다')
 })
 
+test('승인 화면에는 숨은 글자를 드러내고, 하는 일은 그대로다', async t => {
+  assert.equal(plainly('a\u202etxt.exe\u200b\u0007'), 'a[U+202E]txt.exe[U+200B][U+0007]')
+  assert.equal(plainly('줄\n\t👩\u200d💻 é'), '줄\n\t👩\u200d💻 é', '줄바꿈과 이어 만든 그림 글자는 둔다')
+  const w = await room(t), file = path.join(w.yard, 'a.txt')
+  w.can = ['write']
+  w.ask = ['write']
+  await w.say('file_write', { path: file, content: '안\u202e녕' })
+  assert.match((w.asked[0] as { detail: string }).detail, /안\[U\+202E\]녕/)
+  assert.equal(fs.readFileSync(file, 'utf8'), '안\u202e녕')
+})
+
+test('겹친 폴더에서도 막은 경로를 읽지 못한다', () => {
+  const dir = tempDir('nest'), cwd = path.join(dir, 'work'), out = path.join(dir, 'out'), inner = path.join(out, 'x'), file = path.join(inner, 'data', 'f.txt')
+  for (const d of [cwd, path.dirname(file)]) fs.mkdirSync(d, { recursive: true })
+  fs.writeFileSync(file, 'x')
+  const { blocks } = readRules({ deny: ['Read(data/**)'] })
+  for (const more of [[inner], [out, inner], [inner, out]]) assert.ok(strays(cwd, 'Read', { file_path: file }, more, blocks), more.join())
+  if (process.platform === 'win32') for (const f of ['.env::$DATA', '\\\\evil.invalid\\s\\f.txt', '//evil.invalid/s/f.txt']) assert.ok(strays(cwd, 'Read', { file_path: f }), f)
+})
+
 test('일하는 폴더 밖과 비밀 파일을 알아본다', t => {
   const dir = tempDir('stray'), cwd = path.join(dir, 'work')
   fs.mkdirSync(path.join(cwd, 'sub'), { recursive: true })
@@ -257,7 +277,7 @@ test('일하는 폴더 밖과 비밀 파일을 알아본다', t => {
 
 test('연결의 일: 읽기와 바꾸기를 나누고, 모르거나 겹치는 연결은 이름을 주지 않는다', () => {
   const N = ['Slack', 'Gmail', 'Microsoft 365', '메일', '달력']
-  for (const [tool, want] of [['Slack__slack_read_channel', 'read:Slack'], ['Slack__slack_search_public_and_private', 'read:Slack'], ['Slack__slack_send_message', 'write:Slack'], ['Gmail__getThread', 'read:Gmail'], ['Gmail__trash_message', 'write:Gmail'], ['Gmail__get_and_delete', 'write:Gmail'], ['Gmail__suggest', 'write:Gmail'], ['Microsoft_365__list_mail', 'read:Microsoft 365'], ['모름__get_x', undefined], ['____get_x', undefined], ['Notion__get_x', undefined]] as const) assert.equal(foreignKind('mcp__claude_ai_' + tool, N), want, tool)
+  for (const [tool, want] of [['Slack__slack_read_channel', 'read:Slack'], ['Slack__slack_search_public_and_private', 'read:Slack'], ['Slack__slack_send_message', 'write:Slack'], ['Gmail__getThread', 'read:Gmail'], ['Gmail__trash_message', 'write:Gmail'], ['Gmail__get_and_delete', 'write:Gmail'], ['Gmail__suggest', 'write:Gmail'], ['Slack__query', 'write:Slack'], ['Slack__read_and_archive', 'write:Slack'], ['Slack__findAndPurge', 'write:Slack'], ['Slack__list_drop', 'write:Slack'], ['Microsoft_365__list_mail', 'read:Microsoft 365'], ['모름__get_x', undefined], ['____get_x', undefined], ['Notion__get_x', undefined]] as const) assert.equal(foreignKind('mcp__claude_ai_' + tool, N), want, tool)
   assert.equal(foreignKind('mcp__claude_ai_Slack__slack_read_channel', ['Slack', 'Slack']), undefined)
   assert.equal(foreignKind('Bash', N), undefined)
 })
