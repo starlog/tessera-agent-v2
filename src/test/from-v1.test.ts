@@ -1,7 +1,6 @@
 // v1의 자료를 처음 켤 때 복사해 온다. v1의 파일은 바뀌지 않아야 한다
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { copyFromV1 } from '../core/from-v1.ts'
@@ -9,12 +8,11 @@ import { daysOf, openHistory } from '../core/history.ts'
 import { openTalks } from '../core/talks.ts'
 import { openTalks as localTalks } from '../engines/local/talks.ts'
 import { openPowers } from '../policy/powers.ts'
-import { ownerOnly } from './fake-program.ts'
+import { ownerOnly, tempDir } from './fake-program.ts'
 
 const SAID = [{ role: 'user', content: [{ type: 'text', text: '상자' }] }]
 function v1(t: TestContext) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-v1-'))), old = path.join(root, '.tessera'), data = path.join(old, 'v2'), out: string[] = []
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const root = tempDir('v1'), old = path.join(root, '.tessera'), data = path.join(old, 'v2'), out: string[] = []
   fs.mkdirSync(path.join(old, 'talks'), { recursive: true })
   const put = (f: string, v: unknown) => fs.writeFileSync(path.join(old, f), typeof v === 'string' ? v : JSON.stringify(v))
   put('sessions.json', { a: { id: 'claude-a', left: '하던 말' }, chat: { id: 'claude-c', at: 5 }, empty: {}, '../밖': { id: 'x' } })

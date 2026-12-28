@@ -22,13 +22,13 @@ import { BODY_PARTS, bodyPart, GROUPS, HELP, SCRIPT_TOPICS, scriptPart } from '.
 import { speak, tools } from '../tools/index.ts'
 import { connect } from './mcp-client.ts'
 import type { Lang } from '../words.ts'
-import { ownerOnly } from './fake-program.ts'
+import { ownerOnly, tempDir } from './fake-program.ts'
 
 const KEY = 'tagent_' + 'a'.repeat(48)
 type Decide = boolean | null | 'later'
 
 async function room(t: TestContext, more: Partial<ToolJob> = {}) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-tools-'))), cwd = path.join(dir, 'work'), yard = path.join(dir, 'yard')
+  const dir = tempDir('tools'), cwd = path.join(dir, 'work'), yard = path.join(dir, 'yard')
   for (const d of [cwd, yard]) fs.mkdirSync(d)
   const w = {
     dir, cwd, yard, made: [] as { do: string; args: any }[], asked: [] as Question[], files: [] as { kind: string; name: string; bytes: Buffer; more: unknown }[], logs: [] as unknown[][],
@@ -63,7 +63,7 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
   const box = openToolbox({ talk: 't1', server, gate, bridge, powers, access: () => w.access, files: openFiles({ powers, trash: path.join(dir, 'trash') }), cwd, reads: () => readRules(w.permissions), log: (...a) => { w.logs.push(a) } })
   const job: ToolJob = { mode: 'work', signal: new AbortController().signal, images: true, files: true, ...more }
   box.begin(job)
-  t.after(async () => { box.close(); await bridge.close(); fs.rmSync(dir, { recursive: true, force: true }) })
+  t.after(async () => { box.close(); await bridge.close() })
   const read = (r: ToolResult) => { const c = r.content[0]!; assert.equal(c.type, 'text'); return c.type === 'text' ? c.text : '' }
   /** 부르고 답의 글을 본다 */
   const say = async (name: string, input: unknown = {}) => read(await box.tools.call(name, input))
@@ -245,8 +245,7 @@ test('비밀 값이 든 일은 가려서 묻지 않고 거절한다: 승인 화�
 })
 
 test('일하는 폴더 밖과 비밀 파일을 알아본다', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-stray-')), cwd = path.join(dir, 'work')
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const dir = tempDir('stray'), cwd = path.join(dir, 'work')
   fs.mkdirSync(path.join(cwd, 'sub'), { recursive: true })
   for (const f of [path.join(dir, 'secret'), path.join(cwd, 'a.txt')]) fs.writeFileSync(f, 'x')
   fs.symlinkSync(path.join(dir, 'secret'), path.join(cwd, 'link'))
@@ -545,8 +544,7 @@ test('기본 수준에서는 폴더를 열어 두었어도 파일 도구가 없�
 })
 
 test('접근 수준의 파일: 없거나 깨지거나 모르는 값이면 막은 것으로 본다', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-access-')), file = path.join(dir, 'access.json'), a = openAccess(file)
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const dir = tempDir('access'), file = path.join(dir, 'access.json'), a = openAccess(file)
   assert.deepEqual(a.now(), BASIC)
   for (const s of ['{깨짐', '[]', 'null', '"custom"', '{"level":"full","files":true}', '{"level":["custom"],"files":true}']) { fs.writeFileSync(file, s); assert.equal(a.now(), BASIC, s) }
   fs.writeFileSync(file, JSON.stringify({ level: 'custom', files: 'yes', search: 'always', links: { Slack: { read: 'allow', write: 1 }, x: 'allow' } }))

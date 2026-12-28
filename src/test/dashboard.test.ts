@@ -16,11 +16,11 @@ import type { Engine, EngineKind } from '../engines/types.ts'
 import { BadFolder, openFolders } from '../policy/folders.ts'
 import { openPowers } from '../policy/powers.ts'
 import { OPEN } from '../words.ts'
-import { fakeClaude, ownerOnly } from './fake-program.ts'
+import { fakeClaude, ownerOnly, tempDir } from './fake-program.ts'
 import { fakeServer, KEY } from './fake-server.ts'
 
 const SETTINGS = fileURLToPath(new URL('../../settings.json', import.meta.url))
-const temp = (t: TestContext, at = os.tmpdir()) => { const d = fs.realpathSync(fs.mkdtempSync(path.join(at, 'tessera-dash-'))); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d }
+const temp = (_: TestContext, at?: string) => tempDir('dash', at)
 const until = async <T>(f: () => T | Promise<T>, what: string) => { for (let i = 0; i < 800; i++) { const v = await f(); if (v) return v; await pause(10) } assert.fail(`시간 초과: ${what}`) }
 /** Host와 Origin까지 마음대로 정해 부른다 */
 const raw = (port: number, method: string, url: string, headers: Record<string, string> = {}, body = '') => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((ok, fail) => {

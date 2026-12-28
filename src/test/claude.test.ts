@@ -1,7 +1,6 @@
 // Claude Code를 부리는 엔진. 가짜 claude와 말한다
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -13,10 +12,10 @@ import { claude, claudeKind } from '../engines/claude/index.ts'
 import { modelsOf } from '../engines/claude/status.ts'
 import type { Events, Job, Link, Reach, Usage } from '../engines/types.ts'
 import { contract } from './contract.ts'
-import { fakeClaude, ownerOnly } from './fake-program.ts'
+import { fakeClaude, ownerOnly, tempDir } from './fake-program.ts'
 
 const SETTINGS = fileURLToPath(new URL('../../settings.json', import.meta.url))
-const temp = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-claude-')))
+const temp = () => tempDir('claude')
 /** 환경 변수를 정해 둔 가짜 claude */
 function program(dir: string, env: Record<string, string> = {}): string {
   return fakeClaude(dir, env, `claude-${Math.random().toString(36).slice(2)}`)
@@ -26,7 +25,7 @@ const until = async (f: () => boolean, what: string) => { for (let i = 0; i < 40
 
 contract('claude', scene => {
   const dir = temp(), engine = claude({ dir: path.join(dir, 'data'), settings: SETTINGS, options: { bin: program(dir, { FAKE_SCENE: scene }) } })
-  return { ...engine, async close() { await engine.close!(); fs.rmSync(dir, { recursive: true, force: true }) } }
+  return { ...engine, close: () => engine.close!() }
 })
 
 async function desk(t: TestContext, options: Record<string, unknown> = {}, env: Record<string, string> = {}) {
@@ -45,7 +44,7 @@ async function desk(t: TestContext, options: Record<string, unknown> = {}, env: 
     return r
   }
   const home = async (more: Partial<Job> = {}) => { const r = await go('살림', more); assert.equal(r.error, undefined); return { ...JSON.parse(r.text), session: r.session! } }
-  t.after(async () => { await engine.close!(); await bridge.close(); fs.rmSync(dir, { recursive: true, force: true }) })
+  t.after(async () => { await engine.close!(); await bridge.close() })
   return { dir, data, settings, engine, log, go, home, token: link.server.env.TESSERA_TOOLS_TOKEN! }
 }
 

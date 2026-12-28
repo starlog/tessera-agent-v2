@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import http from 'node:http'
-import os from 'node:os'
 import path from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -20,13 +19,13 @@ import type { Events, Job, Link, ToolResult } from '../engines/types.ts'
 import { GROUPS } from '../tools/crafthelp.mjs'
 import { tools as studio } from '../tools/index.ts'
 import { contract, type Scene } from './contract.ts'
-import { ownerOnly } from './fake-program.ts'
+import { ownerOnly, tempDir } from './fake-program.ts'
 
 type Said = { system: string; messages: Message[]; tools: { name: string }[]; stream?: boolean; model: string }
 type Block = { text: string } | { name: string; input?: unknown; raw?: string } | { think: string }
 interface Got { url: string; body: any; auth?: string }
 
-const temp = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-local-')))
+const temp = () => tempDir('local')
 
 /** answer가 글을 주면 흘려 주고, undefined면 404, 끝나지 않으면 기다린다 */
 async function serve(answer: (url: string, body: any, head: http.IncomingHttpHeaders) => unknown) {
@@ -100,7 +99,7 @@ const scenes: Record<Scene, (m: Said) => unknown> = {
 for (const [kind, model, fake] of [['ollama', 'qwen:1', (s: Scene) => ollama(scenes[s])], ['lmstudio', 'g', (s: Scene) => lmstudio(0, scenes[s], true)]] as const) {
   contract(kind, async scene => {
     const s = await serve(fake(scene)), dir = temp(), engine = local(kind, { dir, options: { url: s.url, model } })
-    return { ...engine, async close() { await s.close(); fs.rmSync(dir, { recursive: true, force: true }) } }
+    return { ...engine, async close() { await s.close() } }
   })
 }
 
@@ -329,7 +328,6 @@ const web = (url: string) => ({ type: 'http', url, headers: { 'X-Key': '${K:-v1}
 
 test('MCP: 주소로 부르는 것도 쓰고, 연결하지 못한 것은 상태만 알린다. 게임의 열쇠는 주지 않는다', async t => {
   const s = await serving(t, webMcp), dir = temp(), file = path.join(dir, 'server.mjs')
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   fs.writeFileSync(file, `import readline from 'node:readline'; readline.createInterface({ input: process.stdin }).on('line', l => { const m = JSON.parse(l); if (m.id) console.log(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: m.method === 'tools/list' ? { tools: [{ name: 'env' }] } : { content: [{ type: 'text', text: JSON.stringify([process.env.TESSERA_KEY, process.env.K]) }] } })) })`)
   const env = safeEnv({ PATH: process.env.PATH, TESSERA_KEY: '비밀', TESSERA_TOOLS_TOKEN: '비밀', K: 'v2' })
   const box = await openServers({ web: web(s.url), own: { command: process.execPath, args: [file] }, none: { command: '/없는/것' }, old: { type: 'sse', url: s.url } }, { env, cwd: dir, signal: new AbortController().signal })
@@ -343,7 +341,6 @@ test('MCP: 주소로 부르는 것도 쓰고, 연결하지 못한 것은 상태�
 // ---------- 엔진 ----------
 async function desk(t: TestContext, speak: (m: Said) => unknown) {
   const s = await serving(t, ollama(speak)), dir = temp(), cwd = temp()
-  t.after(() => { for (const d of [dir, cwd]) fs.rmSync(d, { recursive: true, force: true }) })
   const engine = local('ollama', { dir, options: { url: s.url, model: 'qwen:1' } }), log = { steps: [] as string[], notes: [] as string[], used: 0, max: 0, asked: [] as unknown[], links: [] as Link[] }
   const on: Events = {
     step(x) { log.steps.push(x) }, note(x) { log.notes.push(x) }, usage(u) { log.used += u.input + u.output; log.max = u.context?.max ?? 0 }, links(l) { log.links = l },
@@ -386,7 +383,6 @@ test('엔진: 주인이 연결한 도구는 부를 때마다 묻는다. 채팅�
 
 test('기록에 그림은 남기지 않는다', t => {
   const dir = temp(), talks = openTalks(dir)
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   talks.save('a', [{ role: 'user', content: [{ type: 'tool_result', tool_use_id: 'x', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'zzz' } }] }] }])
   assert.match(JSON.stringify(talks.read('a')), /전에 본 그림/)
   assert.doesNotMatch(JSON.stringify(talks.read('a')), /zzz/)

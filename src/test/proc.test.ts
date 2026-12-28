@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -10,6 +9,7 @@ import { startAgent } from '../engines/claude/agent.ts'
 import { openServers } from '../engines/mcp.ts'
 import { safeEnv } from '../engines/env.ts'
 import { GROUP, killTree, launch } from '../proc.ts'
+import { tempDir } from './fake-program.ts'
 
 const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch { return false } }
 const until = async <T>(f: () => T | undefined | false, what: string): Promise<T> => { for (let i = 0; i < 1000; i++) { const v = f(); if (v) return v; await pause(10) } assert.fail(`시간 초과: ${what}`) }
@@ -25,9 +25,9 @@ readline.createInterface({ input: process.stdin }).on('line', s => { const m = J
 `
 
 test('멈추면 켠 프로그램과 그 손자까지 꺼진다: 직접, 엔진의 claude, 주인의 MCP', async t => {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera proc-'))), env = safeEnv()
+  const dir = tempDir('proc 시험'), env = safeEnv()
   const made: number[] = []
-  t.after(() => { for (const pid of made) try { process.kill(pid, 'SIGKILL') } catch { /* 이미 끝남 */ } fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) })
+  t.after(() => { for (const pid of made) try { process.kill(pid, 'SIGKILL') } catch { /* 이미 끝남 */ } })
   const ways: Record<string, (file: string) => Promise<() => void>> = {
     async 직접(file) { const to = launch(file, [], env), p = spawn(to.bin, to.args, { env: to.env, stdio: ['pipe', 'ignore', 'inherit'], ...GROUP }); return () => killTree(p, 'SIGTERM') },
     async claude(file) { const a = startAgent(file, [], { cwd: dir, env }); return () => a.kill() },
