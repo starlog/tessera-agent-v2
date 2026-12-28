@@ -16,6 +16,6 @@ export default tool({
     const m = makeModel(spec, memory.images)
     const saved = preview ? { preview: true, tris: m.tris, size: m.size } : await server.upload('model', m.bytes, name, { part: part === true })
     const view = { bytes: m.view() }
-    return show({ ...saved, image_id: keepPicture(view, ctx), bottom: m.bottom, solids: m.solids, moves: m.moves?.jumps ? { ...m.moves, jumps: ai(String(m.moves.jumps)) } : m.moves }, view)
+    return show({ ...saved, image_id: keepPicture(view, ctx), bottom: m.bottom, solids: m.solids, moves: m.moves?.jumps ? { ...m.moves, jumps: ai(String(m.moves.jumps)) } : m.moves, ...(m.notes && { notes: m.notes.map(n => ai(n)) }) }, view)
   },
 })

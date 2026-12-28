@@ -73,6 +73,7 @@ test('도구의 설명과 입력, AI에게 돌려보내는 까닭이 모두 영�
   const dir = (d: string) => fs.readdirSync(path.join(SRC, d)).filter(f => /\.(ts|mjs)$/.test(f) && !/crafthelp|\.d\.mts$/.test(f)).map(f => `${d}/${f}`)
   for (const f of dir('tools')) all(f, /이 컴퓨터의 파일을 Tessera에|IP 주소가|서 있는 내 땅의|^내 물건|^내가 놓은 물건 \{0\}|^이미 세계에 놓은|^집에 가구|^\{0\}틸$|^비서가 놓은 가구/)
   all('craft/craft.mjs', /^내 옷$/)
+  all('craft/surface.mjs')
   all('files.ts', /^이 컴퓨터에서 명령을|^폴더: |^폴더 안 파일|^(바꿀|지울) 수 (있음|없음)$/)
   all('schema.ts', /^입력$/)
   all('policy/gate.ts')
