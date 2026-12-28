@@ -6,8 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { openFiles } from '../files.ts';
+import { tempDir } from './fake-program.ts';
 
-const temp = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-files-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
+const temp = () => tempDir('files');
 async function serve(t) { // 명령이 이 컴퓨터의 서버에 닿는지 본다
   const got = [], s = http.createServer((q, r) => { got.push(q.url); r.end('{}'); });
   await new Promise(r => s.listen(0, '127.0.0.1', r)); t.after(() => { s.closeAllConnections(); return new Promise(r => s.close(r)); }); return { got, url: `http://127.0.0.1:${s.address().port}` };

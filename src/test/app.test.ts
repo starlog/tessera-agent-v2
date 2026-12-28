@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -12,7 +11,7 @@ import { BadConfig, readConfig } from '../config.ts'
 import { cut } from '../core/events.ts'
 import { openTalks } from '../core/talks.ts'
 import { BASIC, tellAccess, type Access } from '../policy/access.ts'
-import { fakeClaude, ownerOnly } from './fake-program.ts'
+import { fakeClaude, ownerOnly, tempDir } from './fake-program.ts'
 import { fakeServer, KEY } from './fake-server.ts'
 
 const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
@@ -20,7 +19,7 @@ const until = async <T>(f: () => T | undefined | false | null, what: string): Pr
   for (let i = 0; i < 800; i++) { const v = f(); if (v) return v; await pause(10) }
   assert.fail(`시간 초과: ${what}`)
 }
-const temp = (t: TestContext) => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-app-'))); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d }
+const temp = (_: TestContext) => tempDir('app')
 function envOf(dir: string, url: string, more: Record<string, string> = {}): Record<string, string> {
   const bin = fakeClaude(dir)
   return { TESSERA_URL: url, TESSERA_KEY: KEY, ENGINE: 'claude', DASHBOARD_PORT: '0', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), ...more }
