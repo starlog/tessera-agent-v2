@@ -7,7 +7,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}:lang(ja) body,:lang(zh) body{word-break:normal}
 header,main{max-width:1080px;margin:auto;padding:24px max(16px,3vw)}
 header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding-bottom:0}
-#lang-pick{display:flex;align-items:center;gap:8px;margin-left:auto}#lang-pick span{flex:none}#lang{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+#connection{color:var(--blue)}#lang-pick{display:flex;align-items:center;gap:8px;margin-left:auto}#lang-pick span{flex:none}#lang{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 h1{font-size:26px;line-height:1.2;margin:0}h2{font-size:19px;margin:0 0 12px}p{margin:0}
 .soft{color:var(--soft);font-size:14px}.err{color:var(--red)}.gap{margin-bottom:14px}
 #tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);overflow-x:auto}
@@ -59,7 +59,7 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;flex-wrap:wrap;justify-con
 th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);white-space:nowrap}th{color:var(--soft);font-weight:400;border:0}
 #lines{max-height:65vh}pre{margin:0;max-height:300px;overflow:auto;background:var(--fill);padding:12px;font:13px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap}
 </style></head><body>
-<header><h1>Tessera 비서</h1><span class="soft">Version 2.0</span><p id="link" role="status">불러오는 중</p><label id="lang-pick"><span class="soft">언어</span><select id="lang"><option value="">시스템 설정 따르기</option></select></label></header>
+<header><h1>Tessera 비서</h1><span class="soft">Version 2.0</span><p id="link" role="status">불러오는 중</p><a id="connection" class="soft" href="/connection" hidden>연결 바꾸기</a><label id="lang-pick"><span class="soft">언어</span><select id="lang"><option value="">시스템 설정 따르기</option></select></label></header>
 <main>
 <section id="ask-section" aria-live="assertive" hidden><h2>비서가 허락을 기다립니다</h2><div id="asks"></div><p id="ask-said" class="err" role="status"></p></section>
 <div id="gate">
@@ -162,6 +162,7 @@ if (LANG !== 'ko') { // 이미 적혀 있는 글을 옮긴다
   while (walk.nextNode()) { const x = walk.currentNode, k = x.data.trim(); if (Object.hasOwn(WORDS, k)) x.data = x.data.replace(k, () => tr(k)) }
 }
 const $ = id => document.getElementById(id)
+$('connection').hidden = !navigator.userAgent.includes(' Electron/') // 데스크톱 앱이 이 주소를 가로채 연결 화면을 연다
 for (const x of OPEN) $('lang').add(new Option(new Intl.DisplayNames([x], { type: 'language' }).of(x), x)) // 저마다 제 언어로 적는다
 $('lang').value = CHOSEN
 $('lang').onchange = () => {
