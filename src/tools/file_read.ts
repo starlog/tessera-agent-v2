@@ -5,7 +5,7 @@ import { workdir } from './workdir.ts'
 
 export default tool({
   name: 'file_read',
-  about: '일하는 폴더에 있는 글 파일을 읽는다',
+  about: '일하는 폴더의 글 파일을 읽는다',
   input: obj({ path: str() }),
   rule: 'allow',
   title: '파일 읽기',

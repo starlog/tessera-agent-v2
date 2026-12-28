@@ -103,6 +103,8 @@ test('도움말은 두 단계다: 주제마다 짧고, body_read는 고른 묶�
   assert.deepEqual(Object.keys(scriptPart(X, 'script').help as object), ['문법', '새 항목'])
   assert.deepEqual(scriptPart(X, 'script_game'), { 점수: 1 })
   assert.equal(scriptPart(got, 'script'), got, 'find로 찾은 답')
+  const sim = { help: { 문법: 1, '마을 주민': 1, '공용 텃밭': 1, 가게: 1 } }
+  assert.deepEqual([scriptPart(sim, 'script').help, scriptPart(sim, 'script_sim'), scriptPart(sim, 'script_shop')], [{ 문법: 1 }, { '마을 주민': 1, '공용 텃밭': 1 }, { 가게: 1 }], '관리자가 맡은 심의 것은 따로 읽는다')
   for (const p of BODY_PARTS) assert.ok(bodyPart({ units: 'm', skeleton: 1, fingers: 1, garment: 1, shoes: 1, accessory: 1, avatar: 1, foot: 1 }, p)![p], p)
 })
 

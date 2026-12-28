@@ -6,8 +6,8 @@ import { workdir } from './workdir.ts'
 
 export default tool({
   name: 'file_list',
-  about: '일하는 폴더에 있는 파일의 목록을 본다',
-  input: obj({ path: opt(str('폴더. 비우면 일하는 폴더')) }),
+  about: '일하는 폴더의 파일 목록을 본다',
+  input: obj({ path: opt(str('비우면 일하는 폴더')) }),
   rule: 'allow',
   title: '파일 찾기',
   doing: '파일을 찾아보고 있어요',

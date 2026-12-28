@@ -8,7 +8,7 @@ export default tool({
     item: opt(str()),
     off: opt(yes('이것만 벗는다')),
     reset: opt(yes()),
-    save: opt(str('의상셋으로 저장할 이름')),
+    save: opt(str('의상셋 이름')),
     replace: opt(str('덮어쓸 셋')),
     point: opt(str('장신구 자리')),
     offset: opt(arr(num(), '[x,y,z] m')),

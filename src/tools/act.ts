@@ -21,7 +21,7 @@ export const FORMS = ['line', 'ring']
 
 export default tool({
   name: 'act',
-  about: '몸짓, 표정, 춤. 자주 쓰는 do: sit stand follow stop dance wave nod clap bow hug. 나머지는 help의 act',
+  about: '몸짓, 표정, 춤. do: sit stand follow stop dance wave nod clap bow hug. 나머지는 help의 act',
   input: obj({ do: opt(str()), who: opt(str('owner나 P1')), dance: opt(str('단체 춤의 종류')), form: opt(str('line, ring')), face: opt(pick(['none', 'smile', 'joy', 'sad', 'angry', 'surprise'])) }),
   rule: 'allow',
   title: '몸 움직이기',
