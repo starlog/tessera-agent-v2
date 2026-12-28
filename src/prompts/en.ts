@@ -90,6 +90,7 @@ export const EN: Record<string, string> = {
 
   // ---------- 승인 문 ----------
   '토큰, 비밀 열쇠, 주민등록번호, 카드 번호로 보이는 값이 들어 있어 하지 않았습니다. 주인에게 묻지도 않았습니다. 그 값을 빼고 다시 하세요. 그 값이 꼭 있어야 하는 일이면 주인에게 직접 해 달라고 하되, 값은 되풀이해 적지 마세요': 'Not done, because it contains something that looks like a token, secret key, national ID number or card number. The owner was not asked either. Remove that value and try again. If the work really needs that value, ask the owner to do it themselves, but do not repeat the value',
+  '토큰, 비밀 열쇠, 주민등록번호, 카드 번호로 보이는 값이 들어 있어 서버로 보내지 않았습니다. 그 값을 빼고 다시 하세요. 값은 되풀이해 적지 마세요': 'Not sent to the server, because it contains something that looks like a token, secret key, national ID number or card number. Remove that value and try again. Do not repeat the value',
   '채팅에서는 할 수 없는 일입니다. hand_over로 비서 창에 넘기세요': 'This cannot be done in chat. Hand it over to the assistant window with hand_over',
   '내용이 너무 길어 주인이 모두 보고 승인할 수 없습니다. 짧게 나누세요': 'The content is too long for the owner to see in full and approve. Split it into shorter pieces',
   '{0}. 주인이 대시보드에서 허락하지 않았습니다. 다른 방법으로 돌아가지 마세요': '{0*}. The owner did not allow it in the dashboard. Do not look for another way around',

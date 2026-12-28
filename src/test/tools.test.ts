@@ -244,6 +244,27 @@ test('비밀 값이 든 일은 가려서 묻지 않고 거절한다: 승인 화�
   assert.deepEqual(w.did('say'), [{ text: '주문 번호는 1234567890123' }], '비밀이 아닌 긴 숫자는 막지 않는다')
 })
 
+test('묻지 않고 하는 일도 비밀 값이 들어 있으면 서버로 보내지 않는다', async t => {
+  const w = await room(t), spec = { shapes: [{ shape: 'box', size: [1, 1, 1] }] }
+  for (const secret of [KEY, '4111 1111 1111 1111', '900101-1234567', 'sk-ant-' + 'a1'.repeat(20)]) {
+    for (const [name, input] of [
+      ['note_make', { name: '노트', text: `첫 줄\n${secret}` }], ['note_make', { name: secret, text: '글' }],
+      ['object_make', { spec: { script: `say("\t${secret}")` } }], ['object_make', { spec: { parts: [{ text: [secret] }] } }], ['object_make', { spec: { [secret]: 1 } }],
+      ['script_test', { script: secret }], ['model_make', { name: secret, spec }],
+    ] as const) {
+      const why = await w.say(name, input)
+      assert.match(why, /서버로 보내지 않았습니다/, name)
+      assert.ok(!why.includes(secret), '까닭에 값을 되풀이하지 않는다')
+    }
+  }
+  await w.say('object_make', { spec: { card: 4111111111111111 } })
+  assert.deepEqual([w.made, w.files, w.asked], [[], [], []])
+  const note = { name: '주문', text: '주문 번호 1234567890123\n2026-12-28, 010-1234-5678' }, object = { spec: { at: [0.1234567890123456, -12.5, 1e21], made: 1798430400000, script: 'let a = [4, 1, 1, 1]' } }
+  await w.say('note_make', note)
+  await w.say('object_make', object)
+  assert.deepEqual([w.did('note')[0], w.did('object')[0]], [note, object], '보통 글과 숫자는 그대로 보낸다')
+})
+
 test('승인 화면에는 숨은 글자를 드러내고, 하는 일은 그대로다', async t => {
   assert.equal(plainly('a\u202etxt.exe\u200b\u0007'), 'a[U+202E]txt.exe[U+200B][U+0007]')
   assert.equal(plainly('줄\n\t👩\u200d💻 é'), '줄\n\t👩\u200d💻 é', '줄바꿈과 이어 만든 그림 글자는 둔다')
