@@ -3,7 +3,7 @@
 export class BadCraft extends Error {}
 
 type Vec3 = [number, number, number]
-export interface Picture { rgba: Uint8Array; w: number; bytes: Buffer }
+export interface Picture { rgba: Uint8Array; w: number; bytes: Buffer; /** 여러 장을 놓은 그림의 [가로 칸, 세로 칸] */ frames?: number[] }
 /** image_draw로 그린 그림. spec의 image에 적은 이름으로 찾는다 */
 export type Pictures = Map<string, Picture>
 

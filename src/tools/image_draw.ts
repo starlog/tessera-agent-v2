@@ -16,6 +16,6 @@ export default tool({
     const image = makeImage(spec), id = `img${++memory.drawn}`
     memory.images.set(id, image)
     if (memory.images.size > 20) memory.images.delete(memory.images.keys().next().value!)
-    return show({ image: id, image_id: keepPicture(image, ctx) }, image)
+    return show({ image: id, ...(image.frames && { frames: image.frames }), image_id: keepPicture(image, ctx) }, image)
   },
 })

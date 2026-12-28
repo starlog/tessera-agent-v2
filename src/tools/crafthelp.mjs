@@ -9,7 +9,7 @@ export const HELP = {
 손짓: vsign 브이, thumbup 엄지척, okay OK, fheart 손가락 하트, one two three four five 숫자.
 기본: wave clap bow cheer laugh shrug point victory confused salute dance1 dance2
 인사와 대화 wave2 두 손 흔들기, nod 끄덕이기, headshake 고개 젓기, agree 좋아요, 맞아요, reject 거절하기, beckon 이리 와요, stopit 멈춰요, hush 쉿, whisper 귓속말, listen 귀 기울이기, present 소개하기, curtsy 무릎 인사, namaste 합장, bigbow 큰절, blowkiss 손 키스, bigheart 머리 위 하트, chestheart 가슴 하트, help* 도와주세요. 감정 angry 화내기, cry* 울기, shy 부끄러워하기, surprised 깜짝 놀라기, think* 생각하기, sigh 한숨, facepalm 이마 짚기, yawn 하품, proud 뿌듯해하기, scared* 무서워하기, touched 감동하기, stomp* 발 동동, bellylaugh 배꼽 잡기, giggle 입 가리고 웃기, pout 삐치기, dizzy* 어질어질, shiver* 덜덜 떨기, tired* 털썩 지치기, fistpump 해냈다, fistup* 한 손 번쩍. 일상 eat 먹기, drinkup 마시기, brush* 양치하기, comb* 머리 빗기, stretch 기지개, selfie 셀카 찍기, photo 사진 찍기, texting* 문자 보내기, clock 시계 보기, reading* 서서 책 읽기, note* 받아 적기, umbrella* 우산 쓰기, lantern* 등불 들기, fanning* 부채질, sweep* 빗자루질, hammer* 망치질, dig* 삽질, watering* 물 주기, pickup 줍기, reach 손 뻗어 만지기, carry* 상자 들기, frypan* 프라이팬 흔들기, fishing* 낚시하기, telescope* 망원경 보기, lookout 먼 곳 살피기, petting* 쓰다듬기. 운동 jumpjack* 팔 벌려 뛰기, pushup* 팔 굽혀 펴기, situp* 윗몸 일으키기, squat* 스쿼트, jumprope* 줄넘기, hulahoop* 훌라후프, liftweight* 역기 들기, yogatree* 요가 · 나무, warrior* 요가 · 전사, boxing* 섀도 복싱, kick 발차기, fightready* 겨루기 자세, tennis 테니스, batting 야구 스윙, golf* 골프 자세, dribble* 공 튀기기. 음악과 춤 guitar* 기타 치기, drums* 드럼 치기, violin* 바이올린, flute* 플루트, conduct* 지휘하기, headbang* 헤드뱅잉, snap* 손가락 튕기기, twist* 댄스 · 트위스트, robot* 댄스 · 로봇, moonwalk* 댄스 · 문워크. 역할 놀이 heropose* 영웅 포즈, swordready* 검 겨누기, magic 마법 주문, roar 괴물 흉내, flap* 새 흉내, zombie* 좀비 흉내, crouch* 몸 낮추기, kneel 한쪽 무릎 꿇기, pray* 기도하기, hurt* 다친 척하기.
-둘이 하는 동작: highfive 하이파이브, shake 악수, greet 마주 보고 인사, hug 포옹, hands 나란히 손잡고 서기, 커플 댄스 waltz 왈츠, step 두 손 스텝, whirl 빙글빙글. 곁으로 걸어가 청하고, 상대가 받아 주어야 시작한다(who가 없으면 주인). 손잡기와 커플 댄스는 stop을 하거나 움직일 때까지 이어진다.
+둘이 하는 동작: highfive 하이파이브, shake 악수, greet 마주 보고 인사, hug 포옹, fistbump 주먹 인사, doublefive 두 손 하이파이브, lowfive 로우 파이브, pinky 새끼손가락 약속, rps 가위바위보, headpat 머리 쓰다듬기, secret 귓속말하기, handkiss 손등에 입맞춤, propose 무릎 꿇고 손잡기. 멈출 때까지 이어지는 것: hands 나란히 손잡고 서기, armlink 팔짱 끼고 서기, shoulders 어깨동무, leanon 어깨에 기대기, duoheart 둘이 하트 만들기, backtoback 등 맞대고 서기, patty 손뼉치기 놀이, hop 손잡고 폴짝폴짝, 커플 댄스 waltz 왈츠, step 두 손 스텝, whirl 빙글빙글, tango 탱고, slow 블루스, twirl 한 손 턴, salsa 살사. headpat, secret, handkiss, propose는 청한 쪽이 한다(쓰다듬고, 속삭이고, 입 맞추고, 무릎을 꿇는다). 곁으로 걸어가 청하고, 상대가 받아 주어야 시작한다(who가 없으면 주인). 이어지는 것은 stop을 하거나 움직이면 끝난다.
 단체 춤: do dance. dance로 춤(line 라인 댄스, disco 디스코, ring 강강술래, groove 그루브, wave 웨이브, charleston 찰스턴, club 클럽, pump 펌프), form으로 대형(line 줄, ring 원)을 고른다. 비우면 가까운 춤에 참여하거나 라인 댄스를 춘다.
 표정: face에 smile 미소, joy 활짝 웃기, sad 슬픔, angry 화남, surprise 놀람, none 풀기. do와 함께, 또는 face만 적는다. 몇 초 뒤 저절로 풀린다.`,
   wear: `내 아바타가 주인의 인벤토리에 있는 옷, 장신구, VRM 아바타를 착용한다. 아바타는 주인이 올린 것과 avatar_make로 만든 것 모두 되고 몸 전체가 바뀐다. 그동안 기본 몸의 옷은 따로 보관되어 아바타를 off로 벗으면 돌아오고, 장신구는 그대로 달려 있다. item만 적으면 착용, off를 더하면 그것만 벗기, reset이면 모두 벗고 처음 모습으로 돌아간다. 기본 몸의 신발은 item이 base:shoes이고, off를 더하면 벗어 맨발이 되고 off 없이 부르면 다시 신는다. 옷 자리의 신발을 신으면 기본 신발은 저절로 숨는다. 같은 자리의 옷은 새 옷으로 바뀌고, 장신구는 12개까지 단다. 장신구의 위치, 방향, 크기는 offset, rot, scale로 맞추고, 이미 단 것도 같은 item으로 다시 부르면 만들지 않고 고쳐진다. 자리와 축은 help의 accessory에 있다. 물건은 주인의 인벤토리에 그대로 있고 주인의 옷차림도 바뀌지 않는다. 답의 wearing이 지금 착용한 것, took_off가 벗은 것이다.
@@ -156,10 +156,10 @@ seg로 둥근 정도를 정한다. 전체 삼각형 60,000개까지.
 - 금속: chrome 거울 금속, brushed_steel 결 있는 강철, gold 금, copper 구리, rusty_metal 녹슨 금속
 - 그 밖: clear_glass 맑은 유리, ice 얼음, knitwear 뜨개, leather 가죽, running_water 흐르는 물, lava 용암, neon 네온
 쓰는 법: 고칠 것이 없으면 모양의 mat에 이름을 바로 적는다(mat:"gold"). 고치려면 materials에 { finish:"polished_wood", color:"#3b2a20" }처럼 함께 적고, 적은 값이 먼저다. model_material의 값(clearcoat, sheen 등)도 더할 수 있다.
-무늬의 크기: 벽돌은 1m에 네 장, 나뭇결은 한 장이 0.8m로 실제 크기다. 작은 소품에서 무늬가 너무 크면 tile을 작게 적는다. 예: 컵의 나뭇결 tile:.2. 나뭇결은 옆으로 흐른다. 기둥이나 다리처럼 세로로 흐르게 하려면 모양을 눕혀 만들지 말고 직접 그린 그림을 image:{ image, turn:90 }으로 적는다.
+무늬의 크기: 벽돌은 1m에 네 장, 나뭇결은 한 장이 0.8m로 실제 크기다. 작은 소품에서 무늬가 너무 크면 tile을 작게 적는다. 예: 컵의 나뭇결 tile:.2. 나뭇결은 모양마다 긴 쪽으로 저절로 흐른다. 기둥과 다리는 세로, 긴 상판은 가로다. 직접 정하려면 재질에 grain:"up"(세로)이나 "side"(가로)를 함께 적는다. brushed_steel도 grain:"up"이 된다.
 running_water와 lava는 무늬가 흐른다. 고인 물은 anim:false를 함께 적는다. 다른 움직임과 길이가 맞지 않는다고 하면 anim을 직접 적거나 끈다(물 4초, 용암 12초).
 무늬가 있는 재질은 모델의 그림(16개까지)을 하나나 둘 쓰고 파일이 커진다. 한 모델에 대여섯 가지까지만 쓴다. lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 spec의 lights도 적는다.
-신발, 장신구, 옷에는 쓸 수 없다. 기본 도형의 부품에는 object_finish를 본다.
+신발(shoes_shapes)과 장신구(jewelry)에도 이름을 쓴다. 거기서는 요철과 grain, 흐르는 무늬가 없다. 옷에는 쓸 수 없다. 기본 도형의 부품에는 object_finish를 본다.
 예: 탁자 { materials:{ top:{ finish:"polished_wood", color:"#5a3420" } }, shapes:[{ shape:"box", mat:"top", size:[1.2,.05,.7], round:.01, at:[0,.72,0] }, { shape:"cylinder", mat:"brushed_steel", r:.025, h:.7, at:[.5,.35,.28], mirror:"x" }, { shape:"cylinder", mat:"brushed_steel", r:.025, h:.7, at:[.5,.35,-.28], mirror:"x" }] }`,
   model_motion: `모델이 저절로 움직이게 하기. model_make의 모양이나 group에 anim을 적는다. 놓으면 끝없이 되풀이한다. 멈추거나 누를 때만 움직이게 할 수는 없다. 그런 것은 부품을 나누어 스크립트의 turnPart(돌리기)와 movePart(밀기)로 한다.
 - 돌기: anim:{ spin:"y", seconds:4 } 축 x, y, z("-y"면 거꾸로)로 한 바퀴에 4초
@@ -192,7 +192,9 @@ L은 아바타 자신의 왼쪽. 춤은 120bpm이면 한 박이 0.5초다. 박�
 자리는 왼쪽 위 0,0 ~ 오른쪽 아래 1,1. 층마다 color, alpha(0~1), repeat:[가로, 세로](그 칸 수만큼 되풀이).
 - rect, ellipse box:[x,y,w,h] · polygon points · line points width
 - stripes count angle(0 가로줄, 90 세로줄) width(0~1) · checks count · dots count width shift · bricks count width(줄눈) · noise count(얼룩, 천이나 돌의 결) · gradient angle(0이면 아래로 갈수록 진해짐)
-글자는 그릴 수 없다. 글은 물체의 text로 띄운다. 이어 붙일 무늬는 count를 짝수로, 각도를 0이나 90으로 한다. 자연스러운 천, 나무, 돌은 noise를 옅게(alpha .1~.3) 두세 겹 겹친다.`,
+글자는 그릴 수 없다. 글은 물체의 text로 띄운다. 이어 붙일 무늬는 count를 짝수로, 각도를 0이나 90으로 한다. 자연스러운 천, 나무, 돌은 noise를 옅게(alpha .1~.3) 두세 겹 겹친다.
+움직이는 그림: frames:[[층,…],[층,…],…]에 장마다의 층을 적는다(2~64장. 4, 6, 8, 9, 12, 16처럼). layers는 모든 장의 바탕이다. 장마다 0,0~1,1로 그리면 바둑판으로 놓이고 답의 frames에 칸 수가 온다. 미리보기에서는 한 장이 홀쭉하거나 납작해 보여도(8장은 4x2) 면에 가득 펴지니, 정사각형 면에 쓸 것은 정사각형에 그리듯 그린다. 마지막 장이 첫 장으로 이어지게 한다. 기본 도형의 frames(object_shape)로만 넘어가고, 모델과 옷에서는 넘어가지 않는다.
+예: 깜빡이는 등 { size:256, background:"#101010", frames:[[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#ff4030" }],[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#401010" }]] }`,
   clothes: `있는 옷(base)의 모양에 무늬를 칠한다. 새 모양은 garment, 신발은 shoes를 본다. spec: { front: 그림, back: 그림, sleeves: 그림 }. 그림은 help의 image와 같다(size는 쓰지 않는다).
 front만 적으면 되풀이되는 무늬(stripes, checks, dots, noise, gradient, repeat가 있는 층)는 옷 전체에, 한 번 그리는 그림(rect, ellipse, polygon, line)은 앞면에만 들어간다.
 자리: 세로 0이 옷의 맨 위(목), 1이 맨 아래. 가로 .5가 몸의 가운데이고 몸통은 대략 .3~.7이다. 가슴 그림은 [.5, .3] 둘레에 둔다.
@@ -223,7 +225,7 @@ spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants
 - 신발의 미리보기: 윗줄은 앞, 옆, 뒤, 바닥이고 아랫줄은 걷기, 앉기, 발끝 들기, 춤추기다. 발이 큰 몸과 작은 몸에서도 살이 뚫는지(poke_percent, 2까지), 바닥과의 틈(ground_mm)을 잰다. saved가 false면 넣지 않은 것이니 problems를 보고 고친다. 두 짝을 합쳐 삼각형 40,000개까지다.
 - 신발에 무늬를 칠하려면 넣은 신발의 item을 clothes_make의 base로 쓴다. 갑피만 칠해지고 밑창과 장식은 그대로다. 그림의 너비가 옆에서 본 신발의 길이다.
 - 원래 신발에 가린 발의 살이 지워진 VRM 아바타는 지은 신발을 신을 수 없고, wear가 까닭을 알려 준다.`,
-  shoes_shapes: `모양을 직접 적는 신발. 신기와 검사는 shoes와 같다. { kind:"shoes", heel: 바닥에서 뒤꿈치까지 cm, sole: 바닥에서 앞볼까지 cm, materials, shapes } model의 shapes와 materials를 그대로 쓴다(group mirror repeat도 된다. 재질은 color, image, tile만 쓰고 tile의 기본은 0.1m).
+  shoes_shapes: `모양을 직접 적는 신발. 신기와 검사는 shoes와 같다. { kind:"shoes", heel: 바닥에서 뒤꿈치까지 cm, sole: 바닥에서 앞볼까지 cm, materials, shapes } model의 shapes와 materials를 그대로 쓴다(group mirror repeat도 된다. 재질은 color, image, tile만 쓰고 tile의 기본은 0.1m. 재질 이름도 된다: mat:"leather", { finish:"leather", color:"#3a2418" }. 색과 무늬만 나오고 금속도 반짝이지 않는다. 유리, 얼음, 물, 용암, 네온은 안 된다. 이름은 model_finish).
 - 좌표는 기준 몸의 발에 맞춘 m, 바닥 y=0, 앞 +z. shapes에는 왼발(+x 쪽)만 적으면 오른발은 거울로 만든다. 좌우가 다르면 shapes 대신 left:[…]와 right:[…]를 적는다(오른발은 -x 쪽).
 - 발의 자리는 body_read의 part "foot"에서 읽는다. at_heel 가운데 heel-sole이 가까운 것을 고르고, y에 sole(m)을 더한다. 갑피는 살에서 3~5mm 띄우고, 밑창의 바닥은 y=0에 둔다.
 - 그냥 적은 모양은 가까운 살을 따라 발목과 발끝에서 휜다. 굽, 버클처럼 딱딱한 것에는 rigid:true를 적는다(모양 하나가 뼈 하나에 붙는다). 발뒤꿈치부터 발끝까지 한 덩어리인 밑창에 rigid를 적으면 발끝이 휘지 않는 신발(나막신)이 된다.
@@ -240,6 +242,7 @@ spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants
 - height(cm)의 자리: choker 목 뼈의 관절에서 위로 1~6(기본 3.5), bracelet 손목에서 팔꿈치 쪽으로 1~12(2), anklet 발목에서 무릎 쪽으로 1~12(3), armband 어깨에서 팔꿈치 쪽으로 6~18(11), ring 손가락이 시작되는 관절에서 손끝 쪽으로 1.2~2.8(2, 엄지는 .6~2.2이고 1.2), belt 골반에서 위로 0~12(9, 바지의 허릿단 바로 위). 옷 위의 벨트를 9 아래로 내리면 몸이 큰 아바타가 앉을 때 접힌 바지 자락에 묻히고, gap으로는 풀리지 않는다.
 - 팔찌, 발찌, 암밴드, 반지, 벨트는 뼈에 수직인 단면을 감는다. 귀걸이와 안경에는 chain을 쓰지 않는다. 벨트는 거의 늘 layer: over_clothes로 하고, 짧은 상의와 함께 입어야 보인다.
 - 목걸이: chain만 적으면 서버가 줄을 목 뒤, 어깨, 쇄골에 걸어 앞으로 늘어뜨린다. 36은 쇄골 위, 42는 쇄골 아래, 50은 가슴 위, 60은 가슴 사이다.
+- 재질 이름: mat:"gold"나 materials의 { finish:"polished_wood", color:"#3b2a20" }. 이름은 model_finish에 있고 running_water와 lava만 안 된다. 색, 무늬, 금속, 거칠기가 정해지고 무늬는 작게 줄어 있다.
 - 다는 법: 돌려받은 item으로 wear를 부른다. point, offset, rot, scale은 적지 않는다. 다른 장신구와 합쳐 12개까지 함께 단다.
 - 그 자리의 살이 옷이나 신발 밑에서 지워졌거나 귀를 찾을 수 없는 VRM 아바타에는 걸 수 없고, wear가 까닭을 알려 준다.
 - 답의 saved가 false면 problems에 몸, 자세, 부위와 고칠 방향이 있다. 자리마다의 둘레는 body_read의 part "accessory"에 있다.`,
@@ -250,7 +253,7 @@ spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants
   팔찌, 암밴드, 반지, 발찌: 연결점은 손등 쪽(발찌는 바깥쪽), +y 몸 쪽(위), +z 살에서 바깥으로. 시계의 판이나 반지의 보석은 +z로 올린다.
   귀걸이: 연결점은 귓불의 아래 끝, +x 왼쪽, +y 위, +z 앞. 귓불을 꿰는 둘레 6mm는 파묻힘에서 뺀다.
 - 안경은 shapes만 적는다. 콧등과 귀의 자리는 body_read의 part "accessory"(nose_bridge_m, ear_lobe_m, ear_to_ear_cm)에 있다. 테의 z는 콧등보다 6~18mm 앞이면 얼굴에 묻히지 않는다(예시는 18mm 앞). 다리는 옆머리보다 바깥(x .105 둘레)에서 귀 위까지 그린다. 머리의 폭에 맞춰 비율을 지키며 커지고 작아진다.
-- shapes와 materials는 model의 형식 그대로다. shapes의 좌표는 body_read와 같은 기준 몸의 T자세(m)이고, 가운데를 맞추거나 옮기지 않는다. 그냥 적은 모양은 가까운 살을 따라 휘고, 보석과 버클에는 rigid:true를 적는다. 줄에서 1.5cm 안에 있는 딱딱한 것은 줄을 따라가고, 멀면 뼈 하나에 붙는다. 재질은 color, metal, rough, glow, alpha, double, image, tile(기본 0.1m)이다.
+- shapes와 materials는 model의 형식 그대로다. shapes의 좌표는 body_read와 같은 기준 몸의 T자세(m)이고, 가운데를 맞추거나 옮기지 않는다. 그냥 적은 모양은 가까운 살을 따라 휘고, 보석과 버클에는 rigid:true를 적는다. 줄에서 1.5cm 안에 있는 딱딱한 것은 줄을 따라가고, 멀면 뼈 하나에 붙는다. 재질은 finish(재질 이름), color, metal, rough, glow, alpha, double, image, tile(기본 0.1m)이다.
 예: 보석 반지 { kind:"accessory", type:"ring", finger:"ring", chain:{ mat:"gold" }, pendant:{ shapes:[{ shape:"sphere", mat:"ruby", size:[.005,.005,.004], at:[0,0,.0015] }] }, materials:{ gold:{ color:"#d8b050", metal:1, rough:.3 }, ruby:{ color:"#b01030", rough:.1 } } }
 예: 양쪽 귀걸이 { kind:"accessory", type:"earring", pendant:{ shapes:[{ shape:"torus", mat:"gold", r:.004, tube:.0006, rot:[90,90,0], at:[0,-.003,0] },{ shape:"sphere", mat:"pearl", size:[.008,.008,.008], at:[0,-.0115,0] }] }, materials:{ gold:{ color:"#d8b050", metal:1, rough:.3 }, pearl:{ color:"#f4efe6", rough:.25 } } }
 예: 둥근 안경 { kind:"accessory", type:"glasses", shapes:[{ shape:"torus", mat:"metal", r:.024, tube:.0012, rot:[90,0,0], at:[.036,1.478,.103] },{ shape:"torus", mat:"metal", r:.024, tube:.0012, rot:[90,0,0], at:[-.036,1.478,.103] },{ shape:"box", mat:"metal", size:[.024,.0024,.0024], at:[0,1.483,.104] },{ shape:"box", mat:"metal", size:[.047,.003,.0024], at:[.0825,1.488,.1] },{ shape:"box", mat:"metal", size:[.047,.003,.0024], at:[-.0825,1.488,.1] },{ shape:"box", mat:"metal", size:[.0024,.004,.11], at:[.105,1.488,.045] },{ shape:"box", mat:"metal", size:[.0024,.004,.11], at:[-.105,1.488,.045] }], materials:{ metal:{ color:"#c8a860", metal:1, rough:.3 } } }`,
@@ -307,7 +310,7 @@ script는 스크립트가 정할 때까지 서 있는 자리다. 스크립트에
 더 읽을 것: 직접 만든 동작으로 앉거나 눕기(pose에 "motion:동작의 item") object_motion, 입자 효과의 높이와 크기, 색 object_fx, 놓인 주인의 물건 고치기 object_edit, 물체 안에 물건, 노트, 스크립트 넣기 object_contents. 효과는 물체의 크기를 따라가지 않으니 작은 물체에는 꼭 설정으로 줄인다.
 스크립트를 쓰기 전에 help의 script를 읽고, 놓기 전에 script_test로 돌려 본다. 스크립트에서는 앉는 방향이 반대다(0이 -z, 180이 앞면).`,
   object_edit: `세계에 놓인 주인의 물건 고치기. 주인이 직접 놓은 것, 장터에서 산 것, 예전에 내가 놓은 것 모두 된다. 주인과 같은 섬, 40m 안이어야 한다.
-1) object_read로 찾는다(find에 이름의 일부). 같은 이름이 여럿이면 distance를 보고, 그래도 모르면 주인에게 묻는다. 2) object_read에 object를 적어 내용을 읽는다. 3) 무엇을 고칠지 한 문장으로 말하고 object_edit를 부른다. 4) scene_view로 본다. script_error가 오면 고치거나 undo: true로 되돌린다(최근 5번까지).
+1) object_read로 찾는다(find에 이름의 일부). 같은 이름이 여럿이면 distance를 보고, 그래도 모르면 주인에게 묻는다. 2) object_read에 object를 적어 내용을 읽는다. 답은 사람이 정한 모습이고, 스크립트가 지금 바꿔 둔 값은 script_changed에 따로 온다(null은 처음 값). 고치기는 사람이 정한 모습에서 시작한다. 3) 무엇을 고칠지 한 문장으로 말하고 object_edit를 부른다. 4) scene_view로 본다. script_error가 오면 고치거나 undo: true로 되돌린다(최근 5번까지).
 set에는 바꿀 것만 적는다. 적지 않은 것은 그대로다.
 - name desc text textColor spin phantom · fx는 통째로 바뀌니 남길 설정도 적는다(help의 object_fx)
 - script_edits:[{ find, put }] 스크립트의 일부만 바꾼다. find는 스크립트에 한 번만 나오는 글. script는 전체를 새로 적을 때만 쓴다. 긴 글은 승인 화면에 다 보일 수 없어 거절되니 나누어 고친다. 고치면 스크립트가 처음부터 다시 돈다.
@@ -337,8 +340,10 @@ can_edit가 false면 수정 권한이 없는 물건이라 옮기는 것만 된�
 - hole: .02~.5 torus tube ring의 테 굵기
 - sphere에는 cut과 hollow만, torus tube ring에는 shear를 뺀 것을, 식물과 바위에는 size color alpha glow light bright metal shine만 쓴다.
 겉(한꺼번에 정하려면 finish, object_finish를 읽는다): metal shine 0~1(기본 0, .25) · rep:[가로,세로] .05~64 무늬를 면마다 몇 번 되풀이할지(기본 [1,1]) · tile:[가로,세로] .05~64 무늬 한 장의 크기(m). 둘이 같으면 수 하나 · trot: -360~360 무늬를 돌리는 도 · flow:[가로,세로] -2~2 1초에 무늬가 몇 칸 흐르는지. 양수는 오른쪽과 위(폭포 water [0,-.5], 용암 clouds [.05,.03]에 glow, 전광판 [.2,0]). tex가 plain이면 보이지 않고, 그림에는 멈춘 모습으로 나온다. 스크립트로는 setFlow(가로, 세로, 부품).
+frames:[가로 칸, 세로 칸, 1초에 몇 장] 여러 장을 놓은 그림을 차례로 넘긴다(불꽃, 화면, 깜빡이는 눈). image_draw의 frames로 그려 texture_save로 저장하고, 그 item을 tex에, 답의 frames에 빠르기를 더해 여기에 적는다: tex:item, frames:[4,2,8]. 면마다 한 칸이 가득 차고 rep, tile, flow는 쓰이지 않는다. 화면처럼 한 면에만 보이려면 faces에 적는다. 0장이면 첫 장에 멈춘다. 스크립트로는 setFrames(4, 2, 8, 부품).
+스크립트의 setFrames, setFlow, setTexture, setColor, setFinish는 부품 전체의 값을 바꾼다. faces에 따로 적은 면의 값은 그대로 남고, 스크립트로는 바꿀 수 없다. 스크립트로 바꿀 면은 faces에 적지 말고 얇은 부품으로 따로 만든다.
 무늬의 크기는 tile로 정한다. 반복 수는 면의 실제 크기로 저절로 계산되어, 크기가 다른 부품과 얇은 옆면에서도 벽돌이 같고 size를 바꿔도 늘어나지 않는다. 예: 벽돌 벽 { size:[8,2.4,.2], tex:"brick", tile:[1,.8] }은 벽돌 한 장이 25x10cm(brick 한 장은 가로 4장, 세로 8줄). 더 잘게 하려면 tile:[.5,.4]. rep은 그림을 면에 꼭 맞출 때만 쓴다(rep:[1,1]은 면에 한 장). 한 곳에 rep과 tile을 함께 적으면 거절되고, 면에 적은 것이 부품에 적은 것보다 먼저다.
-faces: { 면 번호: { color tex rep tile trot flow relief fine alpha glow bright metal shine } } 그 면만 다르게 칠한다. box 0 오른쪽 1 뒤 2 왼쪽 3 앞 4 위 5 아래 · cylinder 0 옆 1 위 2 아래 · prism 0 1 경사 2 바닥 4 5 끝 · tube 0 바깥 1 3 옆면 2 안쪽 · 6은 비운 속, 7 8은 자른 면.
+faces: { 면 번호: { color tex rep tile trot flow frames relief fine alpha glow bright metal shine } } 그 면만 다르게 칠한다. box 0 오른쪽 1 뒤 2 왼쪽 3 앞 4 위 5 아래 · cylinder 0 옆 1 위 2 아래 · prism 0 1 경사 2 바닥 4 5 끝 · tube 0 바깥 1 3 옆면 2 안쪽 · 6은 비운 속, 7 8은 자른 면.
 예: 윗면만 잔디인 흙 { shape:"box", size:[2,1,2], tex:"stone", color:"#7a5a3c", faces:{ 4:{ tex:"grass", color:"#6d9a4a" } } }`,
   object_finish: `재질 묶음: 기본 도형 부품에 finish: "이름"을 적으면 색, 무늬, 요철, 금속, 윤기, 무늬 한 장의 크기(tile, m)가 한꺼번에 정해진다. object_make의 parts, object_edit의 parts와 add_parts, faces의 면마다 쓴다. 주인이 돌, 나무, 금속, 유리처럼 재료를 말하면 값을 하나씩 짐작하지 말고 이것부터 쓴다.
 - 돌: rough_stone 거친 돌, wet_stone 젖은 돌, mossy_stone 이끼 낀 돌, polished_marble 광낸 대리석, brick 벽돌, glazed_tile 유약 타일
@@ -346,7 +351,7 @@ faces: { 면 번호: { color tex rep tile trot flow relief fine alpha glow brigh
 - 금속: chrome 거울 금속, brushed_steel 결 있는 강철, gold 금, copper 구리, rusty_metal 녹슨 금속
 - 그 밖: clear_glass 맑은 유리, ice 얼음, knitwear 뜨개, leather 가죽, running_water 흐르는 물, lava 용암, neon 네온
 함께 적은 값이 먼저다. 색만 바꾸려면 { finish:"polished_wood", color:"#3b2a20" }. 무늬는 부품의 크기와 상관없이 실제 크기로 나오니 tile은 더 잘거나 크게 할 때만 적는다. 예: 잔 벽돌 { finish:"brick", tile:[.5,.4] }. 이미 있는 부품에 적으면 전의 색과 무늬를 모두 덮는다(faces에 따로 칠한 면은 남는다).
-이름은 저장되지 않는다. object_read에는 풀어 적은 값이 나온다. 식물과 바위, 이미 만든 모델 부품에는 쓸 수 없다(모델은 만들 때 정한다: model_finish). lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 light도 적는다.
+이름은 저장되지 않는다. object_read에는 풀어 적은 값이 나온다. 식물과 바위, 이미 만든 모델 부품에는 쓸 수 없다(모델은 만들 때 정한다: model_finish). lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 light도 적는다. 나뭇결은 기둥처럼 위로 긴 부품에서 저절로 세로로 흐른다. 스크립트로는 setFinish("gold", 부품): 누르면 돌이 금으로 바뀌는 물건.
 예: 돌 욕조의 물 { shape:"cylinder", size:[1.8,.05,1.8], at:[0,.5,0], finish:"running_water", flow:[.05,.03] }, 윗면만 대리석 { shape:"box", size:[1.2,.9,.6], finish:"polished_wood", faces:{ 4:{ finish:"polished_marble" } } }`,
   object_motion: `직접 만든 동작으로 앉기: pose에 "motion:동작의 item"을 적는다. item은 motion_make의 답이나 items에 있는 주인의 동작이다. 스크립트에서도 자세 칸에 똑같이 적는다: setSeats([[-0.44, -0.07, 0, 180, "motion:동작의 item"]]), setSeat(0, [x, y, z, 방향, "motion:…"]), setPose(id, "motion:…"). 스크립트의 x, y, z는 첫 부품의 가운데에서 잰다. 방향도 다르다: object_make의 seats는 yaw 0이 앞면(+z)을 보지만, 스크립트의 방향은 0이 뒤(-z)이고 180이 앞면이다.
 - 앉아 있는 동안 그 동작만 한다. 앉는 사람은 그 동작이 없어도 되고, 물체를 주거나 팔아도 계속 나온다. 주인에게 없는 동작은 쓸 수 없다.
