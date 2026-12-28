@@ -43,6 +43,22 @@ test('Windows: 막은 이름을 달리 적어도 만들지 못한다', { skip: p
   assert.throws(() => F.write({ path: '\\\\evil.invalid\\s\\f.txt', content: 'x' }), /막아 둔/); assert.equal(read('.env'), '비밀'); assert.ok(!fs.existsSync(at('.claude')));
 });
 
+const AUTO = ['.husky/pre-commit', '.envrc', '.github/workflows/a.yml', '.cursor/rules/a.md', '.idea/workspace.xml', 'CLAUDE.md', 'AGENTS.md'];
+test('저절로 실행되거나 AI가 따르는 파일은 바꾸지 못한다. 비슷한 이름은 된다', t => {
+  const { F, at, read } = yard(t, ['write', 'delete']);
+  for (const f of AUTO.flatMap(x => [x, `sub2/${x}`, x.toUpperCase()])) assert.throws(() => F.write({ path: at(f), content: 'x' }), /막아 둔/, f);
+  fs.mkdirSync(at('pkg')); fs.writeFileSync(at('pkg/AGENTS.md'), '원래'); fs.writeFileSync(at('pkg/a.txt'), 'a');
+  assert.throws(() => F.edit({ path: at('pkg/AGENTS.md'), old: '원래', new: 'x' }), /막아 둔/); assert.throws(() => F.remove({ path: at('pkg/AGENTS.md') }), /막아 둔/); assert.throws(() => F.remove({ path: at('pkg') }), /막아 둔/); assert.equal(read('pkg/AGENTS.md'), '원래');
+  for (const f of ['github/a.yml', 'docs/CLAUDE.md.txt', 'my-agents.md', '.gitignore', 'husky/a']) { F.write({ path: at(f), content: 'x' }); assert.equal(read(f), 'x', f); }
+});
+
+test('실행하기: 저절로 실행되는 파일은 명령으로도 읽기만 한다', { skip: process.platform !== 'darwin' }, async t => {
+  const { root, at, read, F } = yard(t, ['write', 'delete', 'run']), go = command => F.run({ dir: root, command }); fs.writeFileSync(at('CLAUDE.md'), '원래');
+  const all = AUTO.map(f => `mkdir -p ${path.dirname(f)}; echo x > ${f}`).concat('echo x > claude.md', 'mv CLAUDE.md c.md', 'rm CLAUDE.md', 'mkdir h && mv h .husky', 'echo x > e && ln -s e .envrc', 'mkdir -p s && echo x > s/AGENTS.md');
+  for (const [i, r] of (await Promise.all(all.map(go))).entries()) assert.notEqual(r.exit, 0, all[i]);
+  const r = await go('cat CLAUDE.md'); assert.equal(r.output.trim(), '원래'); assert.equal(read('CLAUDE.md'), '원래'); for (const f of AUTO.filter(f => f !== 'CLAUDE.md')) assert.ok(!fs.existsSync(at(f)), f);
+});
+
 test('겹친 폴더: 어느 폴더에서 보든 막힌 것은 막는다', t => {
   const dir = temp(t), root = path.join(dir, 'w'), inner = path.join(root, 'x'); fs.mkdirSync(path.join(inner, 'data'), { recursive: true }); fs.writeFileSync(path.join(inner, 'data/key'), '비밀');
   for (const L of [[root, inner], [inner, root], [inner]]) { const F = openFiles({ powers: () => ({ folders: L.map(p => ({ path: p, can: ['write', 'delete'], ask: [] })), blocks: ['data/**'] }), trash: path.join(dir, 'trash') }); assert.throws(() => F.write({ path: path.join(inner, 'data/key'), content: 'x' }), /막아 둔/); assert.throws(() => F.remove({ path: path.join(inner, 'data') }), /막아 둔/); }
