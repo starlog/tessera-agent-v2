@@ -76,7 +76,7 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
   const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
   for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
-  assert.ok(size < 12200, `도구 목록 ${size}자`)
+  assert.ok(size < 12800, `도구 목록 ${size}자`)
   for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
   for (const k of ACTS.filter(k => !['stop', 'stand'].includes(k))) assert.match(HELP.act!, new RegExp(`\\b${k}\\b`), k)
 })
@@ -84,7 +84,7 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
 test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 이름이 있고, 묶음은 있는 도구만 가리킨다', () => {
   const names = tools.map(t => t.name)
   assert.equal(new Set(names).size, names.length)
-  assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier', 'workdir'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
+  assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier', 'workdir', 'picture'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
   for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'file_run']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
   for (const t of tools.filter(t => t.rule === 'ask' && !t.local)) assert.ok(PRE.includes(t.name), `${t.name}을 PRE에 적지 않았다`)
   assert.deepEqual(tools.filter(t => t.local).map(t => t.name).toSorted(), ['file_delete', 'file_edit', 'file_list', 'file_read', 'file_run', 'file_upload', 'file_write'])
@@ -307,7 +307,9 @@ test('연결의 일: 읽기와 바꾸기를 나누고, 모르거나 겹치는 �
 test('만든 모델과 동작을 올리고 그림을 보여 준다. 그림은 모델의 재질로 쓴다', async t => {
   const w = await room(t), { tools: T } = w.box
   const drawn = await T.call('image_draw', { spec: { size: 128, background: '#ff0000' } })
-  assert.deepEqual([w.read(drawn), drawn.content[1]?.type], ['{"image":"img1"}', 'image'])
+  const told = JSON.parse(w.read(drawn))
+  assert.deepEqual([told.image, drawn.content[1]?.type], ['img1', 'image'])
+  assert.match(told.image_id, /^[0-9a-f-]{36}$/)
   const m = await T.call('model_make', { name: '상자', part: true, spec: { materials: { a: { image: 'img1' } }, shapes: [{ shape: 'box', size: [1, 1, 1], mat: 'a' }] } })
   assert.match(w.read(m), /"item":"i1"/)
   assert.equal(m.content[1]?.type, 'image')
@@ -319,6 +321,24 @@ test('만든 모델과 동작을 올리고 그림을 보여 준다. 그림은 �
   assert.equal(w.asked.length, 0, '없는 그림은 묻지도 않는다')
   await w.say('texture_save', { image: 'img1', name: '빨강' })
   assert.equal(w.files.at(-1)!.kind, 'texture')
+})
+
+test('사진 보여 주기: 미리보기는 보여 줄 때 한 번만 올리고, 번호가 아닌 것은 서버에 닿지 않는다', async t => {
+  const w = await room(t), id = async (name: string, input: unknown) => JSON.parse(await w.say(name, input)).image_id as string
+  const a = await id('image_draw', { spec: { size: 64 } }), b = await id('model_make', { name: '상자', preview: true, spec: { shapes: [{ shape: 'box' }] } })
+  assert.notEqual(a, b)
+  assert.equal(w.files.length, 0, '만들 때는 올리지 않는다')
+  await w.say('photo_show', { images: [{ image_id: a, caption: '전' }, { image_id: b }] })
+  assert.deepEqual(w.files.map(f => [f.kind, f.more]), [['picture', { id: a }], ['picture', { id: b }]])
+  assert.deepEqual(w.did('photo_show'), [{ images: [{ image_id: a, caption: '전' }, { image_id: b }] }])
+  await w.say('photo_save', { image_id: a, name: '상자' })
+  assert.equal(w.files.length, 2, '이미 올린 것은 다시 올리지 않는다')
+  assert.deepEqual(w.did('photo_save'), [{ image_id: a, name: '상자' }])
+  assert.equal(w.asked.length, 0)
+  for (const x of ['img1', 'https://example.com/a.png', '/etc/passwd', '../a.png', '']) for (const [tool, input] of [['photo_show', { images: [{ image_id: x }] }], ['photo_save', { image_id: x }]] as const) assert.match(await w.say(tool, input), /image_id만/, x)
+  assert.match(await w.say('photo_show', { images: Array(5).fill({ image_id: a }) }), /4개까지/)
+  assert.match(await w.say('photo_show', { images: [{ image_id: a, url: 'https://x' }] }), /없는 칸/)
+  assert.deepEqual([w.did('photo_show').length, w.did('photo_save').length], [1, 1])
 })
 
 test('틀린 입력은 묻지 않고 돌려보낸다', async t => {

@@ -19,11 +19,13 @@ export interface RoomPlan { plan: string; items: { n: number; name: string; pric
 export interface Memory {
   images: Map<string, Picture>
   drawn: number
+  /** 만들었지만 아직 서버에 올리지 않은 미리보기. 열쇠는 image_id다(picture.ts) */
+  previews: Map<string, Uint8Array>
   /** object_read로 본 물건 */
   objects: Map<string, Seen>
   plan: RoomPlan | null
 }
-export const newMemory = (): Memory => ({ images: new Map(), drawn: 0, objects: new Map(), plan: null })
+export const newMemory = (): Memory => ({ images: new Map(), drawn: 0, previews: new Map(), objects: new Map(), plan: null })
 
 export interface ToolContext {
   server: TalkServer

@@ -250,6 +250,8 @@ export const EN: Record<string, string> = {
   'south, top 등': 'south, top, etc.',
   '사람 눈높이': 'person\'s eye height',
   '땅 구획 경계선': 'land parcel borders',
+  '주인에게 그림을 보여 준다. help의 shot': 'Show pictures to the owner. help shot',
+  '주인이 시키면 그림을 앨범에 저장한다': 'Save a picture to the album when the owner asks',
   '화면이나 모습을 찍어 본다. help의 shot': 'Capture the screen or an avatar. help shot',
   'front, back 등': 'front, back, etc.',
   '스크립트 상태와 오류': 'Script status and errors',
@@ -286,6 +288,7 @@ export const EN: Record<string, string> = {
   '그런 plan이 없습니다. room_plan을 먼저 부르세요': 'There is no such plan. Call room_plan first',
   'skip에는 room_plan의 n을 적습니다': 'skip takes n from room_plan',
   '놓을 가구가 없습니다': 'There is no furniture to place',
+  'image_id에는 도구의 답에 있는 image_id만 적습니다. 주소, 파일 경로, img1 같은 번호는 쓸 수 없습니다': 'image_id takes only an image_id from a tool\'s answer. Addresses, file paths and numbers like img1 cannot be used',
   '그림이 없습니다. image_draw로 다시 그리세요': 'There is no such picture. Draw it again with image_draw',
 
   // ---------- 만들기(craft) ----------
