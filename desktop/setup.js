@@ -7,6 +7,9 @@ function draw() {
   document.title = W.title
   for (const e of document.querySelectorAll('[data-word]')) e.textContent = W[e.dataset.word]
   $('store').textContent = info.sealed ? W.sealed : W.plain
+  $('where').textContent = info.claude || W.none
+  $('where').className = info.claude ? '' : 'err'
+  $('auto').hidden = !info.picked
   $('env').hidden = info.from !== 'env'
   $('restart').hidden = !info.running
   $('key').placeholder = info.hasKey ? W.same : ''
@@ -25,6 +28,12 @@ function split(e) {
 
 $('url').onpaste = $('key').onpaste = split
 $('lang').onchange = async () => { info = await app.speak($('lang').value); draw() }
+for (const how of ['pick', 'auto']) $(how).onclick = async () => {
+  const r = await app.pick(how).catch(() => ({ bad: 'failed' }))
+  said = r.bad ?? ''
+  if (!r.bad) info = r
+  draw()
+}
 $('form').onsubmit = async e => {
   e.preventDefault()
   $('save').disabled = true

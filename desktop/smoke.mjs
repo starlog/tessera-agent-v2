@@ -31,9 +31,9 @@ const alive = pid => { try { process.kill(pid, 0); return true } catch { return 
 /** 앱을 켠다. 주소와 키는 주지 않는다. 진짜 .env와 열쇠고리도 쓰지 않는다 */
 async function open() {
   out = ''
-  const { TESSERA_URL: _, TESSERA_KEY: __, ...env } = process.env
+  const { TESSERA_URL: _, TESSERA_KEY: __, CLAUDE_BIN: ___, ...env } = process.env
   p = spawn(electron, [at('.'), `--user-data-dir=${path.join(dir, 'user')}`, '--remote-debugging-port=0', '--inspect=0', '--use-mock-keychain'], {
-    env: { ...env, DESKTOP_ENV_FILE: path.join(dir, 'none.env'), ENGINE: 'claude', MODEL: '', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), SETTINGS_FILE: '', CLAUDE_SETTINGS_FILE: '', DASHBOARD_PORT: '0' },
+    env: { ...env, DESKTOP_ENV_FILE: path.join(dir, 'none.env'), ENGINE: 'claude', MODEL: '', WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), SETTINGS_FILE: '', CLAUDE_SETTINGS_FILE: '', DASHBOARD_PORT: '0' },
   })
   exit = new Promise(ok => p.on('exit', (code, signal) => ok({ code, signal })))
   for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d })
@@ -69,6 +69,21 @@ try {
   assert.match(await send(w.url, ''), /키를 적으세요/)
   assert.match(await send(w.url, '한글 키입니다아'), /키가 올바르지/)
   assert.ok(!fs.existsSync(FILE) && !w.hellos)
+  // claude를 직접 고른다. 다른 파일은 받지 않고, 저절로 찾기로 되돌릴 수 있다. 파일을 고르는 창만 꾸민다
+  const pick = async file => {
+    await a.main.run(`process.getBuiltinModule('module').createRequire(process.execPath)('electron').dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [${JSON.stringify(file)}] }); 0`)
+    await form.run(`document.getElementById('pick').click()`)
+  }
+  const where = () => form.run(`document.getElementById('where').textContent`), other = path.join(dir, 'other.txt')
+  fs.writeFileSync(other, 'x')
+  await pick(other)
+  await until(() => form.run(`/Claude Code가 아니거나/.test(document.getElementById('said').textContent)`), '다른 파일 거절')
+  await pick(bin)
+  await until(async () => await where() === bin, '고른 claude')
+  await form.run(`document.getElementById('auto').click()`)
+  await until(async () => await where() !== bin && form.run(`document.getElementById('auto').hidden`), '저절로 찾기')
+  await pick(bin)
+  await until(async () => await where() === bin, '다시 고른 claude')
   await shoot(form.ask, 'setup.png')
   // 게임에서 받은 두 줄을 통째로 붙여 넣는다
   await form.run(`{ const d = new DataTransfer(); d.setData('text', ${JSON.stringify(`TESSERA_URL=${w.url}\nTESSERA_KEY=${KEY}\n`)}); document.getElementById('key').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, cancelable: true })) }`)
@@ -129,6 +144,7 @@ try {
   await until(() => !alive(kid.pid), 'claude가 꺼지기')
   console.log('앱을 끄니 claude도 함께 꺼졌습니다', end)
 
+  assert.equal(JSON.parse(fs.readFileSync(FILE, 'utf8')).claude, bin)
   // 다시 켜면 묻지 않고 잇고, 고른 언어도 남아 있다
   let before = w.hellos
   a = await open()
