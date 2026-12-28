@@ -262,7 +262,7 @@ script는 스크립트가 정할 때까지 서 있는 자리다. 스크립트에
 set에는 바꿀 것만 적는다. 적지 않은 것은 그대로다.
 - name desc text textColor spin phantom · fx는 통째로 바뀌니 남길 설정도 적는다(help의 object_fx)
 - script_edits:[{ find, put }] 스크립트의 일부만 바꾼다. find는 스크립트에 한 번만 나오는 글. script는 전체를 새로 적을 때만 쓴다. 긴 글은 승인 화면에 다 보일 수 없어 거절되니 나누어 고친다. 고치면 스크립트가 처음부터 다시 돈다.
-- parts:[{ n: 부품 번호, model, color, size:[x,y,z] 또는 scale, pos, rot, alpha, glow, light, bright, tex, fine }] fine: true면 올린 텍스처를 512 대신 1024픽셀까지 쓴다(무거우니 가까이 보는 큰 표면에만. tex를 바꾸면 꺼진다). model은 model_make가 준 것. pos는 0번 부품의 가운데에서 잰 그 부품의 가운데, rot은 도다. 0번은 pos와 rot을 바꿀 수 없다.
+- parts:[{ n: 부품 번호, model, color, size:[x,y,z] 또는 scale, pos, rot, alpha, glow, light, bright, tex, fine, relief }] relief: 0~1은 무늬(tex)의 요철이다. 밝은 곳이 튀어나온다(0.5쯤이 알맞다. shape가 있는 기본 부품에만 되고, tex가 plain이거나 bright면 보이지 않는다). fine: true면 올린 텍스처를 512 대신 1024픽셀까지 쓴다(무거우니 가까이 보는 큰 표면에만. tex를 바꾸면 꺼진다). model은 model_make가 준 것. pos는 0번 부품의 가운데에서 잰 그 부품의 가운데, rot은 도다. 0번은 pos와 rot을 바꿀 수 없다.
 - scale: 물체 전체를 몇 배로. 바닥에 닿은 높이는 그대로다. 효과의 크기와 스크립트에 적힌 숫자는 따라가지 않으니 함께 고친다.
 - at:[x,z] raise turn: 옮기기, 위로 올리기, 더 돌리기 · sit:[x,y,z] · seats: object_read가 준 모양 그대로. turn 0은 뒤(-z)를 본다. pose를 "script"로 적으면 스크립트가 정할 때까지 서 있으니 on seats에서 setPose를 부르는 스크립트도 함께 넣는다(help의 object). 그 자리의 앉기 메뉴 이름은 menu나 스크립트의 setSeatMenu(자리, "이름")로 정한다.
 - contents: 물체 안에 든 것(물체, 노트, 스크립트, 화면 게임, 텍스처, 동작)을 넣고 고치고 뺀다. 쓰기 전에 object_contents를 읽는다.
