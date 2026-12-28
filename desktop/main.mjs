@@ -1,22 +1,23 @@
-// 데스크톱 앱(시제품). 본체를 켜고, 그 대시보드를 창에 보인다. 창에는 Node도 preload도 주지 않는다
-import { app, BrowserWindow, dialog, Menu, session, shell, utilityProcess } from 'electron'
+// 데스크톱 앱(시제품). 본체를 켜고, 그 대시보드를 창에 보인다. 연결할 곳을 모르면 먼저 묻는다. 대시보드의 창에는 Node도 preload도 주지 않는다
+import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell, utilityProcess } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseEnv } from 'node:util'
 import { OPEN } from '../src/words.ts'
+import { BadConnection, openConnection, sealed } from './connection.mjs'
+import { wordsOf } from './words.mjs'
 
-const CORE = fileURLToPath(new URL('./core.mjs', import.meta.url)), ENV = fileURLToPath(new URL('../.env', import.meta.url)), SLOWEST = 10_000
-let core = null, origin = '', win = null, leaving = false
-
-/** start.sh와 같은 .env를 읽는다. node --env-file처럼 이미 있는 환경 변수가 앞선다 */
-const envOf = () => ({ ...(fs.existsSync(ENV) && parseEnv(fs.readFileSync(ENV, 'utf8'))), ...process.env })
+const CORE = fileURLToPath(new URL('./core.mjs', import.meta.url)), SLOWEST = 10_000
+const SAFE = { sandbox: true, contextIsolation: true, nodeIntegration: false }, connection = openConnection(app.getPath('userData'))
+let core = null, origin = '', win = null, setup = null, leaving = false
 
 // ---------- 화면의 언어 ----------
 const NAMES = { ko: '한국어', ja: '日本語', en: 'English', zh: '中文', es: 'Español' }, SAVED = path.join(app.getPath('userData'), 'settings.json')
 /** 고른 언어. 빈 글이면 시스템의 언어를 따른다 */
 let lang = ''
 try { const v = JSON.parse(fs.readFileSync(SAVED, 'utf8')).lang; if (OPEN.includes(v)) lang = v } catch { /* 아직 고르지 않았다 */ }
+/** 연결 화면의 언어. 대시보드와 같은 차례로 고른다 */
+const spoken = () => lang || app.getPreferredSystemLanguages().map(x => x.toLowerCase().split('-')[0]).find(x => OPEN.includes(x)) || 'en'
 const pageOf = (tab = '') => `${origin}/?lang=${lang}${tab}`
 
 /** 화면만 다시 읽는다. 비서가 하던 일은 이어진다 */
@@ -39,16 +40,18 @@ function keep(to) {
 function menu() {
   const pick = (id, label) => ({ id: `lang-${id || 'system'}`, label, type: 'radio', checked: lang === id, click: () => void speak(id) })
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []), { role: 'fileMenu' }, { role: 'editMenu' }, { role: 'viewMenu' },
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
+    { role: 'fileMenu', submenu: [{ id: 'connection', label: '연결 바꾸기 (Connection)…', click: ask }, { type: 'separator' }, { role: process.platform === 'darwin' ? 'close' : 'quit' }] },
+    { role: 'editMenu' }, { role: 'viewMenu' },
     { label: '언어 (Language)', submenu: [pick('', '시스템 설정 따르기 (System)'), { type: 'separator' }, ...OPEN.map(x => pick(x, NAMES[x] ?? x))] },
     { role: 'windowMenu' },
   ]))
 }
 
 function show() {
-  if (!origin) return
+  if (!origin) return setup && setup.focus()
   if (win) { if (win.isMinimized()) win.restore(); win.show(); return win.focus() }
-  win = new BrowserWindow({ width: 1120, height: 800, minWidth: 420, minHeight: 480, title: 'Tessera 비서', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } })
+  win = new BrowserWindow({ width: 1120, height: 800, minWidth: 420, minHeight: 480, title: 'Tessera 비서', webPreferences: SAFE })
   win.on('closed', () => { win = null })
   // 화면에서 고른 언어는 주소로 안다. 창에 preload를 주지 않으려는 것이다
   win.webContents.on('did-navigate', (_, url) => {
@@ -58,11 +61,39 @@ function show() {
   void win.loadURL(pageOf())
 }
 
+// ---------- 연결할 곳을 묻는 창 ----------
+function ask() {
+  if (setup) return setup.focus()
+  setup = new BrowserWindow({ width: 560, height: 560, minWidth: 380, minHeight: 420, title: 'Tessera', webPreferences: { ...SAFE, preload: fileURLToPath(new URL('./setup-preload.cjs', import.meta.url)) } })
+  setup.on('closed', () => { setup = null; if (!core && !origin) app.quit() }) // 적지 않고 닫으면 할 일이 없다
+  void setup.loadFile(fileURLToPath(new URL('./setup.html', import.meta.url)))
+}
+/** 연결 화면이 부른 것만 듣는다. 키는 화면으로 돌려주지 않는다 */
+const hear = (name, f) => ipcMain.handle(name, (e, a) => { if (!setup || e.sender !== setup.webContents) throw new Error('모르는 창입니다'); return f(a) })
+async function info() {
+  const now = await connection.load()
+  return { url: now?.url ?? '', hasKey: !!now?.key, from: now?.from ?? '', running: !!core, sealed: await sealed(), lang: spoken(), words: wordsOf(spoken()), names: Object.fromEntries(OPEN.map(x => [x, NAMES[x] ?? x])) }
+}
+hear('setup:info', info)
+hear('setup:speak', async to => { if (OPEN.includes(to)) await speak(to); return info() })
+hear('setup:save', async a => {
+  try { await connection.save(a) } catch (e) {
+    if (!(e instanceof BadConnection)) console.error('연결을 저장하지 못했습니다:', e.message)
+    return { bad: e instanceof BadConnection ? e.message : 'failed' }
+  }
+  await stop()
+  void start()
+  return {}
+})
+
 /** 창은 대시보드 밖으로 나가지 않는다. 바깥 주소는 브라우저로 연다 */
 app.on('web-contents-created', (_, c) => {
   const out = url => { if (/^https:\/\//.test(url)) void shell.openExternal(url) }
   c.setWindowOpenHandler(({ url }) => { out(url); return { action: 'deny' } })
-  c.on('will-navigate', e => { if (new URL(e.url).origin !== origin) { e.preventDefault(); out(e.url) } })
+  c.on('will-navigate', e => {
+    const u = new URL(e.url)
+    if (u.origin !== origin) { e.preventDefault(); out(e.url) } else if (u.pathname === '/connection') { e.preventDefault(); ask() } // 대시보드의 '연결 바꾸기'
+  })
   c.on('will-attach-webview', e => e.preventDefault())
 })
 
@@ -73,15 +104,33 @@ function fail(why) {
   app.quit()
 }
 
-function start() {
-  core = utilityProcess.fork(CORE, [], { env: envOf(), stdio: 'inherit', serviceName: 'Tessera 비서' })
+/** 본체를 끄고 기다린다. 켠 claude와 도구까지 꺼진다 */
+async function stop() {
+  const old = core
+  if (!old) return
+  core = null
+  const gone = new Promise(ok => old.once('exit', ok)), late = setTimeout(() => old.kill(), SLOWEST)
+  old.postMessage('close')
+  await gone
+  clearTimeout(late)
+}
+
+async function start() {
+  const now = await connection.load()
+  if (leaving) return
+  if (!now?.key) return ask()
+  const mine = core = utilityProcess.fork(CORE, [], { env: connection.env(now), stdio: 'inherit', serviceName: 'Tessera 비서' })
   core.on('message', m => {
+    if (core !== mine) return
     if (m.bad) return fail(m.bad)
     if (!m.port) return fail('대시보드를 열지 못했습니다')
     origin = `http://localhost:${m.port}`
+    if (win) void win.loadURL(pageOf()) // 다시 켜면 포트가 바뀐다
     show()
+    setup?.close()
   })
   core.on('exit', code => {
+    if (core !== mine) return // 연결을 바꾸려고 끈 것이다
     core = null
     if (leaving) return app.quit()
     fail(code === 3 ? '같은 키로 다른 연결 프로그램이 켜졌습니다. 한곳에서만 켜 주세요' : `비서가 꺼졌습니다(종료 코드 ${code})`)
@@ -108,6 +157,6 @@ else {
     session.defaultSession.setPermissionRequestHandler((_, what, done, d) => done(ok(what, d.requestingUrl)))
     session.defaultSession.setPermissionCheckHandler((_, what, from) => ok(what, from))
     menu()
-    start()
+    void start()
   })
 }

@@ -355,6 +355,7 @@ export const SCREEN: Record<string, Row> = {
   '이 컴퓨터가 claude.ai 구독으로 로그인되어 있을 때 사용률이 보입니다.': ['このコンピューターがclaude.aiのサブスクリプションでログインしているときに使用率が表示されます。', 'Usage appears when this computer is signed in with a claude.ai subscription.', '这台电脑以 claude.ai 订阅登录时会显示使用率。', 'El uso aparece cuando este ordenador ha iniciado sesión con una suscripción de claude.ai.'],
   '지금은 구독의 사용률을 읽을 수 없습니다.': ['現在、サブスクリプションの使用率を読み取れません。', 'Can’t read your subscription usage right now.', '目前无法读取订阅的使用率。', 'Ahora no se puede leer el uso de tu suscripción.'],
   '비율은 내 Claude 계정에서 쓴 것 전체입니다. 이 컴퓨터에만 보이고 게임 서버로 보내지 않습니다.': ['割合は自分のClaudeアカウント全体の使用分です。このコンピューターだけに表示され、ゲームサーバーには送りません。', 'The percentage covers everything used on your Claude account. It’s shown only on this computer and isn’t sent to the game server.', '该比例是你的 Claude 账户的全部用量。仅在这台电脑上显示，不会发送到游戏服务器。', 'El porcentaje incluye todo lo usado en tu cuenta de Claude. Solo se ve en este ordenador y no se envía al servidor del juego.'],
+  '연결 바꾸기': ['接続を変更', 'Change connection', '更改连接', 'Cambiar conexión'],
   '언어': ['言語', 'Language', '语言', 'Idioma'],
   '시스템 설정 따르기': ['システム設定に従う', 'System default', '跟随系统', 'Según el sistema'],
   '저장하지 않은 것이 있습니다. 언어를 바꾸면 사라집니다. 바꿀까요?': ['保存していない変更があります。言語を変えると失われます。変えますか？', 'You have unsaved changes. Changing the language discards them. Change it?', '有未保存的更改。切换语言后将丢失。要切换吗？', 'Hay cambios sin guardar. Si cambias el idioma, se perderán. ¿Cambiarlo?'],
