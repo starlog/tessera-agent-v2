@@ -7,7 +7,7 @@ export default tool({
   input: obj({
     item: opt(str('만든 item')),
     script: opt(str('글만 시험할 때')),
-    steps: opt(arr(any(), "{do:'touch',part:0}, {do:'wait',seconds:2} 등. help의 test")),
+    steps: opt(arr(any(), "{do:'touch',part:0} 등. help의 test")),
     users: opt(arr(free())),
     parts: opt(num()),
     detail: opt(yes()),
