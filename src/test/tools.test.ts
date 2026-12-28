@@ -22,7 +22,7 @@ import { BODY_PARTS, bodyPart, GROUPS, HELP, SCRIPT_TOPICS, scriptPart } from '.
 import { speak, tools } from '../tools/index.ts'
 import { connect } from './mcp-client.ts'
 import type { Lang } from '../words.ts'
-import { ownerOnly, tempDir } from './fake-program.ts'
+import { OUTSIDE, ownerOnly, tempDir } from './fake-program.ts'
 
 const KEY = 'tagent_' + 'a'.repeat(48)
 type Decide = boolean | null | 'later'
@@ -205,7 +205,7 @@ test('땅의 에셋: 승인 글은 서버가 쓰고, 목록에서 본 주인의 
 
 test('에이전트에 내장된 도구: 폴더 밖과 비밀은 묻지 않고 거절하고, 나머지는 주인에게 묻는다', async t => {
   const w = await room(t), to = { talk: 't1', mode: 'work' as const, server: w.server, signal: w.job.signal }, ask = (tool: string, input: unknown, more = {}) => w.gate.foreign({ tool, input }, { ...to, ...more })
-  assert.match((await ask('Read', { file_path: '/etc/hosts' })).why!, /일하는 폴더 안/)
+  assert.match((await ask('Read', { file_path: OUTSIDE })).why!, /일하는 폴더 안/)
   assert.match((await ask('mcp__studio__say', { text: 'x' })).why!, /바로 부르세요/)
   assert.match((await ask('WebFetch', {}, { mode: 'chat' })).why!, /채팅에서는/)
   w.permissions = { deny: ['Bash'] }
@@ -250,7 +250,7 @@ test('일하는 폴더 밖과 비밀 파일을 알아본다', t => {
   for (const f of [path.join(dir, 'secret'), path.join(cwd, 'a.txt')]) fs.writeFileSync(f, 'x')
   fs.symlinkSync(path.join(dir, 'secret'), path.join(cwd, 'link'))
   fs.symlinkSync(dir, path.join(cwd, 'up'))
-  for (const f of ['/etc/hosts', '../secret', path.join(cwd, 'link'), 'up/없는것', path.join(cwd + '2', 'a'), '.env', 'sub/.env.local', 'mcp.json', '.ENV', 'sub/MCP.json', '.Tessera/llm.json']) assert.ok(strays(cwd, 'Read', { file_path: f }), f)
+  for (const f of [OUTSIDE, '../secret', path.join(cwd, 'link'), 'up/없는것', path.join(cwd + '2', 'a'), '.env', 'sub/.env.local', 'mcp.json', '.ENV', 'sub/MCP.json', '.Tessera/llm.json']) assert.ok(strays(cwd, 'Read', { file_path: f }), f)
   for (const [tool, input] of [['Grep', { pattern: 'KEY', path: os.homedir() }], ['Grep', { pattern: 'KEY', glob: '../**' }], ['Glob', { pattern: '/Users/**' }], ['Glob', { pattern: 'sub/../../*' }], ['Glob', { pattern: '{a,../*}' }], ['Glob', { pattern: '*', path: '..' }]] as const) assert.ok(strays(cwd, tool, input), JSON.stringify(input))
   for (const [tool, input] of [['Read', { file_path: 'a.txt' }], ['Read', { file_path: path.join(cwd, 'sub/없는것') }], ['Read', { file_path: 'a..b/environment.md' }], ['Grep', { pattern: '../x' }], ['Glob', { pattern: '**/*.glb' }], ['WebFetch', { url: 'https://example.com' }]] as const) assert.ok(!strays(cwd, tool, input), JSON.stringify(input))
 })
@@ -396,8 +396,8 @@ test('기억과 알림의 글에서 비밀을 가리고, 폴더 밖의 파일은
   assert.deepEqual([w.did('remember')[0].text, w.did('remind')[0].text], ['열쇠는 [비밀 값 가림]', '[비밀 값 가림]'])
   fs.writeFileSync(path.join(w.cwd, 'a.glb'), '처음')
   fs.writeFileSync(path.join(w.cwd, '.env'), 'x')
-  fs.symlinkSync('/etc/hosts', path.join(w.cwd, 'link'))
-  for (const p of ['/etc/hosts', '../yard', '.env', 'link', '.']) assert.match(await w.say('file_upload', { path: p, kind: 'model', name: 'x' }), /일하는 폴더 안의 파일만|막아 둔 파일|8MB까지의 파일만/, p)
+  fs.symlinkSync(OUTSIDE, path.join(w.cwd, 'link'))
+  for (const p of [OUTSIDE, '../yard', '.env', 'link', '.']) assert.match(await w.say('file_upload', { path: p, kind: 'model', name: 'x' }), /일하는 폴더 안의 파일만|막아 둔 파일|8MB까지의 파일만/, p)
   assert.equal(w.asked.length, 0)
   w.decide = 'later'
   const up = w.say('file_upload', { path: 'a.glb', kind: 'model', name: 'x' })
@@ -437,7 +437,7 @@ test('일하는 폴더 읽기: 파일을 못 읽는 AI에게만 주고, 밖과 �
   assert.deepEqual((await w.say('file_list')).split('\n').toSorted(), ['a.md', 'b.bin', 'sub/', 'yard'])
   assert.equal(await w.say('file_list', { path: 'sub' }), '(비어 있음)')
   assert.equal(await w.say('file_read', { path: 'a.md' }), '글')
-  for (const [p, re] of [['.env', /막아 둔/], ['mcp.json', /막아 둔/], ['sub/장부.txt', /막아 둔/], ['yard', /폴더 안의 파일만/], ['../work2', /파일이 없습니다/], ['/etc/hosts', /폴더 안의 파일만/], ['b.bin', /글 파일이 아닙니다/], ['sub', /1MB까지/]] as const) assert.match(await w.say('file_read', { path: p }), re, p)
+  for (const [p, re] of [['.env', /막아 둔/], ['mcp.json', /막아 둔/], ['sub/장부.txt', /막아 둔/], ['yard', /폴더 안의 파일만/], ['../work2', /파일이 없습니다/], [OUTSIDE, /폴더 안의 파일만/], ['b.bin', /글 파일이 아닙니다/], ['sub', /1MB까지/]] as const) assert.match(await w.say('file_read', { path: p }), re, p)
   assert.equal(w.asked.length, 0)
   w.decide = false
   w.permissions = { ask: ['Read(**)'] }
@@ -502,7 +502,7 @@ test('파일도 묻고 허용이면 읽기, 쓰기, 지우기마다 대시보드
   w.permissions = { ...rules, additionalDirectories: [w.yard] }
   const read = (f: string) => w.gate.foreign({ tool: 'Read', input: { file_path: f } }, { talk: 't1', mode: 'work', server: w.server, signal: w.job.signal })
   assert.deepEqual(await read(path.join(w.yard, 'b.txt')), { ok: true }, '읽을 폴더의 것은 묻는다')
-  for (const f of [path.join(w.yard, '.env'), path.join(w.yard, 'data/x.txt'), path.join(w.yard, '../x.txt'), '/etc/hosts']) assert.equal((await read(f)).ok, false, f)
+  for (const f of [path.join(w.yard, '.env'), path.join(w.yard, 'data/x.txt'), path.join(w.yard, '../x.txt'), OUTSIDE]) assert.equal((await read(f)).ok, false, f)
   assert.deepEqual(await read(path.join(w.cwd, 'c.txt')), { ok: true }, '일하는 폴더는 허용이라 묻지 않는다')
   assert.equal(w.asked.length, 4, '폴더 밖과 비밀, 막은 경로는 묻지도 않는다')
   rules.deny.push('Read')
@@ -519,7 +519,7 @@ test('폴더마다, 일마다 따로 묻는다', async t => {
   assert.deepEqual([fs.readFileSync(file, 'utf8'), w.asked.length], ['글', 0], '일하는 폴더를 묻기로 해도 이 폴더의 쓰기는 허용이다')
   w.decide = false
   assert.match(await w.say('file_delete', { path: file }), /거절함/)
-  fs.symlinkSync('/etc/hosts', link)
+  fs.symlinkSync(OUTSIDE, link)
   assert.match(await w.say('file_delete', { path: link }), /거절함/)
   assert.deepEqual([fs.existsSync(file), fs.existsSync(link), w.asked.length], [true, true, 2])
   assert.match(await w.say('file_write', { path: '/etc/x', content: '' }), /허락된 폴더가 아닙니다/)

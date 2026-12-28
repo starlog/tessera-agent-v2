@@ -5,6 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { WINDOWS } from '../proc.ts'
 
+/** 허락한 폴더 밖에 늘 있는 파일 */
+export const OUTSIDE = WINDOWS ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32\\drivers\\etc\\hosts') : '/etc/hosts'
 const FAKE = new URL('./fake-claude.mjs', import.meta.url)
 
 const made: string[] = []

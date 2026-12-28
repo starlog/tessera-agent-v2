@@ -35,7 +35,7 @@ export interface Config {
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const get = (k: string) => env[k]?.trim() ?? ''
   const must = (k: string) => get(k) || bad(`${k}가 없습니다. .env를 확인하세요`)
-  const home = (p: string) => path.resolve(p.replace(/^~(?=\/|$)/, os.homedir()))
+  const home = (p: string) => path.resolve(p.replace(/^~(?=[\\/]|$)/, os.homedir()))
   const count = (k: string, or: number) => { const n = Number(get(k) || or); return Number.isFinite(n) && n >= 1 ? n : bad(`${k}는 1 이상의 수로 적으세요`) }
 
   let url: URL
