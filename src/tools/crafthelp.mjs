@@ -256,7 +256,7 @@ spec: { sex: female | male (꼭 적는다), face: calm 또렷한 | soft 부드�
 - 만들 수 없는 것: 새 얼굴이나 머리 모양, 사람이 아닌 모습, 꼬리와 귀. 특정한 사람이나 캐릭터를 똑같이 만들어 달라는 부탁에는 비슷한 분위기까지만 된다고 말한다. 목걸이, 반지, 귀걸이, 안경, 벨트 같은 장신구는 garment_make(help의 jewelry)로, 모자, 날개, 가방은 model_make로 만들어 wear로 단다.`,
   object: `spec: { name, desc, parts: [{ model: model_make가 준 model, at:[x,y,z] 밑면 가운데의 자리, yaw: 도, scale, color, alpha, glow, light: 0~1(등불) } 또는 기본 도형 { shape, size:[x,y,z], at, rot:[x,y,z] 도, color, tex, relief, fine, alpha, glow, light, bright }], script, text: 위에 뜨는 글, textColor, sit:[x,y,z](한 사람이 앉는 자리. 가운데 기준), seats:[자리,…](여럿이 앉는 가구. 적으면 sit은 쓰지 않는다), fx: 입자 효과. 이름(none|fountain|fire|smoke|sparkle|hearts|snow|bubbles)이나 아래의 설정, spin: 초당 도, phantom: true면 지나갈 수 있음, replace: 내가 만든 물건의 item이면 그것을 바꾼다 }
 model_make의 답에 있는 bottom을 at에 그대로 넣으면, 여러 모델을 같은 좌표로 만들었을 때 제자리에 맞는다. parts의 0번부터가 스크립트의 부품 번호다.
-기본 도형: 단순한 것은 모델 없이 만들고, 섞어도 된다. shape: box cylinder prism sphere torus tube ring, 식물과 바위 tree pine palm bush flower rock. tex: plain wood planks stone brick marble tiles mosaic fabric knit plaid stripes dots denim leather metal grass sand roof glass water circuit clouds scales, 또는 텍스처의 item. relief: -1~1은 무늬의 요철(.5쯤, 음수면 반대. tex가 있고 bright가 아닐 때만). at은 돌리기 전 밑면의 가운데이고, rot은 도형의 가운데를 축으로 돈다. 0번은 못 돌린다. 자르기, 비우기, 무늬(rep flow), 면마다 칠하기는 object_shape.
+기본 도형: 모델 없이 만든다(섞어도 됨). shape: box cylinder prism sphere torus tube ring, 식물과 바위 tree pine palm bush flower rock. tex: plain wood planks stone brick marble tiles mosaic fabric knit plaid stripes dots denim leather metal grass sand roof glass water circuit clouds scales, 또는 텍스처의 item. relief: -1~1은 무늬의 요철(.5쯤, 음수면 반대. bright면 안 보임). at은 돌리기 전 밑면의 가운데이고, rot은 도형의 가운데를 축으로 돈다. 0번은 못 돌린다. 자르기, 비우기, rep flow, 면은 object_shape, 재질(돌, 금)은 object_finish.
 벽돌 벽: parts:[{ shape:"box", size:[4,2.4,.2], tex:"brick", rep:[4,3], relief:.5, color:"#c0694c" }]
 나무 탁자: parts:[{ shape:"box", size:[1.2,.05,.7], at:[0,.7,0], tex:"wood", color:"#a87445" }, { shape:"cylinder", size:[.07,.7,.07], at:[.52,0,.28], tex:"wood", color:"#8a5c36" }, …] 다리 넷은 at의 x, z만 다르다.
 object_make의 preview: true는 넣지 않고 그림만 준다.
@@ -297,10 +297,18 @@ can_edit가 false면 수정 권한이 없는 물건이라 옮기는 것만 된�
 - twist: -720~720 도, taper:[x,z] -1~1 위쪽(음수는 아래쪽)을 좁힌다. 예: 피라미드 box, 원뿔 cylinder에 [1,1] · shear:[x,z] -1~1 윗면을 밀어 기울인다. 쐐기와 경사로
 - hole: .02~.5 torus tube ring의 테 굵기
 - sphere에는 cut과 hollow만, torus tube ring에는 shear를 뺀 것을, 식물과 바위에는 size color alpha glow light bright metal shine만 쓴다.
-겉: metal shine 0~1(기본 0, .25) · rep:[가로,세로] .05~64 무늬를 면마다 몇 번 되풀이할지(기본 [1,1]) · trot: -360~360 무늬를 돌리는 도 · flow:[가로,세로] -2~2 1초에 무늬가 몇 칸 흐르는지. 양수는 오른쪽과 위(폭포 water [0,-.5], 용암 clouds [.05,.03]에 glow, 전광판 [.2,0]). tex가 plain이면 보이지 않고, 그림에는 멈춘 모습으로 나온다. 스크립트로는 setFlow(가로, 세로, 부품).
+겉(한꺼번에 정하려면 finish, object_finish를 읽는다): metal shine 0~1(기본 0, .25) · rep:[가로,세로] .05~64 무늬를 면마다 몇 번 되풀이할지(기본 [1,1]) · trot: -360~360 무늬를 돌리는 도 · flow:[가로,세로] -2~2 1초에 무늬가 몇 칸 흐르는지. 양수는 오른쪽과 위(폭포 water [0,-.5], 용암 clouds [.05,.03]에 glow, 전광판 [.2,0]). tex가 plain이면 보이지 않고, 그림에는 멈춘 모습으로 나온다. 스크립트로는 setFlow(가로, 세로, 부품).
 무늬는 크기를 따라 늘어난다. 벽돌 한 장이 비슷해 보이게 하려면 rep을 크기에 비례해 적는다(brick은 한 번에 가로 4장, 세로 8줄). 여러 부품의 간격을 맞추려면 size와 rep을 같게 한다.
 faces: { 면 번호: { color tex rep trot flow relief fine alpha glow bright metal shine } } 그 면만 다르게 칠한다. box 0 오른쪽 1 뒤 2 왼쪽 3 앞 4 위 5 아래 · cylinder 0 옆 1 위 2 아래 · prism 0 1 경사 2 바닥 4 5 끝 · tube 0 바깥 1 3 옆면 2 안쪽 · 6은 비운 속, 7 8은 자른 면.
 예: 윗면만 잔디인 흙 { shape:"box", size:[2,1,2], tex:"stone", color:"#7a5a3c", faces:{ 4:{ tex:"grass", color:"#6d9a4a" } } }`,
+  object_finish: `재질 묶음: 기본 도형 부품에 finish: "이름"을 적으면 색, 무늬, 요철, 금속, 윤기, 무늬의 반복(rep)이 한꺼번에 정해진다. object_make의 parts, object_edit의 parts와 add_parts, faces의 면마다 쓴다. 주인이 돌, 나무, 금속, 유리처럼 재료를 말하면 값을 하나씩 짐작하지 말고 이것부터 쓴다.
+- 돌: rough_stone 거친 돌, wet_stone 젖은 돌, mossy_stone 이끼 낀 돌, polished_marble 광낸 대리석, brick 벽돌, glazed_tile 유약 타일
+- 나무: raw_wood 거친 나무, polished_wood 광낸 나무, old_planks 낡은 판자
+- 금속: chrome 거울 금속, brushed_steel 결 있는 강철, gold 금, copper 구리, rusty_metal 녹슨 금속
+- 그 밖: clear_glass 맑은 유리, ice 얼음, knitwear 뜨개, leather 가죽, running_water 흐르는 물, lava 용암, neon 네온
+함께 적은 값이 먼저다. 색만 바꾸려면 { finish:"polished_wood", color:"#3b2a20" }. 무늬의 크기는 부품의 크기에 맞춰지니 rep은 마음에 안 들 때만 적는다. 이미 있는 부품에 적으면 전의 색과 무늬를 모두 덮는다(faces에 따로 칠한 면은 남는다).
+이름은 저장되지 않는다. object_read에는 풀어 적은 값이 나온다. 모델 부품과 식물, 바위에는 쓸 수 없다. lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 light도 적는다.
+예: 돌 욕조의 물 { shape:"cylinder", size:[1.8,.05,1.8], at:[0,.5,0], finish:"running_water", flow:[.05,.03] }, 윗면만 대리석 { shape:"box", size:[1.2,.9,.6], finish:"polished_wood", faces:{ 4:{ finish:"polished_marble" } } }`,
   object_motion: `직접 만든 동작으로 앉기: pose에 "motion:동작의 item"을 적는다. item은 motion_make의 답이나 items에 있는 주인의 동작이다. 스크립트에서도 자세 칸에 똑같이 적는다: setSeats([[-0.44, -0.07, 0, 180, "motion:동작의 item"]]), setSeat(0, [x, y, z, 방향, "motion:…"]), setPose(id, "motion:…"). 스크립트의 x, y, z는 첫 부품의 가운데에서 잰다. 방향도 다르다: object_make의 seats는 yaw 0이 앞면(+z)을 보지만, 스크립트의 방향은 0이 뒤(-z)이고 180이 앞면이다.
 - 앉아 있는 동안 그 동작만 한다. 앉는 사람은 그 동작이 없어도 되고, 물체를 주거나 팔아도 계속 나온다. 주인에게 없는 동작은 쓸 수 없다.
 - 자리의 높이는 몸에서 가장 낮은 곳이 닿는 면이다(누우면 등이 닿는 매트 위, 앉으면 엉덩이나 발 가운데 더 낮은 쪽). x, z에는 동작의 원점이 온다. move로 옆으로 옮긴 만큼 자리에서 벗어난다.
