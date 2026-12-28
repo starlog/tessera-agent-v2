@@ -193,7 +193,7 @@ L은 아바타 자신의 왼쪽. 춤은 120bpm이면 한 박이 0.5초다. 박�
 - rect, ellipse box:[x,y,w,h] · polygon points · line points width
 - stripes count angle(0 가로줄, 90 세로줄) width(0~1) · checks count · dots count width shift · bricks count width(줄눈) · noise count(얼룩, 천이나 돌의 결) · gradient angle(0이면 아래로 갈수록 진해짐)
 글자는 그릴 수 없다. 글은 물체의 text로 띄운다. 이어 붙일 무늬는 count를 짝수로, 각도를 0이나 90으로 한다. 자연스러운 천, 나무, 돌은 noise를 옅게(alpha .1~.3) 두세 겹 겹친다.
-움직이는 그림: frames:[[층,…],[층,…],…]에 장마다의 층을 적는다(2~64장. 4, 6, 8, 9, 12, 16처럼). layers는 모든 장의 바탕이다. 장마다 0,0~1,1로 그리면 바둑판으로 놓이고 답의 frames에 칸 수가 온다. 마지막 장이 첫 장으로 이어지게 한다. 기본 도형의 frames(object_shape)로만 넘어가고, 모델과 옷에서는 넘어가지 않는다.
+움직이는 그림: frames:[[층,…],[층,…],…]에 장마다의 층을 적는다(2~64장. 4, 6, 8, 9, 12, 16처럼). layers는 모든 장의 바탕이다. 장마다 0,0~1,1로 그리면 바둑판으로 놓이고 답의 frames에 칸 수가 온다. 미리보기에서는 한 장이 홀쭉하거나 납작해 보여도(8장은 4x2) 면에 가득 펴지니, 정사각형 면에 쓸 것은 정사각형에 그리듯 그린다. 마지막 장이 첫 장으로 이어지게 한다. 기본 도형의 frames(object_shape)로만 넘어가고, 모델과 옷에서는 넘어가지 않는다.
 예: 깜빡이는 등 { size:256, background:"#101010", frames:[[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#ff4030" }],[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#401010" }]] }`,
   clothes: `있는 옷(base)의 모양에 무늬를 칠한다. 새 모양은 garment, 신발은 shoes를 본다. spec: { front: 그림, back: 그림, sleeves: 그림 }. 그림은 help의 image와 같다(size는 쓰지 않는다).
 front만 적으면 되풀이되는 무늬(stripes, checks, dots, noise, gradient, repeat가 있는 층)는 옷 전체에, 한 번 그리는 그림(rect, ellipse, polygon, line)은 앞면에만 들어간다.
@@ -253,7 +253,7 @@ spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants
   팔찌, 암밴드, 반지, 발찌: 연결점은 손등 쪽(발찌는 바깥쪽), +y 몸 쪽(위), +z 살에서 바깥으로. 시계의 판이나 반지의 보석은 +z로 올린다.
   귀걸이: 연결점은 귓불의 아래 끝, +x 왼쪽, +y 위, +z 앞. 귓불을 꿰는 둘레 6mm는 파묻힘에서 뺀다.
 - 안경은 shapes만 적는다. 콧등과 귀의 자리는 body_read의 part "accessory"(nose_bridge_m, ear_lobe_m, ear_to_ear_cm)에 있다. 테의 z는 콧등보다 6~18mm 앞이면 얼굴에 묻히지 않는다(예시는 18mm 앞). 다리는 옆머리보다 바깥(x .105 둘레)에서 귀 위까지 그린다. 머리의 폭에 맞춰 비율을 지키며 커지고 작아진다.
-- shapes와 materials는 model의 형식 그대로다. shapes의 좌표는 body_read와 같은 기준 몸의 T자세(m)이고, 가운데를 맞추거나 옮기지 않는다. 그냥 적은 모양은 가까운 살을 따라 휘고, 보석과 버클에는 rigid:true를 적는다. 줄에서 1.5cm 안에 있는 딱딱한 것은 줄을 따라가고, 멀면 뼈 하나에 붙는다. 재질은 color, metal, rough, glow, alpha, double, image, tile(기본 0.1m)이다.
+- shapes와 materials는 model의 형식 그대로다. shapes의 좌표는 body_read와 같은 기준 몸의 T자세(m)이고, 가운데를 맞추거나 옮기지 않는다. 그냥 적은 모양은 가까운 살을 따라 휘고, 보석과 버클에는 rigid:true를 적는다. 줄에서 1.5cm 안에 있는 딱딱한 것은 줄을 따라가고, 멀면 뼈 하나에 붙는다. 재질은 finish(재질 이름), color, metal, rough, glow, alpha, double, image, tile(기본 0.1m)이다.
 예: 보석 반지 { kind:"accessory", type:"ring", finger:"ring", chain:{ mat:"gold" }, pendant:{ shapes:[{ shape:"sphere", mat:"ruby", size:[.005,.005,.004], at:[0,0,.0015] }] }, materials:{ gold:{ color:"#d8b050", metal:1, rough:.3 }, ruby:{ color:"#b01030", rough:.1 } } }
 예: 양쪽 귀걸이 { kind:"accessory", type:"earring", pendant:{ shapes:[{ shape:"torus", mat:"gold", r:.004, tube:.0006, rot:[90,90,0], at:[0,-.003,0] },{ shape:"sphere", mat:"pearl", size:[.008,.008,.008], at:[0,-.0115,0] }] }, materials:{ gold:{ color:"#d8b050", metal:1, rough:.3 }, pearl:{ color:"#f4efe6", rough:.25 } } }
 예: 둥근 안경 { kind:"accessory", type:"glasses", shapes:[{ shape:"torus", mat:"metal", r:.024, tube:.0012, rot:[90,0,0], at:[.036,1.478,.103] },{ shape:"torus", mat:"metal", r:.024, tube:.0012, rot:[90,0,0], at:[-.036,1.478,.103] },{ shape:"box", mat:"metal", size:[.024,.0024,.0024], at:[0,1.483,.104] },{ shape:"box", mat:"metal", size:[.047,.003,.0024], at:[.0825,1.488,.1] },{ shape:"box", mat:"metal", size:[.047,.003,.0024], at:[-.0825,1.488,.1] },{ shape:"box", mat:"metal", size:[.0024,.004,.11], at:[.105,1.488,.045] },{ shape:"box", mat:"metal", size:[.0024,.004,.11], at:[-.105,1.488,.045] }], materials:{ metal:{ color:"#c8a860", metal:1, rough:.3 } } }`,
@@ -310,7 +310,7 @@ script는 스크립트가 정할 때까지 서 있는 자리다. 스크립트에
 더 읽을 것: 직접 만든 동작으로 앉거나 눕기(pose에 "motion:동작의 item") object_motion, 입자 효과의 높이와 크기, 색 object_fx, 놓인 주인의 물건 고치기 object_edit, 물체 안에 물건, 노트, 스크립트 넣기 object_contents. 효과는 물체의 크기를 따라가지 않으니 작은 물체에는 꼭 설정으로 줄인다.
 스크립트를 쓰기 전에 help의 script를 읽고, 놓기 전에 script_test로 돌려 본다. 스크립트에서는 앉는 방향이 반대다(0이 -z, 180이 앞면).`,
   object_edit: `세계에 놓인 주인의 물건 고치기. 주인이 직접 놓은 것, 장터에서 산 것, 예전에 내가 놓은 것 모두 된다. 주인과 같은 섬, 40m 안이어야 한다.
-1) object_read로 찾는다(find에 이름의 일부). 같은 이름이 여럿이면 distance를 보고, 그래도 모르면 주인에게 묻는다. 2) object_read에 object를 적어 내용을 읽는다. 3) 무엇을 고칠지 한 문장으로 말하고 object_edit를 부른다. 4) scene_view로 본다. script_error가 오면 고치거나 undo: true로 되돌린다(최근 5번까지).
+1) object_read로 찾는다(find에 이름의 일부). 같은 이름이 여럿이면 distance를 보고, 그래도 모르면 주인에게 묻는다. 2) object_read에 object를 적어 내용을 읽는다. 답은 사람이 정한 모습이고, 스크립트가 지금 바꿔 둔 값은 script_changed에 따로 온다(null은 처음 값). 고치기는 사람이 정한 모습에서 시작한다. 3) 무엇을 고칠지 한 문장으로 말하고 object_edit를 부른다. 4) scene_view로 본다. script_error가 오면 고치거나 undo: true로 되돌린다(최근 5번까지).
 set에는 바꿀 것만 적는다. 적지 않은 것은 그대로다.
 - name desc text textColor spin phantom · fx는 통째로 바뀌니 남길 설정도 적는다(help의 object_fx)
 - script_edits:[{ find, put }] 스크립트의 일부만 바꾼다. find는 스크립트에 한 번만 나오는 글. script는 전체를 새로 적을 때만 쓴다. 긴 글은 승인 화면에 다 보일 수 없어 거절되니 나누어 고친다. 고치면 스크립트가 처음부터 다시 돈다.
@@ -341,6 +341,7 @@ can_edit가 false면 수정 권한이 없는 물건이라 옮기는 것만 된�
 - sphere에는 cut과 hollow만, torus tube ring에는 shear를 뺀 것을, 식물과 바위에는 size color alpha glow light bright metal shine만 쓴다.
 겉(한꺼번에 정하려면 finish, object_finish를 읽는다): metal shine 0~1(기본 0, .25) · rep:[가로,세로] .05~64 무늬를 면마다 몇 번 되풀이할지(기본 [1,1]) · trot: -360~360 무늬를 돌리는 도 · flow:[가로,세로] -2~2 1초에 무늬가 몇 칸 흐르는지. 양수는 오른쪽과 위(폭포 water [0,-.5], 용암 clouds [.05,.03]에 glow, 전광판 [.2,0]). tex가 plain이면 보이지 않고, 그림에는 멈춘 모습으로 나온다. 스크립트로는 setFlow(가로, 세로, 부품).
 frames:[가로 칸, 세로 칸, 1초에 몇 장] 여러 장을 놓은 그림을 차례로 넘긴다(불꽃, 화면, 깜빡이는 눈). image_draw의 frames로 그려 texture_save로 저장하고, 그 item을 tex에, 답의 frames에 빠르기를 더해 여기에 적는다: tex:item, frames:[4,2,8]. 면마다 한 칸이 가득 차고 rep과 flow는 쓰이지 않는다. 화면처럼 한 면에만 보이려면 faces에 적는다. 0장이면 첫 장에 멈춘다. 스크립트로는 setFrames(4, 2, 8, 부품).
+스크립트의 setFrames, setFlow, setTexture, setColor, setFinish는 부품 전체의 값을 바꾼다. faces에 따로 적은 면의 값은 그대로 남고, 스크립트로는 바꿀 수 없다. 스크립트로 바꿀 면은 faces에 적지 말고 얇은 부품으로 따로 만든다.
 무늬는 크기를 따라 늘어난다. 벽돌 한 장이 비슷해 보이게 하려면 rep을 크기에 비례해 적는다(brick은 한 번에 가로 4장, 세로 8줄). 여러 부품의 간격을 맞추려면 size와 rep을 같게 한다.
 faces: { 면 번호: { color tex rep trot flow frames relief fine alpha glow bright metal shine } } 그 면만 다르게 칠한다. box 0 오른쪽 1 뒤 2 왼쪽 3 앞 4 위 5 아래 · cylinder 0 옆 1 위 2 아래 · prism 0 1 경사 2 바닥 4 5 끝 · tube 0 바깥 1 3 옆면 2 안쪽 · 6은 비운 속, 7 8은 자른 면.
 예: 윗면만 잔디인 흙 { shape:"box", size:[2,1,2], tex:"stone", color:"#7a5a3c", faces:{ 4:{ tex:"grass", color:"#6d9a4a" } } }`,
