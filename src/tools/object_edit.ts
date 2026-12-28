@@ -4,7 +4,7 @@ import { BadTool, plainDetail, tool } from './tool.ts'
 
 export default tool({
   name: 'object_edit',
-  about: '놓인 주인의 물건을 고친다',
+  about: '놓인 주인의 물체를 고친다',
   input: obj({ object: str('object_read의 object'), set: opt(any('help의 object_edit')), undo: opt(yes()) }),
   rule: 'ask',
   title: '내 물건 고치기',

@@ -3,7 +3,7 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'object_read',
-  about: '주인의 물건을 읽는다. 비우면 둘레의 목록',
+  about: '주인의 물체를 읽는다. 비우면 둘레의 목록',
   input: obj({ object: opt(str()), item: opt(str('인벤토리의 것')), find: opt(str('이름의 일부')) }),
   rule: 'allow',
   title: '내 물건 살펴보기',

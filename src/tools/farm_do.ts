@@ -3,7 +3,7 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'farm_do',
-  about: '텃밭을 돌본다. 밭은 world_news에 있다',
+  about: '텃밭 하나를 돌본다. 모두 물 주기는 play의 angle',
   input: obj({ do: pick(['water', 'pick', 'plant']), plot: opt(num()), crop: opt(str()) }),
   rule: 'ask',
   title: '텃밭 돌보기',

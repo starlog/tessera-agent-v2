@@ -4,7 +4,7 @@ import { BadTool, tool } from './tool.ts'
 export default tool({
   name: 'texture_save',
   about: '그림을 텍스처로 저장한다. 틸 10개가 든다',
-  input: obj({ image: str('image_draw의 번호'), name: str() }),
+  input: obj({ image: str('img1 같은 image. image_id가 아니다'), name: str() }),
   rule: 'ask',
   title: '그림 저장',
   doing: '그림을 저장하고 있어요',

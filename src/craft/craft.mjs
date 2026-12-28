@@ -37,9 +37,10 @@ const LAYERS = {
   gradient: l => { const a = num(l.angle, 0, -360, 360) * RAD; return (u, v) => clamp((v - .5) * cos(a) + (u - .5) * sin(a) + .5, 0, 1); },
 };
 const FIGURE = new Set(['rect', 'ellipse', 'polygon', 'line']); // 한 번 그리는 그림. 나머지는 되풀이되는 바탕 무늬다
+const ink = (v, d, at) => (v === undefined || v === null || /^#[0-9a-f]{6}$/i.test(v) ? hex(v, d) : bad(`${at}는 "#rrggbb"로 적습니다. #000이나 색 이름은 쓸 수 없습니다`));
 export function painter(spec, plain) { // → (x, y) → [r, g, b, a]
-  if (!isObj(spec)) bad('그림을 적어 주세요. help의 image를 보세요'); const base = spec.background === 'none' ? null : hex(spec.background, '#ffffff'), L = list(spec.layers).filter(l => !plain || !FIGURE.has(l?.shape) || Array.isArray(l?.repeat)); if (L.length > 80) bad('층은 80개까지입니다');
-  const F = L.map((l, i) => { if (!isObj(l) || !Object.hasOwn(LAYERS, l.shape)) bad(`${i}번 층의 shape가 올바르지 않습니다. ${Object.keys(LAYERS).join(', ')} 가운데 고르세요`); const f = LAYERS[l.shape](l), [nx, ny] = vec(l.repeat, [1, 1], 1, 100).map(round), c = hex(l.color), a = num(l.alpha, 1, 0, 1); return [nx * ny > 1 ? (u, v) => f(wrap(u * nx, 1), wrap(v * ny, 1)) : f, c, a]; });
+  if (!isObj(spec)) bad('그림을 적어 주세요. help의 image를 보세요'); const base = spec.background === 'none' ? null : ink(spec.background, '#ffffff', 'background'), L = list(spec.layers).filter(l => !plain || !FIGURE.has(l?.shape) || Array.isArray(l?.repeat)); if (L.length > 80) bad('층은 80개까지입니다');
+  const F = L.map((l, i) => { if (!isObj(l) || !Object.hasOwn(LAYERS, l.shape)) bad(`${i}번 층의 shape가 올바르지 않습니다. ${Object.keys(LAYERS).join(', ')} 가운데 고르세요`); const f = LAYERS[l.shape](l), [nx, ny] = vec(l.repeat, [1, 1], 1, 100).map(round), c = ink(l.color, undefined, `${i}번 층의 color`), a = num(l.alpha, 1, 0, 1); return [nx * ny > 1 ? (u, v) => f(wrap(u * nx, 1), wrap(v * ny, 1)) : f, c, a]; });
   return (u, v) => { let r = 0, g = 0, b = 0, a = 0; if (base) { [r, g, b] = base; a = 1; } for (const [f, c, k] of F) { const t = f(u, v) * k; if (!t) continue; const o = t + a * (1 - t); r = (c[0] * t + r * a * (1 - t)) / o; g = (c[1] * t + g * a * (1 - t)) / o; b = (c[2] * t + b * a * (1 - t)) / o; a = o; } return [r, g, b, a * 255]; };
 }
 // 여러 장(frames)을 바둑판처럼 놓는다. 왼쪽 위에서 오른쪽으로, 그다음 아래 줄로. layers는 모든 장의 바탕이다. 세계의 frames(public/js/shared.js의 framesOf)가 차례로 넘긴다
@@ -122,10 +123,12 @@ function times(A) { // 한 바퀴에서 적을 시각. 큰 각도는 나누어 �
   const T = [0]; for (let i = 1; i < A.K.length; i++) { const a = A.K[i - 1], b = A.K[i], n = max(A.ease === 'smooth' ? 8 : 1, ceil(max(...b.rot.map((v, j) => abs(v - a.rot[j]))) / 40)); for (let j = 1; j <= n; j++) T.push(a.t + (b.t - a.t) * j / n); } return T;
 }
 
+const NOSIZE = { cylinder: 'r, h', capsule: 'r, h', torus: 'r, tube' }; // 기본 도형은 모두 size로 적으므로 섞어 쓰기 쉽다
 function spread(shapes, M, out, depth = 0, live, copies = null) { // 묶음, 거울, 되풀이를 풀어 낱낱의 모양으로 만든다. M(점) → 자리. live: { up: 움직이는 부모, all: 찾은 것 }. 없으면 움직일 수 없다
   if (depth > 6) bad('묶음이 너무 깊습니다'); for (const [i, s] of list(shapes).entries()) {
-    if (!isObj(s)) bad(`${i}번 모양이 올바르지 않습니다`); const q = qe(vec(s.rot, [0, 0, 0], -3600, 3600)), at = vec(s.at, [0, 0, 0]), k = Array.isArray(s.scale) ? vec(s.scale, [1, 1, 1], .001, 1000) : Array(3).fill(num(s.scale, 1, .001, 1000)), R = isObj(s.repeat) ? s.repeat : {}, n = round(num(R.count, 1, 1, 200)), step = vec(R.step, [0, 0, 0]), turn = vec(R.turn, [0, 0, 0], -3600, 3600), axis = { x: 0, y: 1, z: 2 }[s.mirror];
+    if (!isObj(s)) bad(`${i}번 모양이 올바르지 않습니다`); if (s.material !== undefined) bad(`${i}번 모양: 재질은 material이 아니라 mat에 적습니다`); if (s.size !== undefined && NOSIZE[s.shape]) bad(`${i}번 모양: ${s.shape}의 크기는 size가 아니라 ${NOSIZE[s.shape]}로 적습니다`); if (s.repeat?.count > 200) bad(`${i}번 모양: repeat의 count는 200까지입니다`); const q = qe(vec(s.rot, [0, 0, 0], -3600, 3600)), at = vec(s.at, [0, 0, 0]), k = Array.isArray(s.scale) ? vec(s.scale, [1, 1, 1], .001, 1000) : Array(3).fill(num(s.scale, 1, .001, 1000)), R = isObj(s.repeat) ? s.repeat : {}, n = round(num(R.count, 1, 1, 200)), step = vec(R.step, [0, 0, 0]), turn = vec(R.turn, [0, 0, 0], -3600, 3600), axis = { x: 0, y: 1, z: 2 }[s.mirror];
     const many = R.instance === true && n > 1; if (many && (!live || depth || live.up)) bad('repeat의 instance는 맨 바깥의 멈춰 있는 모양이나 묶음에만 씁니다'); const same = many ? Array.from({ length: n }, (_, c) => ({ q: qe(turn.map(v => v * c)), t: step.map(x => x * c) })) : copies; if (same && (s.anim !== undefined || s.morph !== undefined || s.bend !== undefined || s.solid === true)) bad('instance로 되풀이하는 모양에는 anim, morph, bend, solid를 쓸 수 없습니다. 그런 것은 instance를 빼세요'); if (!live && (s.morph !== undefined || s.bend !== undefined)) bad('신발과 장신구는 morph와 bend로 움직일 수 없습니다'); if (s.group && (s.morph !== undefined || s.bend !== undefined)) bad('morph와 bend는 묶음이 아니라 모양에 적습니다');
+    const lost = !live && ['gradient', 'colors', 'crease'].find(x => s[x] !== undefined); if (lost) bad(`신발과 장신구의 모양에는 ${lost}를 쓸 수 없습니다. 색을 나누려면 모양을 나누어 mat을 다르게 적으세요`);
     const A = s.anim === undefined ? null : live ? readAnim(s.anim, at) : bad('신발과 장신구는 anim으로 움직일 수 없습니다'); if (A && s.solid === true) bad('움직이는 모양에는 solid를 적을 수 없습니다. 부딪히는 상자는 움직이지 않습니다. solid는 받침처럼 멈춰 있는 모양에 적으세요');
     for (let c = 0; c < (many ? 1 : n); c++) for (const flip of axis === undefined ? [false] : [false, true]) { const T = qe(turn.map(v => v * c)), C = p => M(add(qr(T, flip ? p.map((x, j) => (j === axis ? -x : x)) : p), step.map(x => x * c))), N = p => C(add(qr(q, p.map((x, j) => x * k[j])), at)); let on = live; if (A) { const R = rig(A, C, live.up); if (live.all.push(R) > RIGS) bad(`움직이는 것은 되풀이한 것까지 모두 ${RIGS}개까지입니다. 함께 움직이는 것은 묶음 하나에 anim을 적으세요`); on = { ...live, up: R }; } if (s.group) spread(s.group.map?.(g => (isObj(g) ? { mat: s.mat, solid: s.solid, ...g } : g)), N, out, depth + 1, on, same); else { if (!Object.hasOwn(SHAPES, s.shape)) bad(`shape가 올바르지 않습니다: ${String(s.shape).slice(0, 20)}. ${Object.keys(SHAPES).join(', ')} 또는 group을 쓰세요`); out.push([s, N, on?.up, { C, at, copies: same }]); if (out.length > 3000) bad('모양이 너무 많습니다'); } }
   } return out;
@@ -223,10 +226,11 @@ function bundle(head0, list, pics) {
 }
 
 // 신발과 장신구의 재질. 색이나 재질 이름을 mat에 바로 적거나 materials에 적는다. 함께 적은 값이 먼저다
+const WORN = ['finish', 'color', 'metal', 'rough', 'glow', 'alpha', 'double', 'image', 'tile'];
 const wearMat = (spec, images, pics, kind) => {
   const { ids } = WEAR[kind], shoes = kind === 'shoes', names = ids.join(', ');
   return key => {
-    const m = isObj(spec.materials) && Object.hasOwn(spec.materials, key) ? spec.materials[key] : /^#[0-9a-f]{6}$/i.test(key) ? { color: key } : Object.hasOwn(FINISHES, key) ? { finish: key } : key === 'default' ? {} : bad(`materials에 '${key.slice(0, 30)}'이(가) 없습니다`), o = isObj(m) ? m : {};
+    const m = isObj(spec.materials) && Object.hasOwn(spec.materials, key) ? spec.materials[key] : /^#[0-9a-f]{6}$/i.test(key) ? { color: key } : Object.hasOwn(FINISHES, key) ? { finish: key } : key === 'default' ? {} : bad(`materials에 '${key.slice(0, 30)}'이(가) 없습니다`), o = isObj(m) ? m : {}, no = Object.keys(o).find(k => !WORN.includes(k)); if (no !== undefined) bad(`신발과 장신구의 재질에는 ${no.slice(0, 30)}를 쓸 수 없습니다. 쓸 수 있는 것: ${WORN.join(', ')}`);
     if (o.finish !== undefined && !ids.includes(o.finish)) bad(shoes ? `신발에 쓸 수 없는 재질입니다: ${String(o.finish).slice(0, 30)}. finish는 ${names} 가운데 하나입니다` : `장신구에 쓸 수 없는 재질입니다: ${String(o.finish).slice(0, 30)}. finish는 ${names} 가운데 하나입니다`); const F = o.finish === undefined ? null : worn(o.finish, kind);
     const im = o.image ? images.get(o.image) || bad(`그림이 없습니다: ${String(o.image).slice(0, 30)}. image_draw로 먼저 그리세요`) : F?.pic ? pattern(F.pic) : null; let image = im ? pics.indexOf(im) : null; if (im && image < 0) image = pics.push(im) - 1; if (pics.length > 4) bad(shoes ? '신발의 그림은 4개까지입니다. 무늬가 있는 재질 이름도 하나로 셉니다' : '장신구의 그림은 4개까지입니다. 무늬가 있는 재질 이름도 하나로 셉니다');
     const { tile = .1, color = image === null ? '#cccccc' : '#ffffff', metal = 0, rough = .7, glow = 0, alpha = 1 } = F ?? {};

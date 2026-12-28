@@ -3,7 +3,7 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'placed',
-  about: '내가 놓은 물건들',
+  about: '내가 놓은 물체들',
   input: obj({}),
   rule: 'allow',
   title: '놓은 물건 보기',

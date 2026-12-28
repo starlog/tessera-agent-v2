@@ -4,7 +4,7 @@ import { BadTool, tool } from './tool.ts'
 export default tool({
   name: 'room_furnish',
   about: 'room_plan의 가구를 산다. 틸이 든다',
-  input: obj({ plan: opt(str('room_plan의 plan')), skip: opt(arr(num(), '뺄 가구의 n')), undo: opt(yes()) }),
+  input: obj({ plan: opt(str()), skip: opt(arr(num(), '뺄 가구의 n')), undo: opt(yes('거둔다. 산 값은 안 돌아온다')) }),
   rule: 'ask',
   title: '집 꾸미기',
   doing: '집을 꾸미려는 참이에요',

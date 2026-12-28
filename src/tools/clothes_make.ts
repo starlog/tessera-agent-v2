@@ -6,7 +6,7 @@ import { BadTool, show, tool } from './tool.ts'
 export default tool({
   name: 'clothes_make',
   about: '옷에 새 무늬를 칠한다',
-  input: obj({ base: str('pattern_for_clothes인 item'), name: str(), spec: any('help의 clothes'), preview: opt(yes()) }),
+  input: obj({ base: str('items에서 pattern_for_clothes인 item'), name: str(), spec: any('help의 clothes'), preview: opt(yes()) }),
   rule: 'allow',
   title: '옷 무늬 칠하기',
   doing: '옷에 무늬를 칠하고 있어요',

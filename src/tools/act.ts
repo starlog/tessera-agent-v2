@@ -17,12 +17,12 @@ export const ACTS = [
   'shoulders', 'leanon', 'duoheart', 'backtoback', 'patty', 'hop', 'tango', 'slow', 'twirl', 'salsa',
 ]
 export const DANCES = ['line', 'disco', 'ring', 'groove', 'wave', 'charleston', 'club', 'pump']
-export const FORMS = ['line', 'ring']
+export const FORMS = ['line', 'ring'] as const
 
 export default tool({
   name: 'act',
-  about: '몸짓, 표정, 춤. do: sit stand follow stop dance wave nod clap bow hug. 나머지는 help의 act',
-  input: obj({ do: opt(str()), who: opt(str('owner나 P1')), dance: opt(str('단체 춤의 종류')), form: opt(str('line, ring')), face: opt(pick(['none', 'smile', 'joy', 'sad', 'angry', 'surprise'])) }),
+  about: '몸짓, 표정, 춤. do: sit stand follow stop wave nod clap bow, dance 단체 춤, hug는 상대가 받아야 한다. 나머지는 help의 act',
+  input: obj({ do: opt(str()), who: opt(str('owner나 P1')), dance: opt(str('단체 춤의 종류')), form: opt(pick(FORMS, '대형')), face: opt(pick(['none', 'smile', 'joy', 'sad', 'angry', 'surprise'])) }),
   rule: 'allow',
   title: '몸 움직이기',
   doing: '몸을 움직이고 있어요',
@@ -31,6 +31,5 @@ export default tool({
   prepare(a) {
     if (a.do !== undefined && !ACTS.includes(a.do)) throw new BadTool(`없는 동작입니다: ${a.do.slice(0, 40)}. help의 act에서 고르세요`)
     if (a.dance !== undefined && !DANCES.includes(a.dance)) throw new BadTool(`dance는 ${DANCES.join(', ')} 가운데 하나입니다`)
-    if (a.form !== undefined && !FORMS.includes(a.form)) throw new BadTool(`form은 ${FORMS.join(', ')} 가운데 하나입니다`)
   },
 })

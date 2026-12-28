@@ -6,7 +6,7 @@ import { BadTool, show, tool } from './tool.ts'
 export default tool({
   name: 'motion_make',
   about: '춤이나 몸짓을 만든다',
-  input: obj({ name: str(), spec: any('help의 motion'), replace: opt(str('내가 만든 동작의 item. 그 내용을 바꾼다')), preview: opt(yes()) }),
+  input: obj({ name: str(), spec: any('help의 motion'), replace: opt(str('바꿀 내 동작의 item')), preview: opt(yes()) }),
   rule: 'allow',
   title: '동작 만들기',
   doing: '동작을 짜고 있어요',

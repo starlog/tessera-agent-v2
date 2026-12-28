@@ -3,8 +3,8 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'place',
-  about: '물건을 주인 앞에 놓는다',
-  input: obj({ item: str(), distance: opt(num()), at: opt(arr(num(), '0번 부품 [x, z]')), yaw: opt(num('도. 0이면 주인 쪽. help의 place')) }),
+  about: '물체를 주인 앞에 놓는다',
+  input: obj({ item: str(), distance: opt(num()), at: opt(arr(num(), '0번 부품 [x, z]')), yaw: opt(num('도. 0은 주인이 보는 쪽의 반대')) }),
   rule: 'ask',
   title: '세계에 놓기',
   doing: '세계에 놓으려는 참이에요',

@@ -4,8 +4,8 @@ import { plainDetail, tool } from './tool.ts'
 
 export default tool({
   name: 'renew',
-  about: '놓은 물건을 새것으로 바꾼다',
-  input: obj({ placed: str(), item: opt(str('다른 물건일 때만')) }),
+  about: '놓은 물체를 새것으로 바꾼다',
+  input: obj({ placed: str(), item: opt(str('다른 물체일 때만')) }),
   rule: 'ask',
   title: '고친 것으로 바꾸기',
   doing: '고친 것으로 바꾸고 있어요',

@@ -17,7 +17,9 @@ import { openGate, plainly } from '../policy/gate.ts'
 import { readRules } from '../policy/read-rules.ts'
 import { ruleOf, type Permissions } from '../policy/rules.ts'
 import { ServerError, type Question, type Reply, type TalkServer } from '../protocol/server.ts'
+import { makeAccessory, makeImage, makeModel } from '../craft/craft.mjs'
 import { ACTS } from '../tools/act.ts'
+import { POINTS } from '../tools/wear.ts'
 import { BODY_PARTS, bodyPart, GROUPS, HELP, SCRIPT_TOPICS, scriptPart } from '../tools/crafthelp.mjs'
 import { speak, tools } from '../tools/index.ts'
 import { connect } from './mcp-client.ts'
@@ -78,6 +80,7 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
   assert.ok(size < 12800, `도구 목록 ${size}자`)
   for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
+  for (const k of POINTS) assert.match(HELP.wear!, new RegExp(`\\b${k}\\b`), k)
   for (const k of ACTS.filter(k => !['stop', 'stand'].includes(k))) assert.match(HELP.act!, new RegExp(`\\b${k}\\b`), k)
 })
 
@@ -93,6 +96,17 @@ test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 
   // model_finish처럼 딸린 주제만 읽어도 그 묶음의 도구가 열려야 한다
   for (const g of Object.values(GROUPS)) for (const t of [...Object.keys(HELP), ...SCRIPT_TOPICS]) if (t.includes('_') && g.topics.includes(t.split('_')[0]!) && !g.topics.includes(t)) assert.ok(Object.values(GROUPS).some(o => o !== g && o.topics.includes(t)), `${t}를 여는 묶음이 없습니다`)
   assert.equal(speak(tools.find(t => t.name === 'model_make')!, { name: ' 벽 ' }), '‘벽’ 모양을 만들고 있어요')
+})
+
+test('만들기는 잘못 적은 것을 말없이 다른 것으로 바꾸지 않고 까닭을 알린다', () => {
+  for (const [f, re] of [
+    [() => makeImage({ background: '#000', layers: [] }), /background/], [() => makeImage({ layers: [{ shape: 'rect', color: 'red' }] }), /0번 층의 color/],
+    [() => makeModel({ shapes: [{ shape: 'cylinder', size: [1, 1, 1] }] }), /r, h/], [() => makeModel({ shapes: [{ shape: 'box', material: 'gold' }] }), /mat에/],
+    [() => makeModel({ shapes: [{ shape: 'box', repeat: { count: 300, step: [1, 0, 0] } }] }), /200까지/],
+    [() => makeAccessory({ kind: 'accessory', type: 'ring', shapes: [{ shape: 'sphere', gradient: ['#ff0000', '#00ff00'] }] }), /gradient를 쓸 수 없습니다/],
+    [() => makeAccessory({ kind: 'accessory', type: 'ring', shapes: [{ shape: 'sphere', mat: 'gem' }], materials: { gem: { transmission: 1 } } }), /transmission를 쓸 수 없습니다/],
+  ] as const) assert.throws(f, re)
+  makeImage({ background: 'none', layers: [{ shape: 'rect' }] })
 })
 
 test('도움말은 두 단계다: 주제마다 짧고, body_read는 고른 묶음만 준다', () => {

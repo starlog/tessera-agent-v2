@@ -3,7 +3,7 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'land_assets',
-  about: '주인이 선 구획의 에셋',
+  about: '주인이 선 구획의 물체(에셋)',
   input: obj({ owner: opt(str('mine, others, public')), find: opt(str()), from: opt(num()) }),
   rule: 'allow',
   title: '땅의 에셋 보기',

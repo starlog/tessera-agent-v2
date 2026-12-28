@@ -5,7 +5,7 @@ export default tool({
   name: 'scene_view',
   about: '놓인 모습을 본다. help의 scene',
   input: obj({
-    placed: opt(str('내가 놓은 물건')),
+    placed: opt(str('내가 놓은 물체. 적으면 at은 쓰지 않는다')),
     at: opt(arr(num(), '[x, z]')),
     from: opt(str('south, top 등')),
     distance: opt(num('1~40 m')),

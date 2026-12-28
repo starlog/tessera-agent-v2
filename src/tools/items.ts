@@ -7,7 +7,7 @@ export default tool({
   input: obj({
     find: opt(str('이름의 일부')),
     type: opt(pick(['object', 'motion', 'texture', 'part', 'avatar', 'note', 'outfit'], 'part는 옷, outfit은 의상셋')),
-    wearable: opt(yes('착용할 수 있는 것만')),
+    wearable: opt(yes()),
     unused: opt(yes('내가 만들었고 쓰지 않는 것만')),
     from: opt(num('앞 답의 next')),
   }),

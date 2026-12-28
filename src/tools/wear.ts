@@ -1,5 +1,8 @@
-import { arr, num, obj, opt, str, yes } from '../schema.ts'
+import { arr, num, obj, opt, pick, str, yes } from '../schema.ts'
 import { tool } from './tool.ts'
+
+/** 세계의 public/js/shared.js에 있는 ATTACH_POINTS와 같다 */
+export const POINTS = ['skull', 'face', 'neck', 'chest', 'back', 'pelvis', 'handL', 'handR', 'armL', 'armR', 'footL', 'footR'] as const
 
 export default tool({
   name: 'wear',
@@ -10,7 +13,7 @@ export default tool({
     reset: opt(yes()),
     save: opt(str('의상셋 이름')),
     replace: opt(str('덮어쓸 셋')),
-    point: opt(str('장신구 자리')),
+    point: opt(pick(POINTS, '장신구 자리')),
     offset: opt(arr(num(), '[x,y,z] m')),
     rot: opt(arr(num(), '[x,y,z] 도')),
     scale: opt(num()),

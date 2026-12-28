@@ -5,7 +5,7 @@ import { tool } from './tool.ts'
 export default tool({
   name: 'land_decorate',
   about: '주인이 선 땅에 식물을 심는다. help의 decorate',
-  input: obj({ theme: opt(str()), density: opt(pick(['low', 'mid', 'high'])), clear: opt(yes('치운다')) }),
+  input: obj({ theme: opt(str()), density: opt(pick(['low', 'mid', 'high'])), clear: opt(yes()) }),
   rule: 'ask',
   title: '땅 꾸미기',
   doing: '땅을 꾸미려는 참이에요',

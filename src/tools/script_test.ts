@@ -5,9 +5,9 @@ export default tool({
   name: 'script_test',
   about: '놓기 전에 스크립트를 돌려 본다',
   input: obj({
-    item: opt(str('만든 item')),
-    script: opt(str('글만 시험할 때')),
-    steps: opt(arr(any(), "{do:'touch',part:0} 등. help의 test")),
+    item: opt(str('내가 만든 item만')),
+    script: opt(str()),
+    steps: opt(arr(any(), 'help의 test')),
     users: opt(arr(free())),
     parts: opt(num()),
     detail: opt(yes()),

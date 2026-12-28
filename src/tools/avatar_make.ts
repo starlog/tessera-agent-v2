@@ -5,7 +5,7 @@ import { tool } from './tool.ts'
 export default tool({
   name: 'avatar_make',
   about: 'VRM 아바타를 만든다',
-  input: obj({ name: str(), spec: any('help의 avatar'), preview: opt(yes('검사만')) }),
+  input: obj({ name: str(), spec: any('help의 avatar'), preview: opt(yes()) }),
   rule: 'allow',
   title: '아바타 만들기',
   doing: '아바타를 만들고 있어요',
