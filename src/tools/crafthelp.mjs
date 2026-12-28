@@ -170,7 +170,7 @@ running_water와 lava는 무늬가 흐른다. 고인 물은 anim:false를 함께
 - 모양이 변하기: 모양에 morph:{ to:{ size:[.4,.6,.4] }, keys:[{ t:0, v:0 },{ t:1, v:1 },{ t:2, v:0 }] } to는 바꿀 치수, v는 0~1
 - 휘기(깃발, 꼬리, 풀): 모양에 bend:{ path:[[x,y,z],…], keys:[{ t, rot:[[x,y,z],…] }] } path는 그 모양을 따라가는 뼈의 줄(2~17점, at과 같은 좌표), rot은 점보다 하나 적은 뼈마다의 도
 - 재질이 변하기: 재질에 anim:{ keys:[{ t, color, glow, alpha, offset, … }] } 물이 흐르면 offset, 깜박이면 glow
-- 그림이 넘어가기(불꽃, 화면, 눈 깜박임): 재질의 그림에 image:{ image:"img1", frames:[4,2,8] } [가로 칸, 세로 칸, 1초에 몇 장]. image_draw의 frames로 그린 그림을 쓰고, 칸 수는 그 답의 frames다. 면마다 한 칸이 가득 차니 repeat, offset, turn, wrap은 쓰지 않는다. 스스로 빛나게 하려면 glow_image에도 똑같이 적는다. 화면은 테두리와 다른 재질을 준 얇은 상자로 만든다. 0장이면 첫 장에 멈춘다. 스크립트의 setFrames는 모델에 듣지 않으니, 켜고 끄려면 멈춘 재질과 넘기는 재질을 variants로 묶어 setVariant로 바꾼다. 미리보기에는 첫 장만 나온다.
+- 그림이 넘어가기(불꽃, 화면, 눈 깜박임): 재질의 그림에 image:{ image:"img1", frames:[4,2,8] } [가로 칸, 세로 칸, 1초에 몇 장]. image_draw의 frames로 그린 그림을 쓰고, 칸 수는 그 답의 frames다. 면마다 한 칸이 가득 차니 repeat, offset, turn, wrap은 쓰지 않는다. 스스로 빛나게 하려면 glow_image에도 똑같이 적는다. 세기는 glow이고, 적지 않으면 1이다. 화면은 테두리와 다른 재질을 준 얇은 상자로 만든다. 0장이면 첫 장에 멈춘다. 스크립트의 setFrames는 모델에 듣지 않으니, 켜고 끄려면 멈춘 재질과 넘기는 재질을 variants로 묶어 setVariant로 바꾼다. 미리보기에는 첫 장만 나온다.
 - 부딪히는 상자는 움직이지 않는다. 움직이는 모양에는 solid를 적지 않고, 멈춰 있는 받침이나 기둥에만 적는다. 하나도 적지 않으면 움직이는 것까지 덮는 큰 상자가 된다.
 - 물체 전체가 도는 것은 object_make의 spin으로 충분하다. 사람의 춤은 motion_make다.
 답의 moves에 움직이는 수와 길이가 있다. jumps가 있으면 고친다. 미리보기는 왼쪽부터 처음의 앞, 뒤, 그다음 움직이는 도중 셋이다. scene_view에는 처음 모습만 나온다.
@@ -342,7 +342,7 @@ can_edit가 false면 수정 권한이 없는 물건이라 옮기는 것만 된�
 - sphere에는 cut과 hollow만, torus tube ring에는 shear를 뺀 것을, 식물과 바위에는 size color alpha glow light bright metal shine만 쓴다.
 겉(한꺼번에 정하려면 finish, object_finish를 읽는다): metal shine 0~1(기본 0, .25) · rep:[가로,세로] .05~64 무늬를 면마다 몇 번 되풀이할지(기본 [1,1]) · tile:[가로,세로] .05~64 무늬 한 장의 크기(m). 둘이 같으면 수 하나 · trot: -360~360 무늬를 돌리는 도 · flow:[가로,세로] -2~2 1초에 무늬가 몇 칸 흐르는지. 양수는 오른쪽과 위(폭포 water [0,-.5], 용암 clouds [.05,.03]에 glow, 전광판 [.2,0]). tex가 plain이면 보이지 않고, 그림에는 멈춘 모습으로 나온다. 스크립트로는 setFlow(가로, 세로, 부품).
 frames:[가로 칸, 세로 칸, 1초에 몇 장] 여러 장을 놓은 그림을 차례로 넘긴다(불꽃, 화면, 깜빡이는 눈). image_draw의 frames로 그려 texture_save로 저장하고, 그 item을 tex에, 답의 frames에 빠르기를 더해 여기에 적는다: tex:item, frames:[4,2,8]. 면마다 한 칸이 가득 차고 rep, tile, flow는 쓰이지 않는다. 화면처럼 한 면에만 보이려면 faces에 적는다. 0장이면 첫 장에 멈춘다. 스크립트로는 setFrames(4, 2, 8, 부품).
-스크립트로 한 면만 바꾸려면 setColor, setAlpha, setGlow, setTexture, setFlow, setFrames, setFinish의 맨 뒤에 부품과 면 번호(아래의 faces와 같다)를 적는다: setColor("#ff0000", 0, 3), setFrames(4, 2, 8, 0, 3). 화면, 전광판, 신호등에 쓴다. 면을 빼면 부품 전체의 값이 바뀌고, faces에 따로 적은 면은 그대로 남는다.
+스크립트로 한 면만 바꾸려면 setColor, setAlpha, setGlow, setTexture, setFlow, setFrames, setFinish의 맨 뒤에 부품과 면 번호(아래의 faces와 같다)를 적는다: setColor("#ff0000", 0, 3), setFrames(4, 2, 8, 0, 3). 화면, 전광판, 신호등에 쓴다. 면을 빼면 부품 전체의 값이 바뀌고, faces에 따로 적은 면은 그대로 남는다. setColor는 색만 바꿔 무늬가 비치니, 무늬 없는 색이면 setTexture("plain", 0, 3)도 함께 쓴다.
 무늬의 크기는 tile로 정한다. 반복 수는 면의 실제 크기로 저절로 계산되어, 크기가 다른 부품과 얇은 옆면에서도 벽돌이 같고 size를 바꿔도 늘어나지 않는다. 예: 벽돌 벽 { size:[8,2.4,.2], tex:"brick", tile:[1,.8] }은 벽돌 한 장이 25x10cm(brick 한 장은 가로 4장, 세로 8줄). 더 잘게 하려면 tile:[.5,.4]. rep은 그림을 면에 꼭 맞출 때만 쓴다(rep:[1,1]은 면에 한 장). 한 곳에 rep과 tile을 함께 적으면 거절되고, 면에 적은 것이 부품에 적은 것보다 먼저다.
 faces: { 면 번호: { color tex rep tile trot flow frames relief fine alpha glow bright metal shine } } 그 면만 다르게 칠한다. box 0 오른쪽 1 뒤 2 왼쪽 3 앞 4 위 5 아래 · cylinder 0 옆 1 위 2 아래 · prism 0 1 경사 2 바닥 4 5 끝 · tube 0 바깥 1 3 옆면 2 안쪽 · 6은 비운 속, 7 8은 자른 면.
 예: 윗면만 잔디인 흙 { shape:"box", size:[2,1,2], tex:"stone", color:"#7a5a3c", faces:{ 4:{ tex:"grass", color:"#6d9a4a" } } }`,
@@ -352,7 +352,7 @@ faces: { 면 번호: { color tex rep tile trot flow frames relief fine alpha glo
 - 금속: chrome 거울 금속, brushed_steel 결 있는 강철, gold 금, copper 구리, rusty_metal 녹슨 금속
 - 그 밖: clear_glass 맑은 유리, ice 얼음, knitwear 뜨개, leather 가죽, running_water 흐르는 물, lava 용암, neon 네온
 함께 적은 값이 먼저다. 색만 바꾸려면 { finish:"polished_wood", color:"#3b2a20" }. 무늬는 부품의 크기와 상관없이 실제 크기로 나오니 tile은 더 잘거나 크게 할 때만 적는다. 예: 잔 벽돌 { finish:"brick", tile:[.5,.4] }. 이미 있는 부품에 적으면 전의 색과 무늬를 모두 덮는다(faces에 따로 칠한 면은 남는다).
-이름은 저장되지 않는다. object_read에는 풀어 적은 값이 나온다. 식물과 바위, 이미 만든 모델 부품에는 쓸 수 없다(모델은 만들 때 정한다: model_finish). lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 light도 적는다. 나뭇결은 기둥처럼 위로 긴 부품에서 저절로 세로로 흐른다. 스크립트로는 setFinish("gold", 부품): 누르면 돌이 금으로 바뀌는 물건.
+이름은 저장되지 않는다. object_read에는 풀어 적은 값이 나온다. 식물과 바위, 이미 만든 모델 부품에는 쓸 수 없다(모델은 만들 때 정한다: model_finish). lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 light도 적는다. 나뭇결은 기둥처럼 위로 긴 부품에서 저절로 세로로 흐른다. 스크립트로는 setFinish("gold", 부품): 누르면 돌이 금으로 바뀌는 물건. 금속은 둘레를 비추므로 위를 보는 평평한 면은 하늘이 비쳐 옅게 보인다. 고장이 아니다. 윗면이 꼭 누렇게 보여야 하면 finish 없이 color만 칠한다.
 예: 돌 욕조의 물 { shape:"cylinder", size:[1.8,.05,1.8], at:[0,.5,0], finish:"running_water", flow:[.05,.03] }, 윗면만 대리석 { shape:"box", size:[1.2,.9,.6], finish:"polished_wood", faces:{ 4:{ finish:"polished_marble" } } }`,
   object_motion: `직접 만든 동작으로 앉기: pose에 "motion:동작의 item"을 적는다. item은 motion_make의 답이나 items에 있는 주인의 동작이다. 스크립트에서도 자세 칸에 똑같이 적는다: setSeats([[-0.44, -0.07, 0, 180, "motion:동작의 item"]]), setSeat(0, [x, y, z, 방향, "motion:…"]), setPose(id, "motion:…"). 스크립트의 x, y, z는 첫 부품의 가운데에서 잰다. 방향도 다르다: object_make의 seats는 yaw 0이 앞면(+z)을 보지만, 스크립트의 방향은 0이 뒤(-z)이고 180이 앞면이다.
 - 앉아 있는 동안 그 동작만 한다. 앉는 사람은 그 동작이 없어도 되고, 물체를 주거나 팔아도 계속 나온다. 주인에게 없는 동작은 쓸 수 없다.
