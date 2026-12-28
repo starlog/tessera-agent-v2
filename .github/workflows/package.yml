@@ -1,0 +1,91 @@
+# 설치 파일을 만들고, 설치한 앱으로 시험한다. 묶는 방법을 바꿨을 때와 판을 낼 때만 돈다
+# v0.1.0 같은 태그를 올리면 설치 파일을 릴리스 초안에 붙인다. 공개는 사람이 한다
+name: 설치 파일
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths: [.github/workflows/package.yml, desktop/package.json, desktop/package-lock.json, desktop/electron-builder.json, desktop/stage.mjs, 'desktop/assets/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  draft:
+    name: 릴리스 초안
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: 태그와 판이 같은지 보고 초안을 만든다
+        if: github.ref_type == 'tag'
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./desktop/package.json').version")"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Tessera Agent $GITHUB_REF_NAME" --generate-notes
+  build:
+    name: ${{ matrix.os }}
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, args: --arm64 --x64 }
+          - { os: windows-latest, args: --x64 }
+          - { os: ubuntu-latest, args: --x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run pack -- ${{ matrix.args }}
+        working-directory: desktop
+        env: { GH_TOKEN: '' }
+      - name: 설치해서 시험한다 (macOS)
+        if: runner.os == 'macOS'
+        working-directory: desktop
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/tessera dist/*-arm64.dmg
+          cp -R "/tmp/tessera/Tessera Agent.app" /Applications/
+          hdiutil detach /tmp/tessera
+          codesign --verify --deep --strict "/Applications/Tessera Agent.app"
+          APP="/Applications/Tessera Agent.app/Contents/MacOS/Tessera Agent" npm test
+      - name: 설치해서 시험한다 (Windows)
+        if: runner.os == 'Windows'
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/*.exe)[0].FullName
+          $p = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "설치하지 못했다: $($p.ExitCode)" }
+          $env:APP = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Tessera Agent.exe')[0].FullName
+          Write-Host $env:APP
+          npm test
+      - name: 설치해서 시험한다 (Linux)
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: | # Ubuntu가 샌드박스를 막는 처음 상태 그대로 돌린다
+          sudo apt-get install -y ./dist/*.deb
+          APP="$(readlink -f "$(which tessera-agent)")" xvfb-run -a npm test
+      - run: ls -lh dist | grep -E 'dmg$|exe$|AppImage$|deb$'
+        working-directory: desktop
+      - if: github.ref_type == 'tag'
+        working-directory: desktop
+        run: |
+          shopt -s nullglob
+          gh release upload "$GITHUB_REF_NAME" --clobber dist/*.dmg dist/*.exe dist/*.AppImage dist/*.deb

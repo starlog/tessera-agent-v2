@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url'
 import { fakeClaude } from '../src/test/fake-program.ts'
 import { fakeServer, KEY } from '../src/test/fake-server.ts'
 
+/** 묶은 앱을 시험할 때 그 실행 파일의 경로. Finder에서 켠 것처럼 짧은 PATH로 켠다 */
+const APP = process.env.APP ? path.resolve(process.env.APP) : ''
 const at = p => fileURLToPath(new URL(p, import.meta.url))
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-desktop-'))), bin = fakeClaude(dir), w = await fakeServer()
 let out = '', p, exit
@@ -32,8 +34,8 @@ const alive = pid => { try { process.kill(pid, 0); return true } catch { return 
 async function open() {
   out = ''
   const { TESSERA_URL: _, TESSERA_KEY: __, CLAUDE_BIN: ___, ...env } = process.env
-  p = spawn(electron, [at('.'), `--user-data-dir=${path.join(dir, 'user')}`, '--remote-debugging-port=0', '--inspect=0', '--use-mock-keychain'], {
-    env: { ...env, DESKTOP_ENV_FILE: path.join(dir, 'none.env'), ENGINE: 'claude', MODEL: '', WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), SETTINGS_FILE: '', CLAUDE_SETTINGS_FILE: '', DASHBOARD_PORT: '0' },
+  p = spawn(APP || electron, [...(APP ? [] : [at('.')]), `--user-data-dir=${path.join(dir, 'user')}`, '--remote-debugging-port=0', '--inspect=0', '--use-mock-keychain'], {
+    env: { ...env, ...(APP && process.platform !== 'win32' && { PATH: '/usr/bin:/bin', TERM: '' }), DESKTOP_ENV_FILE: path.join(dir, 'none.env'), ENGINE: 'claude', MODEL: '', WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), SETTINGS_FILE: '', CLAUDE_SETTINGS_FILE: '', DASHBOARD_PORT: '0' },
   })
   exit = new Promise(ok => p.on('exit', (code, signal) => ok({ code, signal })))
   for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d })

@@ -152,6 +152,7 @@ async function start() {
   })
 }
 
+if (process.platform === 'win32') app.setAppUserModelId('io.github.starlog.tessera-agent') // 알림에 앱의 이름이 나온다. electron-builder.json의 appId와 같아야 한다
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', show)
