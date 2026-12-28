@@ -170,6 +170,7 @@ running_water와 lava는 무늬가 흐른다. 고인 물은 anim:false를 함께
 - 모양이 변하기: 모양에 morph:{ to:{ size:[.4,.6,.4] }, keys:[{ t:0, v:0 },{ t:1, v:1 },{ t:2, v:0 }] } to는 바꿀 치수, v는 0~1
 - 휘기(깃발, 꼬리, 풀): 모양에 bend:{ path:[[x,y,z],…], keys:[{ t, rot:[[x,y,z],…] }] } path는 그 모양을 따라가는 뼈의 줄(2~17점, at과 같은 좌표), rot은 점보다 하나 적은 뼈마다의 도
 - 재질이 변하기: 재질에 anim:{ keys:[{ t, color, glow, alpha, offset, … }] } 물이 흐르면 offset, 깜박이면 glow
+- 그림이 넘어가기(불꽃, 화면, 눈 깜박임): 재질의 그림에 image:{ image:"img1", frames:[4,2,8] } [가로 칸, 세로 칸, 1초에 몇 장]. image_draw의 frames로 그린 그림을 쓰고, 칸 수는 그 답의 frames다. 면마다 한 칸이 가득 차니 repeat, offset, turn, wrap은 쓰지 않는다. 스스로 빛나게 하려면 glow_image에도 똑같이 적는다. 화면은 테두리와 다른 재질을 준 얇은 상자로 만든다. 0장이면 첫 장에 멈춘다. 스크립트의 setFrames는 모델에 듣지 않으니, 켜고 끄려면 멈춘 재질과 넘기는 재질을 variants로 묶어 setVariant로 바꾼다. 미리보기에는 첫 장만 나온다.
 - 부딪히는 상자는 움직이지 않는다. 움직이는 모양에는 solid를 적지 않고, 멈춰 있는 받침이나 기둥에만 적는다. 하나도 적지 않으면 움직이는 것까지 덮는 큰 상자가 된다.
 - 물체 전체가 도는 것은 object_make의 spin으로 충분하다. 사람의 춤은 motion_make다.
 답의 moves에 움직이는 수와 길이가 있다. jumps가 있으면 고친다. 미리보기는 왼쪽부터 처음의 앞, 뒤, 그다음 움직이는 도중 셋이다. scene_view에는 처음 모습만 나온다.
@@ -193,7 +194,7 @@ L은 아바타 자신의 왼쪽. 춤은 120bpm이면 한 박이 0.5초다. 박�
 - rect, ellipse box:[x,y,w,h] · polygon points · line points width
 - stripes count angle(0 가로줄, 90 세로줄) width(0~1) · checks count · dots count width shift · bricks count width(줄눈) · noise count(얼룩, 천이나 돌의 결) · gradient angle(0이면 아래로 갈수록 진해짐)
 글자는 그릴 수 없다. 글은 물체의 text로 띄운다. 이어 붙일 무늬는 count를 짝수로, 각도를 0이나 90으로 한다. 자연스러운 천, 나무, 돌은 noise를 옅게(alpha .1~.3) 두세 겹 겹친다.
-움직이는 그림: frames:[[층,…],[층,…],…]에 장마다의 층을 적는다(2~64장. 4, 6, 8, 9, 12, 16처럼). layers는 모든 장의 바탕이다. 장마다 0,0~1,1로 그리면 바둑판으로 놓이고 답의 frames에 칸 수가 온다. 미리보기에서는 한 장이 홀쭉하거나 납작해 보여도(8장은 4x2) 면에 가득 펴지니, 정사각형 면에 쓸 것은 정사각형에 그리듯 그린다. 마지막 장이 첫 장으로 이어지게 한다. 기본 도형의 frames(object_shape)로만 넘어가고, 모델과 옷에서는 넘어가지 않는다.
+움직이는 그림: frames:[[층,…],[층,…],…]에 장마다의 층을 적는다(2~64장. 4, 6, 8, 9, 12, 16처럼). layers는 모든 장의 바탕이다. 장마다 0,0~1,1로 그리면 바둑판으로 놓이고 답의 frames에 칸 수가 온다. 미리보기에서는 한 장이 홀쭉하거나 납작해 보여도(8장은 4x2) 면에 가득 펴지니, 정사각형 면에 쓸 것은 정사각형에 그리듯 그린다. 마지막 장이 첫 장으로 이어지게 한다. 기본 도형은 frames(object_shape), 모델은 재질의 frames(model_motion)로 넘긴다. 옷에서는 넘어가지 않는다.
 예: 깜빡이는 등 { size:256, background:"#101010", frames:[[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#ff4030" }],[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#401010" }]] }`,
   clothes: `있는 옷(base)의 모양에 무늬를 칠한다. 새 모양은 garment, 신발은 shoes를 본다. spec: { front: 그림, back: 그림, sleeves: 그림 }. 그림은 help의 image와 같다(size는 쓰지 않는다).
 front만 적으면 되풀이되는 무늬(stripes, checks, dots, noise, gradient, repeat가 있는 층)는 옷 전체에, 한 번 그리는 그림(rect, ellipse, polygon, line)은 앞면에만 들어간다.
@@ -341,7 +342,7 @@ can_edit가 false면 수정 권한이 없는 물건이라 옮기는 것만 된�
 - sphere에는 cut과 hollow만, torus tube ring에는 shear를 뺀 것을, 식물과 바위에는 size color alpha glow light bright metal shine만 쓴다.
 겉(한꺼번에 정하려면 finish, object_finish를 읽는다): metal shine 0~1(기본 0, .25) · rep:[가로,세로] .05~64 무늬를 면마다 몇 번 되풀이할지(기본 [1,1]) · tile:[가로,세로] .05~64 무늬 한 장의 크기(m). 둘이 같으면 수 하나 · trot: -360~360 무늬를 돌리는 도 · flow:[가로,세로] -2~2 1초에 무늬가 몇 칸 흐르는지. 양수는 오른쪽과 위(폭포 water [0,-.5], 용암 clouds [.05,.03]에 glow, 전광판 [.2,0]). tex가 plain이면 보이지 않고, 그림에는 멈춘 모습으로 나온다. 스크립트로는 setFlow(가로, 세로, 부품).
 frames:[가로 칸, 세로 칸, 1초에 몇 장] 여러 장을 놓은 그림을 차례로 넘긴다(불꽃, 화면, 깜빡이는 눈). image_draw의 frames로 그려 texture_save로 저장하고, 그 item을 tex에, 답의 frames에 빠르기를 더해 여기에 적는다: tex:item, frames:[4,2,8]. 면마다 한 칸이 가득 차고 rep, tile, flow는 쓰이지 않는다. 화면처럼 한 면에만 보이려면 faces에 적는다. 0장이면 첫 장에 멈춘다. 스크립트로는 setFrames(4, 2, 8, 부품).
-스크립트의 setFrames, setFlow, setTexture, setColor, setFinish는 부품 전체의 값을 바꾼다. faces에 따로 적은 면의 값은 그대로 남고, 스크립트로는 바꿀 수 없다. 스크립트로 바꿀 면은 faces에 적지 말고 얇은 부품으로 따로 만든다.
+스크립트로 한 면만 바꾸려면 setColor, setAlpha, setGlow, setTexture, setFlow, setFrames, setFinish의 맨 뒤에 부품과 면 번호(아래의 faces와 같다)를 적는다: setColor("#ff0000", 0, 3), setFrames(4, 2, 8, 0, 3). 화면, 전광판, 신호등에 쓴다. 면을 빼면 부품 전체의 값이 바뀌고, faces에 따로 적은 면은 그대로 남는다.
 무늬의 크기는 tile로 정한다. 반복 수는 면의 실제 크기로 저절로 계산되어, 크기가 다른 부품과 얇은 옆면에서도 벽돌이 같고 size를 바꿔도 늘어나지 않는다. 예: 벽돌 벽 { size:[8,2.4,.2], tex:"brick", tile:[1,.8] }은 벽돌 한 장이 25x10cm(brick 한 장은 가로 4장, 세로 8줄). 더 잘게 하려면 tile:[.5,.4]. rep은 그림을 면에 꼭 맞출 때만 쓴다(rep:[1,1]은 면에 한 장). 한 곳에 rep과 tile을 함께 적으면 거절되고, 면에 적은 것이 부품에 적은 것보다 먼저다.
 faces: { 면 번호: { color tex rep tile trot flow frames relief fine alpha glow bright metal shine } } 그 면만 다르게 칠한다. box 0 오른쪽 1 뒤 2 왼쪽 3 앞 4 위 5 아래 · cylinder 0 옆 1 위 2 아래 · prism 0 1 경사 2 바닥 4 5 끝 · tube 0 바깥 1 3 옆면 2 안쪽 · 6은 비운 속, 7 8은 자른 면.
 예: 윗면만 잔디인 흙 { shape:"box", size:[2,1,2], tex:"stone", color:"#7a5a3c", faces:{ 4:{ tex:"grass", color:"#6d9a4a" } } }`,
