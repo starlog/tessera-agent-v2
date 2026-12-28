@@ -90,6 +90,8 @@ test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 
   assert.deepEqual(tools.filter(t => t.local).map(t => t.name).toSorted(), ['file_delete', 'file_edit', 'file_list', 'file_read', 'file_run', 'file_upload', 'file_write'])
   assert.ok(!PRE.some(k => /^file_|^Web/.test(k)), '이 컴퓨터와 웹의 일은 게임에서 미리 승인할 수 없다')
   for (const g of Object.values(GROUPS)) for (const x of g.tools) assert.ok(names.includes(x), x)
+  // model_finish처럼 딸린 주제만 읽어도 그 묶음의 도구가 열려야 한다
+  for (const g of Object.values(GROUPS)) for (const t of [...Object.keys(HELP), ...SCRIPT_TOPICS]) if (t.includes('_') && g.topics.includes(t.split('_')[0]!) && !g.topics.includes(t)) assert.ok(Object.values(GROUPS).some(o => o !== g && o.topics.includes(t)), `${t}를 여는 묶음이 없습니다`)
   assert.equal(speak(tools.find(t => t.name === 'model_make')!, { name: ' 벽 ' }), '‘벽’ 모양을 만들고 있어요')
 })
 

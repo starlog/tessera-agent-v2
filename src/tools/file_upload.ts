@@ -5,7 +5,7 @@ import { workdir } from './workdir.ts'
 
 export default tool({
   name: 'file_upload',
-  about: '폴더의 GLB나 그림을 올린다',
+  about: '폴더의 GLB나 그림(틸 10개)을 올린다',
   input: obj({ path: str(), kind: pick(['model', 'texture']), name: str() }),
   rule: 'ask',
   local: true,

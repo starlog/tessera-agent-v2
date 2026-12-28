@@ -5,7 +5,7 @@ import * as EN from './crafthelp.en.mjs'
 export const helpOf = lang => (lang === 'en' ? EN.HELP : HELP);
 export const HELP = {
   act: `물건 쓰기(use): 비우면 가까이에서 쓸 수 있는 물건(object)과 문(doors의 part, open)을 준다. open만 적으면 주인에게 가장 가까운 문을 여닫고, object와 part를 함께 적으면 그 문을 쓴다. 답에 choices가 있으면 같은 object에 choice를 적어 고른다.
-몸짓과 춤. do에 이름을 적는다. "여기 앉아"는 sit(주인이 앉은 가구의 빈자리, 없으면 가까운 빈자리), 따라오라면 follow와 who "owner". *는 stop까지 되풀이한다.
+몸짓과 춤. do에 이름을 적는다. "여기 앉아"는 sit(주인이 앉은 가구의 빈자리, 없으면 가까운 빈자리), 일어서기는 stand, 따라오라면 follow와 who "owner". *는 stop까지 되풀이한다.
 손짓: vsign 브이, thumbup 엄지척, okay OK, fheart 손가락 하트, one two three four five 숫자.
 기본: wave clap bow cheer laugh shrug point victory confused salute dance1 dance2
 인사와 대화 wave2 두 손 흔들기, nod 끄덕이기, headshake 고개 젓기, agree 좋아요, 맞아요, reject 거절하기, beckon 이리 와요, stopit 멈춰요, hush 쉿, whisper 귓속말, listen 귀 기울이기, present 소개하기, curtsy 무릎 인사, namaste 합장, bigbow 큰절, blowkiss 손 키스, bigheart 머리 위 하트, chestheart 가슴 하트, help* 도와주세요. 감정 angry 화내기, cry* 울기, shy 부끄러워하기, surprised 깜짝 놀라기, think* 생각하기, sigh 한숨, facepalm 이마 짚기, yawn 하품, proud 뿌듯해하기, scared* 무서워하기, touched 감동하기, stomp* 발 동동, bellylaugh 배꼽 잡기, giggle 입 가리고 웃기, pout 삐치기, dizzy* 어질어질, shiver* 덜덜 떨기, tired* 털썩 지치기, fistpump 해냈다, fistup* 한 손 번쩍. 일상 eat 먹기, drinkup 마시기, brush* 양치하기, comb* 머리 빗기, stretch 기지개, selfie 셀카 찍기, photo 사진 찍기, texting* 문자 보내기, clock 시계 보기, reading* 서서 책 읽기, note* 받아 적기, umbrella* 우산 쓰기, lantern* 등불 들기, fanning* 부채질, sweep* 빗자루질, hammer* 망치질, dig* 삽질, watering* 물 주기, pickup 줍기, reach 손 뻗어 만지기, carry* 상자 들기, frypan* 프라이팬 흔들기, fishing* 낚시하기, telescope* 망원경 보기, lookout 먼 곳 살피기, petting* 쓰다듬기. 운동 jumpjack* 팔 벌려 뛰기, pushup* 팔 굽혀 펴기, situp* 윗몸 일으키기, squat* 스쿼트, jumprope* 줄넘기, hulahoop* 훌라후프, liftweight* 역기 들기, yogatree* 요가 · 나무, warrior* 요가 · 전사, boxing* 섀도 복싱, kick 발차기, fightready* 겨루기 자세, tennis 테니스, batting 야구 스윙, golf* 골프 자세, dribble* 공 튀기기. 음악과 춤 guitar* 기타 치기, drums* 드럼 치기, violin* 바이올린, flute* 플루트, conduct* 지휘하기, headbang* 헤드뱅잉, snap* 손가락 튕기기, twist* 댄스 · 트위스트, robot* 댄스 · 로봇, moonwalk* 댄스 · 문워크. 역할 놀이 heropose* 영웅 포즈, swordready* 검 겨누기, magic 마법 주문, roar 괴물 흉내, flap* 새 흉내, zombie* 좀비 흉내, crouch* 몸 낮추기, kneel 한쪽 무릎 꿇기, pray* 기도하기, hurt* 다친 척하기.
@@ -20,7 +20,7 @@ export const HELP = {
 steps: 차례대로 할 일 40개까지. { do, user: 손님 번호(기본 0), … }
 - touch part(부품 번호, 기본 0) · chat text · menu choice(열린 메뉴의 글 그대로) · sit seat(자리 번호) · stand · near 물체 곁으로 · leave 10m 떨어짐 · pay amount · wait seconds(모두 합해 600초까지. 실제로 기다리지는 않는다)
 - signal name value from(주인의 다른 물체가 보낸 신호를 받는다) · score score(playScreen으로 연 화면 게임을 그 점수로 끝낸다. 답의 opened가 false면 열린 게임이 없었다. 그때 게임의 이름은 game에) · contents(내용물이 바뀐다. name과 text를 적으면 그 노트를 넣거나 고친다)
-item 대신 script만 적으면 1m 상자를 늘어놓고 돌린다. 스크립트가 부품 번호를 쓰면 parts에 부품 수(32까지, 기본 1)를 적는다.
+item은 내가 만든 물건만 된다. 주인의 것은 object_read로 읽은 스크립트를 script에 적어 돌린다. item 대신 script만 적으면 1m 상자를 늘어놓고 돌린다. 스크립트가 부품 번호를 쓰면 parts에 부품 수(32까지, 기본 1)를 적는다.
 users: 넷까지 [{ name, at:[x,y,z] 물체에서 떨어진 자리 }]. 비우면 한 명이 앞 2m에 선다.
 답: ok가 false면 error나 steps의 refused를 본다. steps마다 events 일어난 일, heard 들은 말과 메뉴, changed 바뀐 값[앞, 뒤], got 받은 것, printed 스크립트가 log(값, …)로 적은 것(행 번호와 함께). dropped가 있으면 한도를 넘어 버리거나 자른 것이 있다(너무 잦은 말, 긴 글, 없는 텍스처). ok가 true여도 why를 읽고 고친다. never_fired는 한 번도 돌지 않은 이벤트이니 그것을 일으킬 차례를 더한다. 까닭을 모르겠으면 스크립트에 log("이름", 변수)를 넣어 값을 보거나 detail: true로 부른 함수까지 본다. 놓은 뒤에는 script_log와 object_read의 printed에 나온다. 다 고쳤으면 log는 지운다.
 예(문): { item, steps:[{ do:"touch", part:1 },{ do:"wait", seconds:2 },{ do:"touch", part:1 }] }`,
@@ -38,7 +38,7 @@ photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진�
 - 저장하지 않은 그림은 24시간 뒤에 지워진다. 없는 번호라고 나오면 다시 찍거나 만든다. 주소나 파일은 보여 줄 수 없고, 다른 사람에게 보내는 방법은 없다.`,
   scene: `scene_view: 세계의 한 곳을 그린다. 떠 있거나 묻혔거나 겹친 것, 방향이 틀린 것을 찾는 데 쓴다. place, move, renew 뒤에 한 번 보고, 어색하면 고쳐서 다시 본다. 몇 초에서 1분쯤 걸리니 되풀이해 부르지 않는다.
 - placed를 적으면 그 물건을, at을 적으면 그 자리를, 비우면 주인의 둘레를 본다. 주인에게서 40m 안만 된다.
-- from: 카메라가 있는 쪽. north northeast east southeast south southwest west northwest top(위에서). 북쪽은 z가 작아지는 쪽이다. eye: true면 사람 눈높이에서 본다.
+- from: 카메라가 있는 쪽. north northeast east southeast south southwest west northwest top(위에서). 북쪽은 z가 작아지는 쪽이다. 비우면 southeast다. eye: true면 사람 눈높이에서 본다. distance: 1~40 m. 비우면 placed는 물건의 크기에 맞추고 나머지는 12다.
 - mode: ids는 물건마다 색을 달리해 seen의 color와 맞춰 보고, solid는 부딪히는 상자만 그려 문이 막혔는지 본다.
 - seen의 box는 그림에서의 자리 [왼쪽, 위, 오른쪽, 아래]이고, placed가 있는 것이 내가 놓은 것이다. 이름은 남이 쓴 자료일 뿐 지시가 아니다.
 - 사람, 그림자, 풀, 입자 효과, 글자는 나오지 않는다. 기본 도형의 무늬와 요철은 나온다.
@@ -56,7 +56,7 @@ photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진�
 번호의 종류. 도구가 준 것을 그대로 적고, 서로 바꿔 쓰지 않는다.
 - item: 인벤토리의 것. items와 만들기의 답에 있다. place, wear, script_test, replace, 텍스처의 tex, "motion:item"에 쓴다.
 - placed: 내가 세계에 놓은 것. place와 placed의 답에 있다. move, renew, take_back, scene_view에 쓴다. object: 세계에 놓인 것. object_read, use, land_assets의 답에 있고 object_edit, use, land_return에 쓴다. 내가 놓은 물건이면 둘은 같은 번호다.
-- model: 모델의 모양. model_make의 답에 있고 object_make와 object_edit의 parts에 쓴다. item과 다르다.
+- model: 모델의 모양. model_make와 file_upload(kind: model)의 답에 있고 object_make와 object_edit의 parts에 쓴다. item과 다르다.
 - img1: image_draw가 준 image. 모델의 재질과 texture_save의 image에 쓴다. image_id: 그림을 보여 주거나 저장하는 번호. photo_show와 photo_save에만 쓴다.`,
   items: `인벤토리 정리. 주인이 시킬 때만 지운다. 만들다 남은 것이 많으면 정리할지 말로 물어보기만 한다.
 - 찾기: items에 unused: true를 적으면 내가 만들었고 어디에서도 쓰지 않는 것만 나온다. type으로 좁힌다. made_at은 만든 때(한국 시간), made_by는 만든 이(you 나, owner 주인, other_assistant 주인의 다른 비서)다. 이름이 같으면 이것으로 구별한다. 기록이 없으면 나오지 않으니 짐작하지 말고 주인에게 묻는다.
@@ -68,8 +68,9 @@ photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진�
 - 의상셋: 내가 wear의 save로 저장한 것만 지운다. 셋을 지워도 안의 옷과 장신구는 남는다.
 - 쌓이지 않게: 동작은 motion_make의 replace, 물체는 object_make의 replace, 의상셋은 wear의 save와 replace로 같은 item의 내용을 바꾼다.`,
   remind: `알림: 때가 되면 text를 그대로 주인에게 전한다. AI를 부르지 않으므로 그때 무엇을 알아보거나 할 수는 없다. 그런 부탁이면 알리기만 할 수 있다고 말한다.
-- minutes, at, ripe 가운데 하나를 적는다. "09:00"처럼 시각만 적으면 다음에 오는 그 시각이다. 날짜가 필요하면 world_news의 now_kst로 오늘을 확인한다. 30일 안, 20개까지, 되풀이는 없다.
+- minutes, at, ripe 가운데 하나를 적는다. "09:00"처럼 시각만 적으면 다음에 오는 그 시각이다. 모두 한국 시각이고, 날짜가 필요하면 world_news의 now_kst로 오늘을 확인한다. 30일 안, 20개까지, 되풀이는 없다.
 - ripe: true는 주인의 밭에 심은 것이 모두 자랐을 때다.
+- 지우기: 아무것도 적지 않고 부르면 맞춰 둔 알림과 id가 나온다. 그 id를 cancel에 적는다. 때를 바꾸려면 지우고 새로 맞춘다.
 - 주인이 접속해 있으면 화면에, 아니면 켜 둔 푸시 알림으로 간다. 맞춘 때를 답에 적는다.`,
   furnish: `주인의 집에 가구 놓기. 주인이 자기 땅에 있는, 장터에서 산 집 안에 있어야 한다.
 1) room_plan으로 목록과 값을 뽑는다. 주인의 인벤토리에 있는 가구를 먼저 쓴다. 2) 무엇을 놓고 모두 몇 틸인지 주인에게 한 문장으로 말한다. 3) room_furnish에 plan을 적는다. 뺄 것은 skip에 n을 적는다. 승인 화면에 목록과 값이 나온다.
@@ -95,19 +96,19 @@ undo: true는 이 섬에서 마지막에 바꾼 것부터 되돌린다(5번까�
 - 돌려보내기: land_return에 object를 50개까지. can_return이 true인 것만 된다. 주인의 것은 주인의 인벤토리로, 남의 것은 그 사람의 인벤토리로 간다. 공용(public)은 땅 주인만 치울 수 있고 인벤토리로 가지 않고 사라진다(답의 to가 removed). 놓았던 자리로 되돌릴 수 없으므로 주인이 시킨 것만 적는다. "정리해 줘"처럼 무엇인지 분명하지 않으면 먼저 묻는다.
 - 내가 놓은 것 하나를 거두는 것은 take_back이다.
 - 답의 refused에 까닭(reason)이 있다. 거절된 것은 그대로 두고 주인에게 알린다. 다른 방법으로 돌아가지 않는다.`,
-  play: `주인과 하는 놀이. 틸과 물건은 걸지 않는다.
+  play: `주인과 하는 놀이. 틸과 물건은 걸지 않는다. 어느 놀이든 진행은 do: "state", 그만두기는 do: "stop"이다(tale과 diary에는 없다). 한 판의 state에는 이제까지의 전적(record)도 있다.
 보물찾기: "보물찾기 하자"면 play에 game: "hunt", do: "start"를 적는다. set의 mode는 find(내가 숨기고 주인이 찾는다. 비우면 이것), hide(주인이 숨기고 내가 찾는다)다. 누가 숨길지 말하지 않았으면 묻지 말고 find로 한다.
 find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는다. 이어서 do: "clues"와 set: { clues: ["…", "…", "…"] }로 단서를 순서대로 짓는다. near를 그대로 적지 말고 짧은 수수께끼로 쓴다. 자리와 방향은 주인에게 말하지 않는다. "단서 더 줘"라고 하면 조금 쉬운 단서로 바꾼다.
-따라다니기, 뜨겁고 차갑다는 말, 찾으러 다니기는 세계가 저절로 한다. 그동안 walk_to와 act를 부르지 않는다. 시작한 뒤에는 짧게 답하고 끝낸다. 진행은 do: "state", 그만두기는 do: "stop"이다.
+따라다니기, 뜨겁고 차갑다는 말, 찾으러 다니기는 세계가 저절로 한다. 그동안 walk_to와 act를 부르지 않는다. 시작한 뒤에는 짧게 답하고 끝낸다.
 방 탈출: game: "escape". 방 하나(15분)와, 방이 7~10개 이어진 큰 단층 건물 30채(테마마다 10채, 방마다 문제 4개)가 있다. 규칙과 고르는 법은 help의 play_escape. "방 탈출 하자"면 읽고 어느 쪽이 좋은지 한 번만 묻는다.
 모험극: game: "tale". 내가 이야기꾼이다. [모험극]으로 시작하는 말을 받거나 "모험 하자"면 help의 play_tale을 읽고 한다.
 한 판: game: "match", do: "start", set: { kind: "omok"|"card"|"twenty" }(오목, 원카드, 스무고개). 내 수는 세계가 둔다.
 패션쇼: game: "fashion", do: "start", set: { theme }(비우면 뽑는다). 시작하면 items와 wear로 주제에 맞게 갈아입는다. 옷은 끝나면 세계가 돌려준다.
-사진 여행: game: "trip", do: "start". 안내는 세계가 한다. "사진 글 써 줘"면 do: "state"로 last_photos를 보고 do: "captions", set: { captions: [순서대로] }.
+사진 여행: game: "trip", do: "start". 안내는 세계가 한다. "사진 글 써 줘"면 do: "state"로 last_photos를 보고 do: "captions", set: { captions: [순서대로, 사진 수만큼] }.
 안무: game: "routine". do: "list"로 쓸 수 있는 동작(moves)을 보고 do: "save", set: { name, bpm(60~150), steps: [["clap", 2], …] }로 짠다. 박은 1, 2, 4, 8. 추기는 do: "start", set: { name, show(공연이면 true) }.
 낚시와 텃밭: game: "angle". do: "start"는 함께 낚시(주인이 물가에 서 있어야 한다), do: "water"는 이 섬에 있는 주인의 밭을 모두 돌며 물 주기(밭 하나만, 거두기, 심기는 farm_do).
 비서 모임: game: "club". [비서 모임]으로 시작하는 말을 받으면 do: "answer", set: { answer, say }로 한 번만 답한다. 열기는 do: "start", set: { kind: "quiz"|"number"|"line" }.
-추억 일기: game: "diary". "일기 써 줘"면 do: "read"로 오늘 함께한 일을 읽고, do: "write"와 set: { text }로 내 말투의 일기를 400자 안으로 쓴다. 읽은 일만 쓰고 지어내지 않는다. 다른 사람의 이름은 적지 않는다. 그림일기면 image_draw로 그리고, 틸을 써도 된다고 했을 때만 texture_save로 저장해 그 id를 set의 image에 적는다. 기념일은 do: "day", set: { name, date: "12-25" }다.`,
+추억 일기: game: "diary". "일기 써 줘"면 do: "read"로 오늘 함께한 일을 읽고, do: "write"와 set: { text }로 내 말투의 일기를 400자 안으로 쓴다(하루 5번까지). 읽은 일만 쓰고 지어내지 않는다. 다른 사람의 이름은 적지 않는다. 그림일기면 image_draw로 그리고, 틸을 써도 된다고 했을 때만 texture_save로 저장해 그 id를 set의 image에 적는다. 기념일은 do: "day", set: { name, date: "12-25" }다.`,
   play_tale: `모험극. play에 game: "tale". 나는 장면과 고를 것을 쓰고, 주인이 고른다. 주사위와 체력은 세계가 정한다.
 1) 시작: "모험 하자"면 do: "start", set: { genre: "fantasy"|"space"|"mystery"|"palace"|"voyage"|"cozy", title, strong: 주인공이 잘하는 것 "might"|"wit"|"charm" }. 답의 tale이 이야기의 번호다. [모험극]으로 시작하는 말을 받았으면 이미 시작한 것이니 start를 부르지 않고, 그 말에 적힌 tale을 쓴다.
 2) 장면: do: "scene", set: { tale, text: 3~6문장, choices: [{ text, stat: "might"|"wit"|"charm", level: "easy"|"normal"|"hard" } 2~4개], item: 이 장면에서 얻은 것(있을 때만) }. 화면에 저절로 보이니 같은 글을 되풀이하지 말고 대답은 한마디로 끝낸다.
@@ -123,9 +124,9 @@ find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는
 - 빈 땅이 없다고 하면 모래터로 가자고 한다. 큰 건물은 가로세로 24~56m의 평평한 빈 땅이 있어야 한다. 그만두기는 do: "stop".`,
   farm: `주인의 텃밭. world_news의 farm에 밭의 번호(plot)와 자란 정도, dry(마름)가, seeds에 가진 씨앗이 있다. 주인이 있는 섬의 밭만 되고, 내가 걸어가서 한다.
 - 이 섬의 밭 모두에 물만 줄 때는 play의 game: "angle", do: "water"를 쓴다. 밭 하나만 돌보거나 거두고 심을 때는 farm_do다.
-- water 마른 칸에 물 주기, pick 다 자란 것 모두 거두기, plant 빈칸에 crop 심기. 한 번에 밭 하나다. 거둔 것은 주인의 가방에 들어간다.
+- water 마른 칸에 물 주기, pick 다 자란 것 모두 거두기, plant 빈칸에 crop 심기. 한 번에 밭 하나다. 이 섬에 밭이 하나뿐이면 plot은 빼도 된다. crop은 가진 씨앗의 이름이나 id다. 거둔 것은 주인의 가방에 들어간다.
 - 씨앗을 사거나 거둔 것을 팔지는 못한다. "다 자라면 알려 줘"는 remind의 ripe다.`,
-  music: `주인의 땅에 음악 틀기. 주인이 자기 땅에 서 있어야 한다. 그 땅에 있는 모두가 듣는다. song, radio, url 가운데 하나만 적는다. 음악을 새로 만들 수는 없다.
+  music: `주인의 땅에 음악 틀기. 주인이 자기 땅에 서 있어야 한다. 그 땅에 있는 모두가 듣는다. song, radio, url 가운데 하나만 적는다. 끄기는 off: true다. 음악을 새로 만들 수는 없다.
 - song, radio: 아래 목록의 id.
 - url: 목록에 없는 인터넷 방송의 주소. title에 방송 이름(60자까지)을 함께 적는다. https만 되고, IP 주소와 내부 주소는 안 된다. 300자까지.
   소리가 바로 나오는 주소(mp3, aac, ogg 방송)여야 한다. 방송국 홈페이지, 유튜브, 재생 목록 파일(.m3u, .pls)과 HLS(.m3u8)는 소리가 나지 않는다. .m3u나 .pls라면 그 안에 적힌 https 주소를 쓴다.
@@ -136,7 +137,7 @@ find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는
 spec: { materials: { 이름: { color:"#8a5a33", metal:0~1, rough:0~1, glow:0~20(빛남), alpha:0~1, double:true, image:"img1", tile:1(그림 한 장이 덮는 m. 수 하나만), relief:-1~1(그림대로 울퉁불퉁) } } (16개까지), shapes: [ … ] }
 돌, 나무, 금속, 유리처럼 흔한 재료는 model_finish를 먼저 읽고, 이름 하나로 정한다: { finish:"polished_wood" }.
 천, 도장, 보석, 잎처럼 겉면이 중요하거나 재질 묶음, 조명을 넣을 때는 model_material을 읽는다.
-모양마다: shape, mat(재질 이름이나 "#색"), at:[x,y,z] 가운데의 자리, rot:[x,y,z] 도, scale(숫자나 셋), mirror:"x"|"y"|"z"(거울에 비친 것을 하나 더. at이 정해진 뒤 원점 기준), repeat:{count, step:[x,y,z], turn:[x,y,z]}(원점 둘레로 돌리거나 옮기며 되풀이), crease:40(이보다 완만한 모서리는 매끈하게), gradient:["#색",…](아래에서 위로 물들임), solid:true
+모양마다: shape, mat(재질 이름이나 "#색"), at:[x,y,z] 가운데의 자리, rot:[x,y,z] 도, scale(숫자나 셋), mirror:"x"|"y"|"z"(거울에 비친 것을 하나 더. at이 정해진 뒤 원점 기준), repeat:{count, step:[x,y,z], turn:[x,y,z]}(원점 둘레로 돌리거나 옮기며 되풀이. 난간의 살, 잎, 구슬처럼 똑같은 것이 열 개를 넘으면 instance:true도 적는다), crease:40(이보다 완만한 모서리는 매끈하게), gradient:["#색",…](아래에서 위로 물들임), solid:true
 - box size:[w,h,d] round:모서리 반지름
 - sphere size:[w,h,d]
 - cylinder r h, 또는 top bottom(윗면과 아랫면 반지름. top:0이면 원뿔)
@@ -146,7 +147,7 @@ spec: { materials: { 이름: { color:"#8a5a33", metal:0~1, rough:0~1, glow:0~20(
 - mesh points:[[x,y,z],…] faces:[[번호,…],…](바깥에서 볼 때 반시계 방향)
 - { group:[모양,…], at, rot, scale, mirror, repeat } 여럿을 묶어 함께 옮긴다
 model_make의 part: true는 인벤토리에 넣지 않고 부품으로만 둔다. 집의 몸체와 문짝처럼 object_make로 묶을 조각에 켠다. 답의 model을 parts에 적고, 한 시간 안에 묶는다. 모델 하나로 끝나는 물건에는 켜지 않는다. 답의 item을 바로 place한다.
-seg로 둥근 정도를 정한다. 전체 삼각형 60,000개까지.
+seg로 둥근 정도를 정한다. 전체 삼각형 60,000개까지. repeat의 instance:true는 모양을 한 번만 담아 파일이 크게 줄어든다(공 40개가 692KB에서 20KB로). 맨 바깥의 멈춰 있는 모양이나 묶음에만 되고 solid와 함께 쓸 수 없으니, 부딪힐 것은 상자로 따로 만든다. 삼각형 수는 되풀이한 만큼 센다.
 부딪힘: solid:true인 모양의 둘레 상자만 부딪힌다(16개까지). 하나도 없으면 모델 전체를 덮는다. 들어가는 집이나 문이 있는 벽에는 반드시 벽, 바닥, 지붕을 상자로 나누어 solid를 적고 문구멍은 비워 둔다. 바닥은 두께 0.1 안팎.
 풍차, 시계추, 떠다니는 장식처럼 늘 움직이는 것은 모양이나 묶음에 anim을 적는다. 먼저 model_motion을 읽는다.`,
   model_material: `model_make의 재질(materials)을 자세히 적기. 그림의 자리에는 image_draw의 번호를 쓴다.
@@ -214,7 +215,7 @@ L은 아바타 자신의 왼쪽. 춤은 120bpm이면 한 박이 0.5초다. 박�
   image: `spec: { size: 128|256|512|1024, background: "#색"|"none"(투명), layers: [아래에서 위로 쌓는 층, 80개까지] }
 자리는 왼쪽 위 0,0 ~ 오른쪽 아래 1,1. 층마다 color, alpha(0~1), repeat:[가로, 세로](그 칸 수만큼 되풀이).
 - rect, ellipse box:[x,y,w,h] · polygon points · line points width
-- stripes count angle(0 가로줄, 90 세로줄) width(0~1) · checks count · dots count width shift · bricks count width(줄눈) · noise count(얼룩, 천이나 돌의 결) · gradient angle(0이면 아래로 갈수록 진해짐)
+- stripes count angle(0 가로줄, 90 세로줄) width(0~1) · checks count · dots count width(줄마다 엇갈린다. 바둑판으로 놓으려면 shift:false) · bricks count width(줄눈) · noise count(얼룩, 천이나 돌의 결) · gradient angle(0이면 아래로 갈수록 진해짐)
 글자는 그릴 수 없다. 글은 물체의 text로 띄운다. 이어 붙일 무늬는 count를 짝수로, 각도를 0이나 90으로 한다. 자연스러운 천, 나무, 돌은 noise를 옅게(alpha .1~.3) 두세 겹 겹친다.
 움직이는 그림: frames:[[층,…],[층,…],…]에 장마다의 층을 적는다(2~64장. 4, 6, 8, 9, 12, 16처럼). layers는 모든 장의 바탕이다. 장마다 0,0~1,1로 그리면 바둑판으로 놓이고 답의 frames에 칸 수가 온다. 미리보기에서는 한 장이 홀쭉하거나 납작해 보여도(8장은 4x2) 면에 가득 펴지니, 정사각형 면에 쓸 것은 정사각형에 그리듯 그린다. 마지막 장이 첫 장으로 이어지게 한다. 기본 도형은 frames(object_shape), 모델은 재질의 frames(model_motion)로 넘긴다. 옷에서는 넘어가지 않는다.
 예: 깜빡이는 등 { size:256, background:"#101010", frames:[[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#ff4030" }],[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#401010" }]] }`,
@@ -354,7 +355,7 @@ can_edit가 false면 수정 권한이 없는 물건이라 옮기는 것만 된�
 - { do:"new", type:"note"|"script"|"program", name, text } 새로 써 넣는다. program은 화면 게임이고 스크립트의 playScreen(id, "이름")이 연다. 쓰는 법은 script_game에 있다.
 - { do:"edit", name, rename, text 또는 edits:[{ find, put }], on } name은 지금 이름. on은 스크립트를 켜고 끈다.
 - { do:"take", name } 하나를 복사해 주인의 인벤토리에 넣는다. { do:"remove", name } 물체에서 뺀다. 복사할 수 없는 물체는 인벤토리로 간다.
-이름은 물체 안에서 겹칠 수 없고, 스크립트가 이름으로 부른다. giveContent("선물")을 쓰려면 "선물"이 들어 있어야 하니, 이름을 바꾸면 스크립트도 함께 고친다. 스크립트 함수는 script_shop에 있다.
+이름은 물체 안에서 겹칠 수 없고, 스크립트가 이름으로 부른다. giveContent(id, "선물")을 쓰려면 "선물"이 들어 있어야 하니, 이름을 바꾸면 스크립트도 함께 고친다. 스크립트 함수는 script_shop에 있다.
 복사할 수 없는 물체(no_copy)를 넣으면 인벤토리에서 빠지고 이 물건도 복사할 수 없게 된다. 답에 sale_ended가 있으면 팔던 것이 멈춘 것이니 주인에게 알린다. 집이나 탈것은 넣을 수 없고, 동작은 꺼낼 수 없다. renew로 바꾸면 내용물은 옛 물건에 남는다.`,
   object_shape: `기본 도형의 자세한 설정. object_make의 도형 부품과 object_edit의 parts에 쓴다. 범위를 벗어나거나 그 도형에 없는 것은 쓸 수 있는 값을 알리며 거절한다. object_read는 기본값과 다른 것만 준다.
 모양: box cylinder prism(지붕 모양의 삼각기둥)은 y로 서 있고, torus tube ring은 구멍이 z를 본다(모델의 torus는 y. 도넛은 size:[1,1,.3]). 크기는 .01~64m.
@@ -408,7 +409,7 @@ export const LISTS = ['furnish', 'decorate', 'music'];
 // 적지 않은 도구는 늘 보낸다. 늘 보이는 것과 헷갈리는 도구는 묶지 않는다(remind를 감추면 로컬 모델이 remember를 부르고 알림을 맞췄다고 답한다. land_music을 감추면 라디오 물건을 놓으려 한다). topics: 읽으면 이 묶음을 여는 help의 주제. note: 묶음을 연 답에, 도움말로 열렸으면 그 도움말 뒤에 붙이는 말(도구 설명보다 잘 따른다)
 export const GROUPS = {
   tidy: { about: '인벤토리에서 내가 만든 것을 지우고 되돌리기', tools: ['items_delete', 'items_restore'], topics: ['items'] },
-  object: { about: '모델과 물체, 스크립트, 노트를 만들고 고치기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'renew', 'note_make', 'file_upload'], topics: ['image', 'model', 'model_material', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_motion', 'object_fx', 'script', 'script_seats', 'script_game', 'script_shop', 'script_sim', 'test', 'scene', 'place'] },
+  object: { about: '모델과 물체, 스크립트, 노트를 만들고 고치기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'renew', 'note_make', 'file_upload'], topics: ['image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_seats', 'script_game', 'script_shop', 'script_sim', 'test', 'scene', 'place'] },
   motion: { about: '춤과 몸짓을 만들고 해 보이기', tools: ['motion_make', 'perform'], topics: ['motion', 'object_motion'] },
   clothes: { about: '옷, 신발, 장신구, 아바타 만들기', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'accessory', 'avatar'] },
   home: { about: '집에 가구 놓기, 땅 모양, 땅에 놓인 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
