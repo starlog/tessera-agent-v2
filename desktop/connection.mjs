@@ -1,12 +1,14 @@
 // 게임 서버의 주소와 키. 앱에서 적은 것은 키를 암호화해 두고, 없으면 저장소의 .env를 쓴다
-import { safeStorage } from 'electron'
+import { app, safeStorage } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
 import { loadJson, saveJson } from '../src/store.ts'
 
-const ENV = process.env.DESKTOP_ENV_FILE ?? fileURLToPath(new URL('../.env', import.meta.url)) // 시험에서 진짜 .env를 읽지 않게 바꾼다
+// 설치한 앱은 저장소가 없으므로 자료 폴더의 .env와 mcp.json을 본다
+const DATA = app.isPackaged ? app.getPath('userData') : fileURLToPath(new URL('..', import.meta.url))
+const ENV = process.env.DESKTOP_ENV_FILE ?? path.join(DATA, '.env') // 시험에서 진짜 .env를 읽지 않게 바꾼다
 const NEAR = ['localhost', '127.0.0.1', '[::1]']
 const dotenv = () => (fs.existsSync(ENV) ? parseEnv(fs.readFileSync(ENV, 'utf8')) : {})
 const pairOf = (o, from) => { const url = o.TESSERA_URL?.trim(), key = o.TESSERA_KEY?.trim(); return url && key ? { url, key, from } : null }
@@ -40,7 +42,7 @@ export function openConnection(dir) {
     /** 본체가 켤 claude를 적는 칸. 환경 변수, 앱에서 고른 것, .env의 차례다 */
     bin: (mine = claude()) => process.env.CLAUDE_BIN?.trim() || mine || dotenv().CLAUDE_BIN?.trim() || '',
     /** 본체에 줄 환경 변수 */
-    env({ url, key }) { return { ...dotenv(), ...process.env, TESSERA_URL: url, TESSERA_KEY: key, CLAUDE_BIN: this.bin() } },
+    env({ url, key }) { return { MCP_FILE: path.join(DATA, 'mcp.json'), ...dotenv(), ...process.env, TESSERA_URL: url, TESSERA_KEY: key, CLAUDE_BIN: this.bin() } },
     /** 키를 비우면 같은 서버일 때만 앞의 것을 그대로 쓴다 */
     async save(a, bin = claude()) {
       const text = typeof a?.url === 'string' ? a.url.trim() : '', now = await load()

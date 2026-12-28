@@ -29,4 +29,17 @@ npm start
 
 macOS에서는 창을 닫아도 계속 일합니다. 끝내려면 ⌘Q를 누릅니다.
 
-아직 없는 것: 트레이, 설치 파일과 서명.
+## 설치 파일
+```sh
+npm run pack
+```
+
+`dist/`에 이 컴퓨터의 OS용 설치 파일이 생깁니다. macOS는 `.dmg`, Windows는 `.exe`, Linux는 `.AppImage`와 `.deb`입니다. `npm run pack:dir`은 설치 파일 없이 앱만 만듭니다.
+
+- **설치한 앱은 이 저장소와 따로입니다.** 연결과 언어를 새로 적습니다. 나머지 설정은 앱의 자료 폴더에 있는 `.env`와 `mcp.json`에 적습니다. macOS는 `~/Library/Application Support/Tessera Agent`, Windows는 `%APPDATA%\Tessera Agent`, Linux는 `~/.config/Tessera Agent`입니다. 일하는 폴더의 처음 값은 같으므로 AI와 권한, 기록은 이어집니다.
+- **아직 서명하지 않았습니다.** 내려받은 앱을 켜면 macOS와 Windows가 막거나 경고합니다. 나누어 주려면 Apple 개발자 계정과 Windows 인증서로 서명해야 합니다.
+- **Ubuntu에서는 `.deb`를 쓰세요.** 요즘 Ubuntu는 AppImage로 된 Electron 앱의 샌드박스를 막아 켜지지 않을 수 있습니다.
+- 세 OS용은 GitHub Actions가 만듭니다. `package.json`의 `version`을 올리고 `v0.1.0`처럼 같은 판의 태그를 올리면 릴리스 초안에 붙습니다.
+- `APP=(앱의 실행 파일) npm test`로 묶은 앱을 시험합니다.
+
+아직 없는 것: 트레이, 서명, 자동 업데이트.

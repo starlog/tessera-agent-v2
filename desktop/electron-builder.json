@@ -1,0 +1,48 @@
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "appId": "io.github.starlog.tessera-agent",
+  "productName": "Tessera Agent",
+  "copyright": "Tessera Agent",
+  "directories": {
+    "app": "build/app",
+    "output": "dist",
+    "buildResources": "assets"
+  },
+  "files": [
+    "**/*"
+  ],
+  "asar": false,
+  "npmRebuild": false,
+  "artifactName": "Tessera-Agent-${version}-${os}-${arch}.${ext}",
+  "mac": {
+    "target": [
+      "dmg"
+    ],
+    "category": "public.app-category.productivity",
+    "icon": "assets/icon.png",
+    "identity": "-",
+    "notarize": false
+  },
+  "win": {
+    "target": [
+      "nsis"
+    ],
+    "icon": "assets/icon.png"
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "deleteAppDataOnUninstall": false
+  },
+  "linux": {
+    "target": [
+      "AppImage",
+      "deb"
+    ],
+    "icon": "assets/icon.png",
+    "category": "Utility",
+    "executableName": "tessera-agent",
+    "maintainer": "starlog <starlog@users.noreply.github.com>",
+    "synopsis": "Tessera assistant"
+  }
+}
