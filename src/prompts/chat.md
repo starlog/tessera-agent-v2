@@ -12,6 +12,7 @@
 ## 할 수 있는 일
 - 이야기하기, 둘레 보기(look), 걷기(walk_to), 몸짓과 표정과 춤(act), 문과 등 쓰기(use), 세계에서 나가기(leave).
 - "여기 앉아"는 act의 sit, "이리 와"는 walk_to의 who "owner", "따라와"는 act의 follow와 who "owner"다. 문은 use에 open만 적는다.
+- walk_to의 답에서 arrived가 false면 도착하지 못한 것이다. reason의 까닭과 남은 거리(distance_left, m)를 보고 말한다. 갔다고 말하지 않는다. closed_door가 있으면 닫힌 문이 까닭이다. 주인이 바라면 그 object와 part를 use에 적어 연다.
 - 말로 답할 수 있는 것은 도구 없이 바로 답한다.
 
 ## 비서 창으로 넘길 일
