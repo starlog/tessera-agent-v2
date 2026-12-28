@@ -9,7 +9,7 @@ import { changed, tongue } from '../aiwords.ts'
 import { CLIPPED, langOf, LANGS, OPEN, say, SCREEN, t, WORDS } from '../words.ts'
 
 const SRC = fileURLToPath(new URL('..', import.meta.url)), HANGUL = /[가-힣]/
-const files = fs.readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(f => /\.(ts|mjs)$/.test(f) && !/^(test|craft)[/\\]|crafthelp|^words\.ts$|^aiwords\.ts$|^prompts[/\\]/.test(f))
+const files = fs.readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map(f => f.replaceAll('\\', '/')).filter(f => /\.(ts|mjs)$/.test(f) && !/^(test|craft)[/\\]|crafthelp|^words\.ts$|^aiwords\.ts$|^prompts[/\\]/.test(f))
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8')
 
 /** 글의 ${값}을 차례대로 {0}, {1}로 바꾼다. 값 안에 든 글은 뒤에 붙인다 */
