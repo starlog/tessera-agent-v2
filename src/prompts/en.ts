@@ -227,7 +227,7 @@ export const EN: Record<string, string> = {
   '비우면 해 보임': 'empty: perform it',
   '물건을 주인 앞에 놓는다': 'Place an object in front of the owner',
   '몇 m 앞. 기본 3': 'm in front. Default 3',
-  '도. 0이면 주인을 본다': 'degrees. 0 faces the owner',
+  '도. 0이면 모두 나란히 주인 쪽': 'degrees. 0: all parallel, toward the owner',
   '내가 놓은 물건들': 'Objects I placed',
   '주인과 놀이를 한다. help의 play': 'Play with the owner. help play',
   '주인의 취향이나 사실을 기억한다': 'Remember the owner\'s preference or a fact',
