@@ -15,6 +15,8 @@ export interface Model {
   bottom: number
   solids: number
   moves?: { count: number; seconds: number; jumps?: unknown }
+  /** 세계에서 다르게 보이는 것 */
+  notes?: string[]
   /** 미리보기 PNG */
   view(): Buffer
 }
