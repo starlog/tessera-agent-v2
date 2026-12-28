@@ -2,6 +2,7 @@
   "name": "tessera-agent-desktop",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Tessera 비서의 데스크톱 앱(시제품). Electron은 여기에만 있다",
   "type": "module",
   "main": "main.mjs",

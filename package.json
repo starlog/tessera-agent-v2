@@ -2,6 +2,7 @@
   "name": "tessera-agent",
   "version": "2.0.0-dev",
   "private": true,
+  "license": "MIT",
   "description": "Tessera 비서의 연결 프로그램. AI 엔진을 골라 쓰고, 새 엔진을 쉽게 더할 수 있다",
   "type": "module",
   "engines": {
