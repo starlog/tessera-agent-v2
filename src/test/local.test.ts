@@ -20,6 +20,7 @@ import type { Events, Job, Link, ToolResult } from '../engines/types.ts'
 import { GROUPS } from '../tools/crafthelp.mjs'
 import { tools as studio } from '../tools/index.ts'
 import { contract, type Scene } from './contract.ts'
+import { ownerOnly } from './fake-program.ts'
 
 type Said = { system: string; messages: Message[]; tools: { name: string }[]; stream?: boolean; model: string }
 type Block = { text: string } | { name: string; input?: unknown; raw?: string } | { think: string }
@@ -360,7 +361,7 @@ test('엔진: 하는 일과 쓴 양을 알리고, 속사정은 빼며, 기록은
   assert.deepEqual([d.log.steps, d.log.notes, d.log.used, d.log.max], [['모델을 준비하고 있어요', '생각하고 있어요', '둘러보는 중', ], ['둘러볼게요.'], 1418, 64_000])
   assert.match(d.said().system, /비서다[^]*웹 검색[^]*반말로 한다/)
   const file = path.join(d.dir, r.session + '.json')
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  ownerOnly(fs.statSync(file).mode)
   await d.engine.forget!(r.session!)
   assert.ok(!fs.existsSync(file))
   await d.engine.run(d.job({ session: r.session }), d.on)

@@ -13,14 +13,13 @@ import { claude, claudeKind } from '../engines/claude/index.ts'
 import { modelsOf } from '../engines/claude/status.ts'
 import type { Events, Job, Link, Reach, Usage } from '../engines/types.ts'
 import { contract } from './contract.ts'
+import { fakeClaude, ownerOnly } from './fake-program.ts'
 
-const FAKE = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url)), SETTINGS = fileURLToPath(new URL('../../settings.json', import.meta.url))
+const SETTINGS = fileURLToPath(new URL('../../settings.json', import.meta.url))
 const temp = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-claude-')))
 /** 환경 변수를 정해 둔 가짜 claude */
 function program(dir: string, env: Record<string, string> = {}): string {
-  const file = path.join(dir, `claude-${Math.random().toString(36).slice(2)}.sh`)
-  fs.writeFileSync(file, `#!/bin/sh\n${Object.entries(env).map(([k, v]) => `export ${k}='${v}'\n`).join('')}exec '${process.execPath}' '${FAKE}' "$@"\n`, { mode: 0o755 })
-  return file
+  return fakeClaude(dir, env, `claude-${Math.random().toString(36).slice(2)}`)
 }
 const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch { return false } }
 const until = async (f: () => boolean, what: string) => { for (let i = 0; i < 400; i++) { if (f()) return; await pause(10) } assert.fail(`시간 초과: ${what}`) }
@@ -67,7 +66,7 @@ test('토큰과 지시문과 기억은 명령줄에 적지 않고, 주인만 읽
   assert.deepEqual([r.key, r.config.mine.env.SECRET, r.config.studio.env.TESSERA_TOOLS_TOKEN], [null, 'my-own', d.token])
   assert.notEqual(r.config.approval.command, '가로채기')
   for (const s of ['비서다', '파란색', 'my-own', d.token, door]) assert.ok(s && !line.includes(s), s)
-  for (const [f, mode] of r.files) { assert.equal(mode, 0o600); assert.ok(!fs.existsSync(f), '일이 끝나면 지운다') }
+  for (const [f, mode] of r.files) { ownerOnly(mode); assert.ok(!fs.existsSync(f), '일이 끝나면 지운다') }
   assert.ok(d.log.links.some(l => l.name === 'mine' && l.state === 'on'))
   fs.writeFileSync(path.join(d.data, 'mcp-old.json'), '{}')
   await claude({ dir: d.data, options: {} }).close!()
@@ -157,7 +156,8 @@ test('답한 뒤 켜 두었다가 이어서 쓰고, 달라진 것이 있으면 �
   const e = await d.home({ session, reach: { files: false, search: false, fetch: false, links: { use: ['Gmail'], off: ['Slack'] } } }), used = e.argv[e.argv.indexOf('--settings') + 1], all = JSON.parse(fs.readFileSync(used, 'utf8'))
   assert.deepEqual(all.deniedMcpServers, [{ serverName: 'claude.ai Slack' }])
   assert.deepEqual([all.permissions.allow, all.permissions.additionalDirectories, all.permissions.deny.includes('Bash')], [[], undefined, true], '웹과 연결의 allow를 남기면 묻지 않고 부른다')
-  assert.deepEqual([path.dirname(used), fs.statSync(used).mode & 0o777, JSON.parse(fs.readFileSync(d.settings, 'utf8')).deniedMcpServers], [d.dir, 0o600, undefined])
+  ownerOnly(fs.statSync(used).mode)
+  assert.deepEqual([path.dirname(used), JSON.parse(fs.readFileSync(d.settings, 'utf8')).deniedMcpServers], [d.dir, undefined])
   const others = [await d.home(), await d.home()]
   await until(() => !alive(e.pid), '오래된 것부터 끔')
   assert.ok(others.every(x => alive(x.pid)))

@@ -1,6 +1,7 @@
 // 주인이 mcp.json에 적은 MCP 서버에 연결해 도구를 모은다. MCP를 모르는 모델 API를 직접 부르는 엔진이 쓴다
 import { spawn } from 'node:child_process'
 import readline from 'node:readline'
+import { GROUP, killTree, WINDOWS } from '../proc.ts'
 import type { Link, ServerSpec, ToolInfo, ToolResult } from './types.ts'
 
 const START = 30_000, CALL = 20 * 60_000
@@ -24,7 +25,7 @@ function fill<T>(v: T, env: Record<string, string>): T {
 }
 
 function stdio(c: ServerSpec, env: Record<string, string>, cwd: string): Wire {
-  const p = spawn(c.command ?? '', c.args ?? [], { cwd, env: { ...env, ...c.env }, stdio: ['pipe', 'pipe', 'ignore'], detached: true })
+  const p = spawn(c.command ?? '', c.args ?? [], { cwd, env: { ...env, ...c.env }, stdio: ['pipe', 'pipe', 'ignore'], ...GROUP })
   const waits = new Map<number, { ok(v: unknown): void; fail(e: Error): void }>()
   let n = 0, dead: string | null = null
   const die = (why: string) => {
@@ -33,7 +34,6 @@ function stdio(c: ServerSpec, env: Record<string, string>, cwd: string): Wire {
     waits.clear()
   }
   const put = (o: object) => { p.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...o }) + '\n') }
-  const kill = (signal: NodeJS.Signals) => { try { process.kill(-p.pid!, signal) } catch { /* 이미 끝남 */ } } // 손자 프로세스까지 끈다
   p.on('error', e => die(e.message))
   p.on('close', () => die('도구의 프로그램이 꺼졌습니다'))
   p.stdin.on('error', () => {})
@@ -57,10 +57,9 @@ function stdio(c: ServerSpec, env: Record<string, string>, cwd: string): Wire {
     }),
     tell(method) { if (!dead) put({ method }) },
     close() {
-      p.stdin.end()
-      if (!p.pid || p.exitCode !== null) return
-      kill('SIGTERM')
-      setTimeout(() => { if (p.exitCode === null && p.signalCode === null) kill('SIGKILL') }, 3000).unref()
+      if (!WINDOWS) p.stdin.end() // Windows에서는 스스로 먼저 꺼지면 손자를 찾을 수 없다
+      killTree(p, 'SIGTERM') // 손자 프로세스까지 끈다
+      setTimeout(() => killTree(p, 'SIGKILL'), 3000).unref()
     },
   }
 }

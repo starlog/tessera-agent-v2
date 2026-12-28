@@ -1,5 +1,5 @@
 // 앱을 진짜로 켜 보는 시험: 창에 대시보드가 뜨고, claude가 도구를 부르고, 끄면 남는 프로세스가 없다.
-// 가짜 서버와 가짜 claude를 쓰므로 .env와 진짜 계정은 건드리지 않는다. macOS와 Linux에서만 된다
+// 가짜 서버와 가짜 claude를 쓰므로 .env와 진짜 계정은 건드리지 않는다
 import electron from 'electron'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -8,11 +8,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { fakeClaude } from '../src/test/fake-program.ts'
 import { fakeServer, KEY } from '../src/test/fake-server.ts'
 
 const at = p => fileURLToPath(new URL(p, import.meta.url))
-const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-desktop-'))), bin = path.join(dir, 'claude.sh'), w = await fakeServer()
-fs.writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${at('../src/test/fake-claude.mjs')}' "$@"\n`, { mode: 0o755 })
+const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-desktop-'))), bin = fakeClaude(dir), w = await fakeServer()
 let out = '', p, exit
 const until = async (f, what) => {
   for (let i = 0; i < 100; i++) { const v = await f(); if (v) return v; await pause(100) }
@@ -80,12 +80,12 @@ try {
   assert.ok(alive(kid.pid) && w.hellos === hellos)
   await until(() => run(`document.querySelectorAll('#stats b').length > 0`), '현황')
   if (process.argv[2]) { await pause(300); fs.writeFileSync(process.argv[2], Buffer.from((await ask('Page.captureScreenshot')).data, 'base64')) }
-  main.close()
   console.log('메뉴로 언어를 바꿨습니다')
 
-  p.kill('SIGTERM')
+  await main.run(`setTimeout(() => process.getBuiltinModule('module').createRequire(process.execPath)('electron').app.quit(), 300); 0`) // 메뉴의 끝내기와 같다. Windows에는 부탁하는 신호가 없다
+  main.close() // 디버거가 붙어 있으면 Node가 꺼지지 않고 기다린다
   const end = await Promise.race([exit, pause(15_000).then(() => null)])
-  assert.ok(end, '앱이 꺼지지 않는다')
+  assert.ok(end, `앱이 꺼지지 않는다\n${out}`)
   await until(() => !alive(kid.pid), 'claude가 꺼지기')
   console.log('앱을 끄니 claude도 함께 꺼졌습니다', end)
 } finally {

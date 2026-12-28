@@ -16,9 +16,10 @@ import type { Engine, EngineKind } from '../engines/types.ts'
 import { BadFolder, openFolders } from '../policy/folders.ts'
 import { openPowers } from '../policy/powers.ts'
 import { OPEN } from '../words.ts'
+import { fakeClaude, ownerOnly } from './fake-program.ts'
 import { fakeServer, KEY } from './fake-server.ts'
 
-const FAKE = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url)), SETTINGS = fileURLToPath(new URL('../../settings.json', import.meta.url))
+const SETTINGS = fileURLToPath(new URL('../../settings.json', import.meta.url))
 const temp = (t: TestContext, at = os.tmpdir()) => { const d = fs.realpathSync(fs.mkdtempSync(path.join(at, 'tessera-dash-'))); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d }
 const until = async <T>(f: () => T | Promise<T>, what: string) => { for (let i = 0; i < 800; i++) { const v = await f(); if (v) return v; await pause(10) } assert.fail(`시간 초과: ${what}`) }
 /** Host와 Origin까지 마음대로 정해 부른다 */
@@ -79,7 +80,7 @@ test('엔진이 알려 준 칸을 그대로 쓰고, 토큰은 보이지 않으�
   assert.equal(b.badge(), 'mine, m')
   assert.doesNotMatch(JSON.stringify(b.view()), /sekret/)
   assert.equal((b.view().kinds[0]!.fields[3] as { saved?: boolean }).saved, true)
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  ownerOnly(fs.statSync(file).mode)
   await b.models('my', { url: 'http://a/v1', key: '' })
   await b.models('my', { url: 'http://evil/', key: '' })
   assert.deepEqual(seen.map(o => (o as any).key), ['sekret', '']) // 저장한 토큰을 새 주소로 보내지 않는다
@@ -146,9 +147,8 @@ test('허락을 물을 것이 생기면 화면에 바로 알린다. 다른 웹 �
 })
 
 test('접근 수준은 대시보드에서만 바꾸고, 좁히면 하던 일을 멈추고, 게임에는 수준만 알린다', async t => {
-  const dir = temp(t), w = await fakeServer(), bin = path.join(dir, 'claude.sh')
+  const dir = temp(t), w = await fakeServer(), bin = fakeClaude(dir)
   t.after(() => w.close())
-  fs.writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${FAKE}' "$@"\n`, { mode: 0o755 })
   const conf = readConfig({ TESSERA_URL: w.url, TESSERA_KEY: KEY, ENGINE: 'claude', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json') })
   const app = await openApp({ ...conf, port: 0 }, () => {}, { slow: 20 }), port = app.port!
   t.after(() => app.close())
@@ -202,9 +202,8 @@ test('화면이 알린 언어로 엔진의 글, 오류, 하는 일을 옮긴다.
 })
 
 test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르면 연결하고, 도중에 바꿔도 이어진다', async t => {
-  const dir = temp(t), w = await fakeServer(), bin = path.join(dir, 'claude.sh'), out: string[] = []
+  const dir = temp(t), w = await fakeServer(), bin = fakeClaude(dir), out: string[] = []
   t.after(() => w.close())
-  fs.writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${FAKE}' "$@"\n`, { mode: 0o755 })
   const settings = path.join(dir, 's.json')
   fs.copyFileSync(SETTINGS, settings)
   // 가짜 Ollama

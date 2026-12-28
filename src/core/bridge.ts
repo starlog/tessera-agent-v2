@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import type { McpServer, ToolInfo, ToolResult } from '../engines/types.ts'
 import { SERVER } from '../policy/gate.ts'
+import { AS_NODE } from '../proc.ts'
 
 export interface Bridged {
   list(): ToolInfo[]
@@ -13,8 +14,6 @@ export interface Bridged {
 }
 
 const MCP = fileURLToPath(new URL('../tools/mcp.ts', import.meta.url)), BIG = 8e6
-// 데스크톱 앱에서는 execPath가 Node가 아니라 Electron이다. 이것이 있어야 Node처럼 돈다. 다른 프로그램에 번지지 않게 여기서만 준다
-const AS_NODE: Record<string, string> = process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}
 
 export async function openBridge() {
   const boxes = new Map<string, Bridged>()

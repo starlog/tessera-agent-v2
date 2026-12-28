@@ -22,6 +22,7 @@ import { BODY_PARTS, bodyPart, GROUPS, HELP, SCRIPT_TOPICS, scriptPart } from '.
 import { speak, tools } from '../tools/index.ts'
 import { connect } from './mcp-client.ts'
 import type { Lang } from '../words.ts'
+import { ownerOnly } from './fake-program.ts'
 
 const KEY = 'tagent_' + 'a'.repeat(48)
 type Decide = boolean | null | 'later'
@@ -553,7 +554,7 @@ test('접근 수준의 파일: 없거나 깨지거나 모르는 값이면 막은
   const good = { level: 'custom', files: 'allow', search: 'allow', fetch: 'off', links: { Slack: { read: 'ask', write: 'off' } } }
   for (const bad of [{}, { ...good, level: 'full' }, { ...good, files: 1 }, { ...good, fetch: 'x' }, { ...good, links: [] }, { ...good, links: { a: { read: 'ask' } } }]) assert.throws(() => a.save(bad), /접근 수준을 읽을 수 없습니다/)
   a.save(good)
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  ownerOnly(fs.statSync(file).mode)
   assert.deepEqual(a.now(), good)
   a.save({ ...good, level: 'basic' })
   assert.deepEqual([a.now(), a.view().files], [BASIC, 'allow'], '골라 둔 것은 남지만 쓰지 못한다')
