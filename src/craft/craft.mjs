@@ -1,6 +1,7 @@
 // 비서의 만들기. 글로 적은 모양, 자세, 무늬를 이 컴퓨터에서 파일(GLB, 동작, PNG, 옷)로 바꾸고, AI가 볼 미리보기를 그린다.
 // 다른 꾸러미를 쓰지 않는다. 코드를 실행하지 않고 숫자와 이름만 읽으므로, 무엇이 적혀 있어도 정해진 파일만 나온다. 서버는 올린 파일을 사람이 올릴 때와 똑같이 다시 검사한다.
 import { crc32, deflateSync } from 'node:zlib';
+import { FINISHES } from './finishes.mjs';
 import { gloss } from './gloss.mjs';
 import { lay, plainly, readKeys, surfaces } from './surface.mjs';
 
@@ -151,7 +152,7 @@ function readVariants(v, matOf) { // { 이름: { 재질: 바꿀 재질 } }
 const TOP = ['materials', 'shapes', 'variants', 'lights'];
 export function makeModel(spec, images = new Map()) { // → { bytes, tris, size, bottom, solids, moves, notes, view }
   if (!isObj(spec) || !list(spec.shapes).length) bad('shapes에 모양을 적어 주세요. help의 model을 보세요'); const other = Object.keys(spec).find(k => !TOP.includes(k)); if (other !== undefined) bad(`spec에 '${other.slice(0, 30)}' 항목은 없습니다. 쓸 수 있는 것: ${TOP.join(', ')}`); const keys = [], put = new Map(), sets = []; let tris = 0, solids = 0; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-  const paint = surfaces({ bad, png, images, materials: key => { const m = isObj(spec.materials) && Object.hasOwn(spec.materials, key) ? spec.materials[key] : /^#[0-9a-f]{6}$/i.test(key) ? { color: key } : key === 'default' ? {} : bad(`materials에 '${key.slice(0, 30)}'이(가) 없습니다`); return isObj(m) ? m : bad(`materials['${key.slice(0, 30)}']: { color, metal, rough, … }입니다`); } }), matOf = k => { const key = typeof k === 'string' && k ? k : 'default'; if (!keys.includes(key)) { keys.push(key); if (keys.length > 16) bad('재질은 16개까지입니다'); paint.of(key); } return key; };
+  const paint = surfaces({ bad, png, images, materials: key => { const m = isObj(spec.materials) && Object.hasOwn(spec.materials, key) ? spec.materials[key] : /^#[0-9a-f]{6}$/i.test(key) ? { color: key } : Object.hasOwn(FINISHES, key) ? { finish: key } : key === 'default' ? {} : bad(`materials에 '${key.slice(0, 30)}'이(가) 없습니다`); return isObj(m) ? m : bad(`materials['${key.slice(0, 30)}']: { color, metal, rough, … }입니다`); } }), matOf = k => { const key = typeof k === 'string' && k ? k : 'default'; if (!keys.includes(key)) { keys.push(key); if (keys.length > 16) bad('재질은 16개까지입니다'); paint.of(key); } return key; };
   const looks = readVariants(spec.variants, matOf), needOf = key => [key, ...looks.flatMap(v => v.to.get(key) ?? [])].map(k => { const m = paint.of(k); if (m.tile !== paint.of(key).tile) bad(`재질 묶음으로 바꾸는 재질은 tile이 같아야 합니다: ${key.slice(0, 30)}, ${k.slice(0, 30)}`); return m.need; }).reduce((a, b) => ({ tan: a.tan || b.tan, fit: a.fit || b.fit, grain: a.grain && b.grain }));
   const rigs = [], morphs = [], bends = [], lamps = readLamps(spec.lights); for (const [s, N, R, { C, at: home, copies }] of spread(spec.shapes, p => p, [], 0, { up: null, all: rigs })) {
     const live = s.morph !== undefined || s.bend !== undefined; if ((R || live) && s.solid === true) bad('움직이는 묶음 안의 모양에는 solid를 적을 수 없습니다. solid는 멈춰 있는 모양에 적으세요'); if (s.morph !== undefined && s.bend !== undefined) bad('morph와 bend는 한 모양에 함께 쓸 수 없습니다'); if (s.bend !== undefined && R) bad('bend는 anim으로 움직이는 묶음 안에 쓸 수 없습니다');

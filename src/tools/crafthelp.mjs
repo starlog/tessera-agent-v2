@@ -113,7 +113,8 @@ find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는
   너는 소리를 들을 수 없다. 틀고 나서 소리가 나는지 주인에게 들어 보라고 한다.`,
   model: `단위는 m, y가 위, 앞면은 +z. 바닥이 y=0이 되게 만든다. 먼저 전체 크기를 정하고(의자 앉는 높이 0.45, 문 1×2.1, 사람 키 1.6), 작은 장식까지 넣어 실제 물건처럼 만든다. 미리보기를 보고 어색하면 고친다.
 spec: { materials: { 이름: { color:"#8a5a33", metal:0~1, rough:0~1, glow:0~20(빛남), alpha:0~1, double:true, image:"img1", tile:1(그림 한 장이 덮는 m), relief:-1~1(그림대로 울퉁불퉁) } } (16개까지), shapes: [ … ] }
-유리, 천, 도장, 보석, 잎처럼 겉면이 중요하거나 재질 묶음, 조명을 넣을 때는 model_material을 읽는다.
+돌, 나무, 금속, 유리처럼 흔한 재료는 model_finish를 먼저 읽고, 이름 하나로 정한다: { finish:"polished_wood" }.
+천, 도장, 보석, 잎처럼 겉면이 중요하거나 재질 묶음, 조명을 넣을 때는 model_material을 읽는다.
 모양마다: shape, mat(재질 이름이나 "#색"), at:[x,y,z] 가운데의 자리, rot:[x,y,z] 도, scale(숫자나 셋), mirror:"x"|"y"|"z"(거울에 비친 것을 하나 더. at이 정해진 뒤 원점 기준), repeat:{count, step:[x,y,z], turn:[x,y,z]}(원점 둘레로 돌리거나 옮기며 되풀이), crease:40(이보다 완만한 모서리는 매끈하게), gradient:["#색",…](아래에서 위로 물들임), solid:true
 - box size:[w,h,d] round:모서리 반지름
 - sphere size:[w,h,d]
@@ -149,6 +150,17 @@ seg로 둥근 정도를 정한다. 전체 삼각형 60,000개까지.
 자동차 도장: { materials:{ paint:{ color:"#a01020", metal:.5, rough:.45, clearcoat:{ amount:1, rough:.03 } } }, shapes:[{ shape:"sphere", mat:"paint", size:[1.8,.7,.9], at:[0,.35,0] }] }
 보석: { materials:{ gem:{ color:"#ffffff", rough:0, transmission:1, ior:2.4, dispersion:4, volume:{ thickness:.03, color:"#3060ff", distance:.02 } } }, shapes:[{ shape:"lathe", mat:"gem", seg:8, crease:0, profile:[[0,0],[.03,.03],[.018,.042],[0,.042]] }] }
 나뭇잎(img1 배경 none에 그린 잎): { materials:{ leaf:{ image:{ image:"img1", uv:"fit", wrap:"clamp" }, cut:.5, double:true, rough:.6, diffuse_transmission:{ amount:.5, color:"#b8e060" } } }, shapes:[{ shape:"mesh", mat:"leaf", points:[[-.1,0,0],[.1,0,0],[.1,.3,0],[-.1,.3,0]], faces:[[0,1,2,3]] }] }`,
+  model_finish: `모델의 재질 이름: model_make의 materials에 finish: "이름"을 적으면 색, 무늬, 요철, 금속, 거칠기가 한꺼번에 정해진다. 무늬는 저절로 그려지니 image_draw가 필요 없다. 주인이 돌, 나무, 금속, 유리처럼 재료를 말하면 값을 하나씩 짐작하지 말고 이것부터 쓴다.
+- 돌: rough_stone 거친 돌, wet_stone 젖은 돌, mossy_stone 이끼 낀 돌, polished_marble 광낸 대리석, brick 벽돌, glazed_tile 유약 타일
+- 나무: raw_wood 거친 나무, polished_wood 광낸 나무, old_planks 낡은 판자
+- 금속: chrome 거울 금속, brushed_steel 결 있는 강철, gold 금, copper 구리, rusty_metal 녹슨 금속
+- 그 밖: clear_glass 맑은 유리, ice 얼음, knitwear 뜨개, leather 가죽, running_water 흐르는 물, lava 용암, neon 네온
+쓰는 법: 고칠 것이 없으면 모양의 mat에 이름을 바로 적는다(mat:"gold"). 고치려면 materials에 { finish:"polished_wood", color:"#3b2a20" }처럼 함께 적고, 적은 값이 먼저다. model_material의 값(clearcoat, sheen 등)도 더할 수 있다.
+무늬의 크기: 벽돌은 1m에 네 장, 나뭇결은 한 장이 0.8m로 실제 크기다. 작은 소품에서 무늬가 너무 크면 tile을 작게 적는다. 예: 컵의 나뭇결 tile:.2. 나뭇결은 옆으로 흐른다. 기둥이나 다리처럼 세로로 흐르게 하려면 모양을 눕혀 만들지 말고 직접 그린 그림을 image:{ image, turn:90 }으로 적는다.
+running_water와 lava는 무늬가 흐른다. 고인 물은 anim:false를 함께 적는다. 다른 움직임과 길이가 맞지 않는다고 하면 anim을 직접 적거나 끈다(물 4초, 용암 12초).
+무늬가 있는 재질은 모델의 그림(16개까지)을 하나나 둘 쓰고 파일이 커진다. 한 모델에 대여섯 가지까지만 쓴다. lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 spec의 lights도 적는다.
+신발, 장신구, 옷에는 쓸 수 없다. 기본 도형의 부품에는 object_finish를 본다.
+예: 탁자 { materials:{ top:{ finish:"polished_wood", color:"#5a3420" } }, shapes:[{ shape:"box", mat:"top", size:[1.2,.05,.7], round:.01, at:[0,.72,0] }, { shape:"cylinder", mat:"brushed_steel", r:.025, h:.7, at:[.5,.35,.28], mirror:"x" }, { shape:"cylinder", mat:"brushed_steel", r:.025, h:.7, at:[.5,.35,-.28], mirror:"x" }] }`,
   model_motion: `모델이 저절로 움직이게 하기. model_make의 모양이나 group에 anim을 적는다. 놓으면 끝없이 되풀이한다. 멈추거나 누를 때만 움직이게 할 수는 없다. 그런 것은 부품을 나누어 스크립트의 turnPart(돌리기)와 movePart(밀기)로 한다.
 - 돌기: anim:{ spin:"y", seconds:4 } 축 x, y, z("-y"면 거꾸로)로 한 바퀴에 4초
 - 자세: anim:{ keys:[{ t:0, rot:[0,0,20] },{ t:1, rot:[0,0,-20] },{ t:2, rot:[0,0,20] }] } t는 초(첫 자세는 0, 60초까지), rot은 도, move는 [x,y,z] m, scale은 배율(숫자나 셋). 모두 만든 모양에서 얼마나 바뀌는지이고, 적지 않은 값은 앞 자세를 이어 간다. 마지막 자세를 첫 자세와 같게 적어야 되풀이할 때 튀지 않는다. ease: "smooth"(기본. 자세마다 천천히 멈춤)나 "linear"
@@ -334,7 +346,7 @@ faces: { 면 번호: { color tex rep trot flow relief fine alpha glow bright met
 - 금속: chrome 거울 금속, brushed_steel 결 있는 강철, gold 금, copper 구리, rusty_metal 녹슨 금속
 - 그 밖: clear_glass 맑은 유리, ice 얼음, knitwear 뜨개, leather 가죽, running_water 흐르는 물, lava 용암, neon 네온
 함께 적은 값이 먼저다. 색만 바꾸려면 { finish:"polished_wood", color:"#3b2a20" }. 무늬의 크기는 부품의 크기에 맞춰지니 rep은 마음에 안 들 때만 적는다. 이미 있는 부품에 적으면 전의 색과 무늬를 모두 덮는다(faces에 따로 칠한 면은 남는다).
-이름은 저장되지 않는다. object_read에는 풀어 적은 값이 나온다. 모델 부품과 식물, 바위에는 쓸 수 없다. lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 light도 적는다.
+이름은 저장되지 않는다. object_read에는 풀어 적은 값이 나온다. 식물과 바위, 이미 만든 모델 부품에는 쓸 수 없다(모델은 만들 때 정한다: model_finish). lava와 neon은 스스로 빛나 보이지만 둘레를 비추지 않으니, 비추게 하려면 light도 적는다.
 예: 돌 욕조의 물 { shape:"cylinder", size:[1.8,.05,1.8], at:[0,.5,0], finish:"running_water", flow:[.05,.03] }, 윗면만 대리석 { shape:"box", size:[1.2,.9,.6], finish:"polished_wood", faces:{ 4:{ finish:"polished_marble" } } }`,
   object_motion: `직접 만든 동작으로 앉기: pose에 "motion:동작의 item"을 적는다. item은 motion_make의 답이나 items에 있는 주인의 동작이다. 스크립트에서도 자세 칸에 똑같이 적는다: setSeats([[-0.44, -0.07, 0, 180, "motion:동작의 item"]]), setSeat(0, [x, y, z, 방향, "motion:…"]), setPose(id, "motion:…"). 스크립트의 x, y, z는 첫 부품의 가운데에서 잰다. 방향도 다르다: object_make의 seats는 yaw 0이 앞면(+z)을 보지만, 스크립트의 방향은 0이 뒤(-z)이고 180이 앞면이다.
 - 앉아 있는 동안 그 동작만 한다. 앉는 사람은 그 동작이 없어도 되고, 물체를 주거나 팔아도 계속 나온다. 주인에게 없는 동작은 쓸 수 없다.

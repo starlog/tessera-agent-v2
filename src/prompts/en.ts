@@ -347,6 +347,7 @@ export const EN: Record<string, string> = {
   'bend의 rot은 뼈마다 [x,y,z] 도(-170~170)이고 뼈는 path의 점보다 하나 적은 {0}개입니다': 'rot in bend is [x,y,z] degrees (-170~170) for each bone. There is one bone fewer than points in path: {0}',
   'lights는 [{ at, color, power }]이고 4개까지입니다': 'lights is [{ at, color, power }], up to 4',
   '{0}: { at, color, power }입니다': '{0}: it is { at, color, power }',
+  '{0}: 없는 재질입니다: {1}. finish는 {2} 가운데 하나입니다': '{0}: there is no such material: {1}. finish is one of {2}',
   '{0}에 \'{1}\' 항목은 없습니다. 쓸 수 있는 것: {2}': '{0} has no \'{1}\'. You can use: {2}',
   '{0}.{1}: {2}~{3}의 수입니다': '{0}.{1}: a number {2}~{3}',
   '{0}: {1}~{2}의 수입니다': '{0}: a number {1}~{2}',
