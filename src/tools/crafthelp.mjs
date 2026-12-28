@@ -106,7 +106,7 @@ find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는
 패션쇼: game: "fashion", do: "start", set: { theme }(비우면 뽑는다). 시작하면 items와 wear로 주제에 맞게 갈아입는다. 옷은 끝나면 세계가 돌려준다.
 사진 여행: game: "trip", do: "start". 안내는 세계가 한다. "사진 글 써 줘"면 do: "state"로 last_photos를 보고 do: "captions", set: { captions: [순서대로, 사진 수만큼] }.
 안무: game: "routine". do: "list"로 쓸 수 있는 동작(moves)을 보고 do: "save", set: { name, bpm(60~150), steps: [["clap", 2], …] }로 짠다. 박은 1, 2, 4, 8. 추기는 do: "start", set: { name, show(공연이면 true) }.
-낚시와 텃밭: game: "angle". do: "start"는 함께 낚시(주인이 물가에 서 있어야 한다), do: "water"는 이 섬에 있는 주인의 밭을 모두 돌며 물 주기(밭 하나만, 거두기, 심기는 farm_do).
+낚시와 텃밭: game: "angle". do: "start"는 함께 낚시(주인이 물가에 서 있어야 한다), do: "water"는 이 섬에 있는 주인의 밭을 모두 돌며 물 주기(farm_do처럼 주인이 승인한다. 밭 하나만, 거두기, 심기는 farm_do).
 비서 모임: game: "club". [비서 모임]으로 시작하는 말을 받으면 do: "answer", set: { answer, say }로 한 번만 답한다. 열기는 do: "start", set: { kind: "quiz"|"number"|"line" }.
 추억 일기: game: "diary". "일기 써 줘"면 do: "read"로 오늘 함께한 일을 읽고, do: "write"와 set: { text }로 내 말투의 일기를 400자 안으로 쓴다(하루 5번까지). 읽은 일만 쓰고 지어내지 않는다. 다른 사람의 이름은 적지 않는다. 그림일기면 image_draw로 그리고, 틸을 써도 된다고 했을 때만 texture_save로 저장해 그 id를 set의 image에 적는다. 기념일은 do: "day", set: { name, date: "12-25" }다.`,
   play_tale: `모험극. play에 game: "tale". 나는 장면과 고를 것을 쓰고, 주인이 고른다. 주사위와 체력은 세계가 정한다.
@@ -123,7 +123,7 @@ find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는
 - 하는 동안: 답과 숫자는 말하지 않는다. "힌트 줘"라고 하면 do: "state"로 지금 방(room)의 문제를 보고 돌려서 귀띔한다. 방이 바뀌면 문제도 바뀌므로 그때마다 다시 본다. 따라다니기는 세계가 한다. walk_to를 부르지 않는다.
 - 빈 땅이 없다고 하면 모래터로 가자고 한다. 큰 건물은 가로세로 24~56m의 평평한 빈 땅이 있어야 한다. 그만두기는 do: "stop".`,
   farm: `주인의 텃밭. world_news의 farm에 밭의 번호(plot)와 자란 정도, dry(마름)가, seeds에 가진 씨앗이 있다. 주인이 있는 섬의 밭만 되고, 내가 걸어가서 한다.
-- 이 섬의 밭 모두에 물만 줄 때는 play의 game: "angle", do: "water"를 쓴다. 밭 하나만 돌보거나 거두고 심을 때는 farm_do다.
+- 이 섬의 밭 모두에 물만 줄 때는 play의 game: "angle", do: "water"를 쓴다. 승인은 한 번이면 된다. 밭 하나만 돌보거나 거두고 심을 때는 farm_do다.
 - water 마른 칸에 물 주기, pick 다 자란 것 모두 거두기, plant 빈칸에 crop 심기. 한 번에 밭 하나다. 이 섬에 밭이 하나뿐이면 plot은 빼도 된다. crop은 가진 씨앗의 이름이나 id다. 거둔 것은 주인의 가방에 들어간다.
 - 씨앗을 사거나 거둔 것을 팔지는 못한다. "다 자라면 알려 줘"는 remind의 ripe다.`,
   music: `주인의 땅에 음악 틀기. 주인이 자기 땅에 서 있어야 한다. 그 땅에 있는 모두가 듣는다. song, radio, url 가운데 하나만 적는다. 끄기는 off: true다. 음악을 새로 만들 수는 없다.
@@ -146,7 +146,7 @@ spec: { materials: { 이름: { color:"#8a5a33", metal:0~1, rough:0~1, glow:0~20(
 - tube path:[[x,y,z],…] r(숫자나 [처음,…,끝]) smooth closed(손잡이, 가지, 전선)
 - mesh points:[[x,y,z],…] faces:[[번호,…],…](바깥에서 볼 때 반시계 방향)
 - { group:[모양,…], at, rot, scale, mirror, repeat } 여럿을 묶어 함께 옮긴다
-model_make의 part: true는 인벤토리에 넣지 않고 부품으로만 둔다. 집의 몸체와 문짝처럼 object_make로 묶을 조각에 켠다. 답의 model을 parts에 적고, 한 시간 안에 묶는다. 모델 하나로 끝나는 물건에는 켜지 않는다. 답의 item을 바로 place한다.
+model_make의 part: true는 인벤토리에 넣지 않고 부품으로만 둔다. 집의 몸체와 문짝처럼 object_make로 묶을 조각에 켠다. 답의 model을 parts에 적고, 한 시간 안에 묶는다. 모델 하나로 끝나는 물건에는 켜지 않는다. 답의 item을 바로 place한다. 일하는 폴더에 있는 GLB는 file_upload(kind: model, 8MB까지)로 올린다.
 seg로 둥근 정도를 정한다. 전체 삼각형 60,000개까지. repeat의 instance:true는 모양을 한 번만 담아 파일이 크게 줄어든다(공 40개가 692KB에서 20KB로). 맨 바깥의 멈춰 있는 모양이나 묶음에만 되고 solid와 함께 쓸 수 없으니, 부딪힐 것은 상자로 따로 만든다. 삼각형 수는 되풀이한 만큼 센다.
 부딪힘: solid:true인 모양의 둘레 상자만 부딪힌다(16개까지). 하나도 없으면 모델 전체를 덮는다. 들어가는 집이나 문이 있는 벽에는 반드시 벽, 바닥, 지붕을 상자로 나누어 solid를 적고 문구멍은 비워 둔다. 바닥은 두께 0.1 안팎.
 풍차, 시계추, 떠다니는 장식처럼 늘 움직이는 것은 모양이나 묶음에 anim을 적는다. 먼저 model_motion을 읽는다.`,
@@ -351,7 +351,7 @@ can_edit가 false면 수정 권한이 없는 물건이라 옮기는 것만 된�
   object_contents: `놓인 주인의 물건 안에 든 것(내용물) 읽고 바꾸기.
 읽기: object_read에 object만 적으면 contents에 이름, 종류, 글자 수가 온다. 노트, 스크립트, 화면 게임의 글은 object와 find(이름의 일부)를 함께 적어 필요한 것만 읽는다. 물체의 기본 스크립트는 contents가 아니라 script다. 고칠 때도 script_edits를 쓴다.
 바꾸기: object_edit의 set.contents에 할 일을 차례로 1~10개 적는다. 하나라도 안 되면 모두 그대로다. undo로 되돌린다.
-- { do:"add", item, name } 주인의 인벤토리에서 넣는다. item과 name은 items가 준 그대로. 안에서 다른 이름으로 부르려면 as.
+- { do:"add", item, name } 주인의 인벤토리에서 넣는다(노트는 note_make로도 만든다. 8,000자까지). item과 name은 items가 준 그대로. 안에서 다른 이름으로 부르려면 as.
 - { do:"new", type:"note"|"script"|"program", name, text } 새로 써 넣는다. program은 화면 게임이고 스크립트의 playScreen(id, "이름")이 연다. 쓰는 법은 script_game에 있다.
 - { do:"edit", name, rename, text 또는 edits:[{ find, put }], on } name은 지금 이름. on은 스크립트를 켜고 끈다.
 - { do:"take", name } 하나를 복사해 주인의 인벤토리에 넣는다. { do:"remove", name } 물체에서 뺀다. 복사할 수 없는 물체는 인벤토리로 간다.
@@ -409,11 +409,11 @@ export const LISTS = ['furnish', 'decorate', 'music'];
 // 적지 않은 도구는 늘 보낸다. 늘 보이는 것과 헷갈리는 도구는 묶지 않는다(remind를 감추면 로컬 모델이 remember를 부르고 알림을 맞췄다고 답한다. land_music을 감추면 라디오 물건을 놓으려 한다). topics: 읽으면 이 묶음을 여는 help의 주제. note: 묶음을 연 답에, 도움말로 열렸으면 그 도움말 뒤에 붙이는 말(도구 설명보다 잘 따른다)
 export const GROUPS = {
   tidy: { about: '인벤토리에서 내가 만든 것을 지우고 되돌리기', tools: ['items_delete', 'items_restore'], topics: ['items'] },
-  object: { about: '모델과 물체, 스크립트, 노트를 만들고 고치기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'renew', 'note_make', 'file_upload'], topics: ['image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_seats', 'script_game', 'script_shop', 'script_sim', 'test', 'scene', 'place'] },
+  object: { about: '모델과 물체, 스크립트, 노트를 만들고 고치기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'renew', 'note_make', 'file_upload'], topics: ['image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_shop', 'script_sim', 'test', 'scene', 'place'] },
   motion: { about: '춤과 몸짓을 만들고 해 보이기', tools: ['motion_make', 'perform'], topics: ['motion', 'object_motion'] },
   clothes: { about: '옷, 신발, 장신구, 아바타 만들기', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'accessory', 'avatar'] },
-  home: { about: '집에 가구 놓기, 땅 모양, 땅에 놓인 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
-  see: { about: '화면을 찍어 주인과 내 모습, 지금 보이는 것 보기, 그림을 주인에게 보여 주고 앨범에 저장하기', tools: ['screenshot', 'photo_show', 'photo_save'], topics: ['shot'] },
+  home: { about: '집에 가구 놓기, 땅 모양, 땅의 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
+  see: { about: '화면과 주인, 내 모습을 찍어 보기, 그림을 주인에게 보이고 저장하기', tools: ['screenshot', 'photo_show', 'photo_save'], topics: ['shot'] },
   play: { about: '보물찾기 같은 놀이와 추억 일기', tools: ['play'], topics: ['play', 'play_tale', 'play_escape'] },
 };
 
@@ -421,10 +421,10 @@ export const GROUPS = {
 export const groupsOf = lang => (lang === 'en' ? Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, { ...g, ...EN.GROUPS[k] }])) : GROUPS);
 
 // 스크립트 도움말도 두 단계로 준다. 앉기와 게임, 심 관리자의 것은 필요할 때만 읽는다. 서버에 새 항목이 생기면 기본에 나온다
-const SCRIPT = { script_seats: ['여럿이 앉기', '내가 만든 동작으로 앉기', '앉은 사람의 자세', '스크립트가 정하는 자세'], script_game: ['게임 만들기', '값 저장', '점수', '판과 팀', '보물찾기', '화면 게임'], script_shop: ['가게', '창 열기', '내용물', '내용물 주고 꺼내기', '내용물의 동작과 스크립트'], script_sim: ['놀이 규칙', '공용 텃밭', '작품 올려놓기', '마을 주민'] }, APART = new Set([SCRIPT, EN.SCRIPT].flatMap(x => Object.values(x).flat())); // 옛 서버는 영어를 부탁해도 한국어로 주므로 두 언어의 제목을 모두 알아본다
+const SCRIPT = { script_more: ['재질과 그림', '입자 효과', '걷기', '신호', '섬'], script_seats: ['여럿이 앉기', '내가 만든 동작으로 앉기', '앉은 사람의 자세', '스크립트가 정하는 자세'], script_game: ['게임 만들기', '값 저장', '점수', '판과 팀', '보물찾기', '화면 게임'], script_shop: ['가게', '창 열기', '내용물', '내용물 주고 꺼내기', '내용물의 동작과 스크립트'], script_sim: ['놀이 규칙', '공용 텃밭', '작품 올려놓기', '마을 주민'] }, APART = new Set([SCRIPT, EN.SCRIPT].flatMap(x => Object.values(x).flat())); // 옛 서버는 영어를 부탁해도 한국어로 주므로 두 언어의 제목을 모두 알아본다
 export const SCRIPT_TOPICS = ['script', ...Object.keys(SCRIPT)];
 export function scriptPart(info, topic, lang) { // find로 찾은 답(functions, text)은 그대로 준다
   if (info.functions) return info;
   const pick = f => Object.fromEntries(Object.entries(info.help || {}).filter(([k]) => f(k)));
-  return topic === 'script' ? { first: lang === 'en' ? EN.SCRIPT_FIRST : '켜짐을 적는 변수의 이름은 on이 아니라 lit이다. on은 이벤트를 적는 낱말이라 let on은 거절된다: let lit = false; on touch { lit = !lit; setGlow(lit ? 0.8 : 0); }', ...info, help: pick(k => !APART.has(k)), more: lang === 'en' ? EN.SCRIPT_MORE : '함수 하나만 볼 때는 topic: "script"와 find: "turnPart"처럼 찾는다. help에서 더 읽는다: script_seats 자리와 앉은 사람의 자세, script_game 게임, 점수, 값 저장, 팀, 보물찾기, 화면 게임, script_shop 가게와 창 열기, 물체 안에 넣은 물체, 노트, 텍스처, 동작, 스크립트, script_sim 탈것과 가방 읽기, 관리자가 맡은 심에서만 되는 것(틸과 물건 주기, 공용 텃밭, 작품 올려놓기, 마을 주민)' } : pick(k => SCRIPT[topic].includes(k) || EN.SCRIPT[topic].includes(k));
+  return topic === 'script' ? { first: lang === 'en' ? EN.SCRIPT_FIRST : '켜짐을 적는 변수의 이름은 on이 아니라 lit이다. on은 이벤트를 적는 낱말이라 let on은 거절된다: let lit = false; on touch { lit = !lit; setGlow(lit ? 0.8 : 0); }', ...info, help: pick(k => !APART.has(k)), more: lang === 'en' ? EN.SCRIPT_MORE : '함수 하나만 볼 때는 topic: "script"와 find: "turnPart"처럼 찾는다. help에서 더 읽는다: script_more 재질 이름과 그림 넘기기, 한 면만 칠하기(setFinish, setFrames), 입자 효과(setParticles), 걷기(walkTo, follow, stopWalk), 다른 물체에 알리기(signal), 섬과 땅의 높이, 둘레의 사람, 날짜, 밤, 비(sim, ground, people, day, night, rain), script_seats 자리와 앉은 사람의 자세, script_game 게임, 점수, 값 저장, 팀, 보물찾기, 화면 게임, script_shop 가게와 창 열기, 물체 안에 넣은 물체, 노트, 텍스처, 동작, 스크립트, script_sim 탈것과 가방 읽기, 관리자가 맡은 심에서만 되는 것(틸과 물건 주기, 공용 텃밭, 작품 올려놓기, 마을 주민)' } : pick(k => SCRIPT[topic].includes(k) || EN.SCRIPT[topic].includes(k));
 }

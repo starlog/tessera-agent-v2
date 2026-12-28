@@ -105,6 +105,11 @@ test('도움말은 두 단계다: 주제마다 짧고, body_read는 고른 묶�
   assert.deepEqual(Object.keys(scriptPart(X, 'script').help as object), ['문법', '새 항목'])
   assert.deepEqual(scriptPart(X, 'script_game'), { 점수: 1 })
   assert.equal(scriptPart(got, 'script'), got, 'find로 찾은 답')
+  const some = scriptPart({ help: { 문법: 1, 걷기: 1, 신호: 1 } }, 'script') as { help: object; more: string }
+  assert.deepEqual(some.help, { 문법: 1 }, '가끔 쓰는 것은 따로 읽는다')
+  for (const x of [...SCRIPT_TOPICS.slice(1), 'walkTo', 'signal', 'setFinish', 'setParticles']) assert.ok(some.more.includes(x), `${x}가 있다는 것을 script에서 알린다`)
+  const told = Object.values(HELP).join('\n') + fs.readFileSync(new URL('../prompts/work.md', import.meta.url), 'utf8')
+  for (const t of tools) if (t.chat !== 'only' && !t.bare) assert.match(told, new RegExp(`(?<![a-z_])${t.name}(?![a-z_])`), `${t.name}을 언제 쓰는지 도움말이나 지시에 적지 않았다`)
   const sim = { help: { 문법: 1, '마을 주민': 1, '공용 텃밭': 1, 가게: 1 } }
   assert.deepEqual([scriptPart(sim, 'script').help, scriptPart(sim, 'script_sim'), scriptPart(sim, 'script_shop')], [{ 문법: 1 }, { '마을 주민': 1, '공용 텃밭': 1 }, { 가게: 1 }], '관리자가 맡은 심의 것은 따로 읽는다')
   for (const p of BODY_PARTS) assert.ok(bodyPart({ units: 'm', skeleton: 1, fingers: 1, garment: 1, shoes: 1, accessory: 1, avatar: 1, foot: 1 }, p)![p], p)
@@ -163,6 +168,21 @@ test('승인을 기다리다 일이 끝나면 나중에 승인해도 하지 않�
   assert.deepEqual(w.made, [])
   w.approvals.answer({ id: '먼저', ok: true })
   assert.equal((await w.approvals.wait('먼저', 't1', new AbortController().signal)).ok, true)
+})
+
+test('놀이는 묻지 않지만, 밭에 물 주기는 farm_do처럼 승인받는다', async t => {
+  const w = await room(t), water = { game: 'angle', do: 'water' }
+  for (const input of [{ game: 'angle', do: 'start' }, { game: 'hunt', do: 'start' }]) await w.say('play', input)
+  assert.equal(w.asked.length, 0)
+  assert.equal(w.made.length, 2)
+  await w.say('play', water)
+  assert.equal(w.asked.length, 1)
+  assert.equal(w.asked[0]!.kind, 'farm_do', '텃밭 돌보기를 미리 승인했으면 서버가 묻지 않는다')
+  assert.match(w.asked[0]!.detail, /밭을 모두 돌며 물을/)
+  assert.equal(w.made.length, 3)
+  w.decide = false
+  assert.match(await w.say('play', water), /허락하지 않았습니다/)
+  assert.equal(w.made.length, 3, '거절하면 하지 않는다')
 })
 
 test('settings.json이 도구의 허락을 바꾼다. 애매한 규칙은 좁게 읽는다', async t => {
