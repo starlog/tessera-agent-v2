@@ -55,8 +55,21 @@ export const FINISHES = {
   neon: f('#ff4fa3', null, 0, { rough: .5, glow: 1.1 }),
 };
 
+// 나뭇결처럼 한쪽으로 흐르는 무늬. 저절로 길쭉한 쪽을 따라가는 것은 나무뿐이고, 금속의 결은 grain을 적을 때만 돌린다
+const GRAIN = new Set(['wood', 'planks']), LINES = new Set([...GRAIN, 'metal']);
+export const canGrain = id => LINES.has(FINISHES[id]?.pic);
+// 이 재질의 결이 흐를 쪽: 'long' 모양의 긴 쪽, 'up' 세로, 'side' 가로, null 그림이 없어 어느 쪽이든 같다
+export const runOf = ({ finish, grain, image }) => (image !== undefined ? 'side' : grain ?? (GRAIN.has(FINISHES[finish]?.pic) ? 'long' : FINISHES[finish]?.pic ? 'side' : null));
+
+// 신발과 장신구의 재질: 색, 무늬, 금속, 거칠기만 남긴다. 움직이는 무늬와 진짜로 비치는 유리는 그 형식에 없다
+const STILL = new Set(['running_water', 'lava']), CLEAR = { clear_glass: .3, ice: .65 };
+export const WEAR = { shoes: { by: 3, ids: Object.keys(FINISHES).filter(id => !STILL.has(id) && !CLEAR[id] && id !== 'neon') }, jewelry: { by: 8, ids: Object.keys(FINISHES).filter(id => !STILL.has(id)) } }; // by: 무늬를 몇 분의 1로 줄일지
+export function worn(finish, kind) { // → { color, pic, tile, metal, rough, glow, alpha }
+  const { color, pic, per, look } = FINISHES[finish]; return { color, pic, ...(pic && { tile: Math.round(per / WEAR[kind].by * 1e3) / 1e3 }), metal: look.metal ?? 0, rough: look.rough, glow: look.glow ?? 0, alpha: CLEAR[finish] ?? look.alpha ?? 1 };
+}
+
 // finish가 적힌 재질 → 보통의 재질. 함께 적은 값이 먼저다. picOf(무늬 이름)는 담을 그림을 준다
-export function dress({ finish, ...own }, picOf) {
+export function dress({ finish, grain, ...own }, picOf) { // grain은 그림이 아니라 모양을 펼칠 때 쓴다(runOf)
   const F = FINISHES[finish], { pic, per } = F, look = structuredClone(F.look), has = k => own[k] !== undefined; if (own.unlit) for (const k in look) if (k !== 'alpha') delete look[k];
   if (has('normal_image')) delete look.relief; if (!pic) delete look.relief; if (own.double) delete look.volume; /* 속이 찬 모양에만 쓴다 */ if (has('cut') && !has('alpha')) delete look.alpha; if (own.anim === false) { delete look.anim; delete own.anim; }
   const at = pic && { image: picOf(pic), ...(!has('tile') && { repeat: [1 / per, 1 / per] }) }, glow = pic === 'lava' && !own.unlit && !has('glow_image') && { glow_image: own.image ?? at }; // tile을 적지 않으면 되풀이로 크기를 맞춘다. 그래야 재질 묶음(variants)에서 서로 바꿀 수 있다
