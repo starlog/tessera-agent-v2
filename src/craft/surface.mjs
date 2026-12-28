@@ -20,7 +20,7 @@ export const GROUPS = {
 };
 const NUMS = { metal: [0, 1], rough: [0, 1], glow: [0, 20], alpha: [0, 1], cut: [0, 1], tile: [.01, 100], relief: [-1, 1], normal: [0, 2], ao: [0, 1], ior: [1, 2.5], dispersion: [0, 10] }, COLORS = ['color', 'glow_color'], PICS = ['image', 'rough_image', 'metal_image', 'ao_image', 'normal_image', 'bump_image', 'glow_image'], FLAGS = ['double', 'unlit', 'blend'];
 export const FIELDS = [...COLORS, ...Object.keys(NUMS), ...FLAGS, ...PICS, ...Object.keys(GROUPS), 'anim', 'finish'];
-const PLACE = ['image', 'uv', 'repeat', 'offset', 'turn', 'wrap', 'filter'], WRAP = { repeat: 10497, mirror: 33648, clamp: 33071 }, FILTER = { smooth: [9729, 9987], pixel: [9728, 9986] };
+const PLACE = ['image', 'uv', 'repeat', 'offset', 'turn', 'wrap', 'filter', 'frames'], WRAP = { repeat: 10497, mirror: 33648, clamp: 33071 }, FILTER = { smooth: [9729, 9987], pixel: [9728, 9986] };
 
 // ---------- 요철 ----------
 // 세계의 public/js/relief.js와 같은 식이다. 기본 도형의 relief와 같은 느낌이 나게 한다(그쪽 시험이 견준다)
@@ -40,9 +40,19 @@ function reader(p, im = p.im) { // (u, v) → 그 자리의 점이 시작하는 
   return { fit: p.uv === 1, px: im.rgba, at: (u, v) => { u *= a; v *= b; return (min(im.w - 1, floor(at(-s * u + c * v + y) * im.w)) * im.w + min(im.w - 1, floor(at(c * u + s * v + x) * im.w))) * 4; } };
 }
 
+// 여러 장을 바둑판처럼 놓은 그림의 [가로 칸, 세로 칸, 1초에 몇 장]. 왼쪽 위에서 오른쪽으로, 그다음 아래 줄로 넘긴다. 한도와 가장자리를 다듬는 정도(TRIM)는 세계의 기본 도형과 같다(public/js/shared.js의 FRAMES, textures.js의 cell)
+export const FRAMES = { grid: 16, rate: 30, seconds: 60 }; const TRIM = .98;
+const cellAt = ([w, h], n) => [(n % w + (1 - TRIM) / 2) / w, (floor(n / w) % h + (1 - TRIM) / 2) / h];
+// 넘기는 그림들의 길이를 다른 움직임의 길이(base)에 맞춘다. 빠르기를 3%까지 바꿔 맞지 않으면 전체를 되풀이해 늘린다
+export function reelTime(reels, base) {
+  const one = reels.map(r => r.frames[0] * r.frames[1] / r.frames[2]), b = base || max(...one); let best = b, least = Infinity;
+  for (let m = 1; b * m <= max(b, FRAMES.seconds); m++) { const off = max(...one.map(t => abs(max(1, round(b * m / t)) * t / (b * m) - 1))); if (off < least - 1e-9) { best = b * m; least = off; } if (off <= .03) break; } return best;
+}
+export function reelKeys({ frames: f }, whole) { const n = f[0] * f[1], k = max(1, round(whole * f[2] / n)) * n; return { T: Array.from({ length: k + 1 }, (_, i) => i * whole / k), V: Array.from({ length: k + 1 }, (_, i) => cellAt(f, i % n)).flat() }; } // 끝의 자세는 첫 장이다. 마지막 장도 같은 동안 보인다
+
 // 재질을 모으는 곳. 같은 그림은 한 번만 담는다
 export function surfaces({ bad, png, images, materials }) {
-  const pics = [], made = new Map(), textures = [], samplers = [], used = new Set(), notes = new Set(), seen = new Map(), say = v => String(v).slice(0, 30), own = new Set(); // own: 재질 이름(finish)의 무늬
+  const pics = [], made = new Map(), textures = [], samplers = [], used = new Set(), notes = new Set(), seen = new Map(), reels = new WeakMap(), say = v => String(v).slice(0, 30), own = new Set(); // own: 재질 이름(finish)의 무늬
   const find = v => (typeof v === 'string' ? images.get(v) : own.has(v) && v) || bad(`그림이 없습니다: ${say(v)}. image_draw로 먼저 그리세요`), keep = im => { let i = pics.findIndex(p => p === im || p.bytes.equals(im.bytes)); if (i < 0) { i = pics.push(im) - 1; if (pics.length > 16) bad('한 모델의 그림은 16개까지입니다'); if (pics.reduce((s, p) => s + p.w * p.w, 0) > 8 * 1024 * 1024) bad('그림이 너무 큽니다. 한 모델의 그림은 1024×1024로 8장까지의 크기입니다. size를 줄이세요'); } return i; };
   const once = (key, f) => { if (!made.has(key)) { const { w, rgba } = f(); made.set(key, { w, rgba, bytes: png(w, w, rgba) }); } return made.get(key); }, ids = new Map(), idOf = im => { if (!ids.has(im)) ids.set(im, ids.size); return ids.get(im); };
   const picOf = id => { const im = once(`f${id}`, () => pattern(id)); own.add(im); return im; };
@@ -52,12 +62,16 @@ export function surfaces({ bad, png, images, materials }) {
   function place(v, at) { // "img1" 또는 { image, uv, repeat, … }
     const o = isObj(v) ? v : { image: v }, no = Object.keys(o).find(k => !PLACE.includes(k)); if (no !== undefined) bad(`${at}에 '${say(no)}' 항목은 없습니다. 쓸 수 있는 것: ${PLACE.join(', ')}`);
     const two = (k, d) => (o[k] === undefined ? d : Array.isArray(o[k]) && o[k].length === 2 && o[k].every(x => Number.isFinite(x) && abs(x) <= 1000) ? o[k] : bad(`${at}.${k}: [가로, 세로]입니다`)), pick = (k, T, d) => (o[k] === undefined ? d : typeof o[k] === 'string' && hasOwn(T, o[k]) ? o[k] : bad(`${at}.${k}: ${Object.keys(T).join(', ')} 가운데 하나입니다`)); if (o.turn !== undefined && !(abs(o.turn) <= 3600)) bad(`${at}.turn: -3600~3600의 수입니다`);
+    if (o.frames !== undefined) {
+      const f = o.frames, cells = x => Number.isInteger(x) && x >= 1 && x <= FRAMES.grid; if (!Array.isArray(f) || f.length !== 3 || !cells(f[0]) || !cells(f[1]) || f[0] * f[1] < 2 || !(f[2] >= 0 && f[2] <= FRAMES.rate)) bad(`${at}.frames: [가로 칸, 세로 칸, 1초에 몇 장]입니다. 칸은 1~${FRAMES.grid}의 정수이고 모두 두 칸 이상, 장수는 0~${FRAMES.rate}입니다`); if (f[2] && f[0] * f[1] / f[2] > FRAMES.seconds) bad(`${at}.frames: 한 바퀴는 ${FRAMES.seconds}초까지입니다. 장수를 늘리세요`);
+      const x = ['repeat', 'offset', 'turn', 'wrap'].find(k => o[k] !== undefined) ?? (o.uv === 'tile' ? 'uv:"tile"' : null); if (x) bad(`${at}: frames는 한 면에 한 칸씩 보이므로 ${x}와 함께 쓸 수 없습니다`); return { im: find(o.image), uv: 1, repeat: [TRIM / f[0], TRIM / f[1]], offset: cellAt(f, 0), turn: 0, wrap: 'clamp', filter: pick('filter', FILTER, 'smooth'), frames: f.slice() };
+    }
     return { im: find(o.image), uv: pick('uv', { tile: 0, fit: 1 }, 'tile') === 'fit' ? 1 : 0, repeat: two('repeat', [1, 1]), offset: two('offset', [0, 0]), turn: o.turn ?? 0, wrap: pick('wrap', WRAP, 'repeat'), filter: pick('filter', FILTER, 'smooth') };
   }
-  const where = p => JSON.stringify([p.uv, p.repeat, p.offset, p.turn, p.wrap, p.filter]);
+  const where = p => JSON.stringify([p.uv, p.repeat, p.offset, p.turn, p.wrap, p.filter, p.frames]);
   function slot(p, im, moves) { // glTF의 textureInfo
     const [magFilter, minFilter] = FILTER[p.filter], S = { magFilter, minFilter, wrapS: WRAP[p.wrap], wrapT: WRAP[p.wrap] }, put = (l, x) => { const k = JSON.stringify(x), i = l.findIndex(y => JSON.stringify(y) === k); return i < 0 ? l.push(x) - 1 : i; }, t = { index: put(textures, { source: keep(im), sampler: put(samplers, S) }) }; if (p.uv) t.texCoord = 1;
-    const T = { ...((moves || p.offset.some(Boolean)) && { offset: p.offset }), ...((moves || p.turn) && { rotation: p.turn * PI / 180 }), ...((moves || p.repeat.some(v => v !== 1)) && { scale: p.repeat }) }; if (Object.keys(T).length) { t.extensions = { KHR_texture_transform: T }; used.add('KHR_texture_transform'); } return t;
+    const T = { ...((moves || p.offset.some(Boolean)) && { offset: p.offset }), ...((moves || p.turn) && { rotation: p.turn * PI / 180 }), ...((moves || p.repeat.some(v => v !== 1)) && { scale: p.repeat }) }; if (Object.keys(T).length) { t.extensions = { KHR_texture_transform: T }; used.add('KHR_texture_transform'); if (p.frames) reels.set(T, p.frames); } return t;
   }
   function build(name) {
     let m = materials(name), run = runOf(m); const at = `materials['${say(name)}']`; if (m.grain !== undefined && (!['up', 'side'].includes(m.grain) || !canGrain(m.finish) || m.image !== undefined)) bad(`${at}.grain: up(세로)이나 side(가로)이고, 결이 있는 finish(${Object.keys(FINISHES).filter(canGrain).join(', ')})와 함께 씁니다`); if (m.finish !== undefined) { if (typeof m.finish !== 'string' || !hasOwn(FINISHES, m.finish)) bad(`${at}: 없는 재질입니다: ${say(m.finish)}. finish는 ${Object.keys(FINISHES).join(', ')} 가운데 하나입니다`); m = dress(m, picOf); } const no = Object.keys(m).find(k => !FIELDS.includes(k)); if (no !== undefined) bad(`${at}에 '${say(no)}' 항목은 없습니다. 쓸 수 있는 것: ${FIELDS.join(', ')}`);
@@ -78,13 +92,14 @@ export function surfaces({ bad, png, images, materials }) {
     if (m.unlit) { const x = Object.keys(X).find(k => k !== 'KHR_materials_unlit') || (o.normalTexture || o.emissiveFactor || both || O ? 'relief, glow, rough_image' : ''); if (x) bad(`${at}: unlit은 빛을 받지 않으므로 color, image, alpha, cut, double하고만 씁니다`); ext('KHR_materials_unlit', {}); }
     if (Object.keys(X).length) o.extensions = X; const maps = []; (function count(v) { for (const [k, x] of Object.entries(v)) if (isObj(x)) { if (/Texture$/.test(k)) maps.push(k); else count(x); } })(o); if (maps.length + (both ? 1 : 0) + 3 + (T ? 1 : 0) > 16) notes.add(`${at}: 그림이 많아 어떤 기기에서는 덜 중요한 것이 꺼진다. 그림을 12장까지로 줄이면 모두 보인다`);
     const base = { color: rgb(first), alpha: a, glow: g, glow_color: o.emissiveFactor, metal: B.metallicFactor, rough: B.roughnessFactor, clearcoat: X.KHR_materials_clearcoat?.clearcoatFactor, transmission: T?.transmissionFactor, iridescence: Q?.iridescenceFactor }, spots = []; (function walk(v, path) { for (const [k, x] of Object.entries(v)) if (isObj(x)) { if (/Texture$/.test(k)) spots.push([`${path}/${k}`, x]); else walk(x, `${path}/${k}`); } })(o, '');
+    const reel = spots.flatMap(([path, x]) => { const frames = reels.get(x.extensions?.KHR_texture_transform); return frames ? [{ path: `${path}/extensions/KHR_texture_transform/offset`, frames }] : []; }); if (slides && reel.length) bad(`${at}: frames가 있는 재질의 anim에는 offset, repeat, turn을 쓸 수 없습니다`);
     if (lively) { for (const k of ['clearcoat', 'transmission', 'iridescence']) if (lively.keys.some(q => hasOwn(q, k)) && base[k] === undefined) bad(`${at}: anim으로 움직이는 값은 재질에도 적어야 합니다: ${k}`); if (slides && !spots.length) bad(`${at}: offset, repeat, turn은 그림이 있는 재질에만 씁니다`); lively.tracks = tracks(lively, base, spots, { P: Object.values(P)[0] }); }
     const lookOf = () => {
       const E = k => X[`KHR_materials_${k}`], c = E('clearcoat'), h = E('sheen'), i = E('iridescence'), avg = (v, q) => (isObj(v) && v.image ? mean(find(isObj(v.image) ? v.image.image : v.image)) : q ?? 1), strong = E('emissive_strength')?.emissiveStrength ?? 1, bump = o.normalTexture && (P.normal_image ? reader(P.normal_image) : reader(P.bump_image || P.image, bumped((P.bump_image || P.image).im, (m.relief ?? .5) < 0 ? -1 : 1)));
       return { c: [1, 3, 5].map(i => parseInt(first.slice(i, i + 2), 16)), im: P.image && reader(P.image), alpha: a, cut: m.cut, blend: o.alphaMode === 'BLEND', both: !!m.double, bright: !!m.unlit, bump, lift: o.normalTexture?.scale ?? 0, glowing: P.glow_image && o.emissiveFactor ? reader(P.glow_image) : null,
         gloss: m.unlit ? null : glossOf({ metal: B.metallicFactor * (M ? mean(M.im) : 1), rough: B.roughnessFactor * (R ? mean(R.im) : 1), ior: m.ior, coat: (c?.clearcoatFactor ?? 0) * avg(m.clearcoat), coatRough: c?.clearcoatRoughnessFactor ?? 0, sheen: h?.sheenColorFactor, sheenRough: h?.sheenRoughnessFactor ?? 0, trans: (T?.transmissionFactor ?? 0) * avg(m.transmission), tint: V?.attenuationColor, thick: V?.thicknessFactor ?? 0, far: V?.attenuationDistance, irid: (i?.iridescenceFactor ?? 0) * avg(m.iridescence), film: i?.iridescenceIor, nm: i?.iridescenceThicknessMaximum, through: D?.diffuseTransmissionFactor ?? 0, throughColor: D?.diffuseTransmissionColorFactor, glow: o.emissiveFactor?.map(v => v * strong) }) };
     };
-    return { o, need: { tan: !!o.normalTexture || !!X.KHR_materials_clearcoat?.clearcoatNormalTexture || !!X.KHR_materials_anisotropy, fit: spots.some(([, x]) => x.texCoord === 1), grain: !!X.KHR_materials_anisotropy && !o.normalTexture && !X.KHR_materials_clearcoat?.clearcoatNormalTexture && !X.KHR_materials_anisotropy.anisotropyTexture /* 그림이 없으면 결이 모양의 세로축을 따라 감긴다 */ }, run: P.image || maps.length ? run ?? 'side' : null, tile: m.tile ?? 1, live: lively, shown: lookOf() };
+    return { o, need: { tan: !!o.normalTexture || !!X.KHR_materials_clearcoat?.clearcoatNormalTexture || !!X.KHR_materials_anisotropy, fit: spots.some(([, x]) => x.texCoord === 1), grain: !!X.KHR_materials_anisotropy && !o.normalTexture && !X.KHR_materials_clearcoat?.clearcoatNormalTexture && !X.KHR_materials_anisotropy.anisotropyTexture /* 그림이 없으면 결이 모양의 세로축을 따라 감긴다 */ }, run: P.image || maps.length ? run ?? 'side' : null, tile: m.tile ?? 1, live: lively, reels: reel.filter(r => r.frames[2]), shown: lookOf() };
   }
 
   // ---------- 움직이는 재질 ----------
