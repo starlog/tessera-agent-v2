@@ -25,7 +25,8 @@ interface Spot { root: string; can: Power[]; file: string; rel: string; blocks: 
 
 const WORD: Record<Power, string> = { write: '쓰기', delete: '지우기', run: '실행하기' }
 const BIG = 1e6, SHOWN = 12000
-const INNER = ['.git', '.claude', '.vscode', '.tessera'] // 나중에 주인의 프로그램이 저절로 읽어 실행하는 것
+/** 나중에 주인의 프로그램이나 AI가 저절로 읽어 실행하거나 따르는 것. 읽을 수는 있고 바꾸지는 못한다. 소문자로 적는다 */
+const INNER = ['.git', '.claude', '.vscode', '.tessera', '.husky', '.envrc', '.github', '.cursor', '.idea', 'claude.md', 'agents.md']
 const SECRET = ['**/.env', '**/.env.*', '**/mcp.json', '**/.mcp.json']
 
 const no = (why: string): never => { throw new BadFile(why) }
