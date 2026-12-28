@@ -5,7 +5,7 @@ export default tool({
   name: 'wear',
   about: '주인의 옷, 의상셋, 장신구, 아바타를 입거나 벗는다. help의 wear',
   input: obj({
-    item: opt(str('기본 신발은 base:shoes')),
+    item: opt(str()),
     off: opt(yes('이것만 벗는다')),
     reset: opt(yes('처음 모습으로')),
     save: opt(str('의상셋으로 저장할 이름')),
@@ -13,6 +13,7 @@ export default tool({
     offset: opt(arr(num(), '[x,y,z] m')),
     rot: opt(arr(num(), '[x,y,z] 도')),
     scale: opt(num('배율')),
+    hide_hair: opt(yes()),
   }),
   rule: 'allow',
   title: '옷 갈아입기',

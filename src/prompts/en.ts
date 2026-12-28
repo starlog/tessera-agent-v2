@@ -264,7 +264,6 @@ export const EN: Record<string, string> = {
   'owner나 look의 사람(P1)': 'owner or a person from look (P1)',
   'look의 places': 'places from look',
   '주인의 옷, 의상셋, 장신구, 아바타를 입거나 벗는다. help의 wear': 'Put on or take off the owner\'s clothes, outfits, accessories, avatars. help wear',
-  '기본 신발은 base:shoes': 'basic shoes: base:shoes',
   '이것만 벗는다': 'take off only this',
   '처음 모습으로': 'back to the first look',
   '의상셋으로 저장할 이름': 'name to save as an outfit',
