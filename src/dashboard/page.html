@@ -235,6 +235,10 @@ function aboutModel() {
   if (own) own.hidden = box.value !== OWN
   note.textContent = m ? [m.warn, m.about].filter(Boolean).join(' · ') : ''
 }
+// 암호화하지 않고 다른 컴퓨터로 가는 주소인가
+function bare(v) {
+  try { const u = new URL(String(v).trim()); return u.protocol === 'http:' && !/^(localhost|127(\.\d+){3}|\[::1\])$/.test(u.hostname) } catch { return false }
+}
 async function loadModels() {
   const box = $('fields').querySelector('select'), name = chosen(), mine = ++asked
   if (!box) return false
@@ -295,6 +299,13 @@ function showFields() {
         L.push(own)
       }
     } else L.push(label)
+    if (f.type === 'url') { // 막지는 않는다. 집이나 회사의 다른 컴퓨터에서 모델을 돌리는 사람이 있다
+      const p = el('p', '', 'err gap'), look = () => { p.textContent = bare(box.value) ? tr('암호화하지 않고 다른 컴퓨터에 연결합니다. 대화와 API 토큰을 네트워크에서 남이 엿볼 수 있습니다. 믿을 수 있는 내부망에서만 쓰고, 아니면 https 주소를 쓰세요.') : ''; p.hidden = !p.textContent }
+      p.setAttribute('role', 'status')
+      box.oninput = look
+      look()
+      L.push(p)
+    }
     if (f.note) { const p = el('p', f.note, 'soft gap'); p.style.marginTop = '-6px'; L.push(p) }
     if (listed) { const p = el('p', '', 'soft gap'); p.id = 'model-note'; p.style.marginTop = '-6px'; L.push(p) }
     if (f.type === 'secret' && f.saved) { const c = el('label', undefined, 'clear'), i = el('input'); i.type = 'checkbox'; i.dataset.clear = f.key; c.append(i, tr('저장된 토큰 지우기')); L.push(c) }

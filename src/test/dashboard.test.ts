@@ -58,6 +58,12 @@ test('다른 웹 페이지나 다른 이름으로 온 요청은 받지 않는다
   await twice.close()
 })
 
+test('암호화하지 않고 다른 컴퓨터로 가는 주소만 경고한다', () => {
+  const page = fs.readFileSync(new URL('../dashboard/page.html', import.meta.url), 'utf8'), bare = new Function(`${/function bare\(v\) \{[\s\S]*?\n\}/.exec(page)![0]}; return bare`)() as (v: string) => boolean
+  for (const u of ['http://192.168.0.5:11434', ' http://mac.local:1235/v1', 'HTTP://example.com', 'http://localhost.evil.example', 'http://127.0.0.1.evil.example', 'http://[fe80::1]:11434']) assert.ok(bare(u), u)
+  for (const u of ['http://localhost:11434', 'http://LOCALHOST', 'http://127.0.0.1:1235/v1', 'http://127.1:1235', 'http://[::1]:11434', 'https://example.com', '', 'http://', '192.168.0.5']) assert.ok(!bare(u), u)
+})
+
 test('엔진이 알려 준 칸을 그대로 쓰고, 토큰은 보이지 않으며, 주소가 바뀌면 지운다', async t => {
   const dir = temp(t), file = path.join(dir, 'engine.json'), seen: object[] = []
   const kind: EngineKind = {
