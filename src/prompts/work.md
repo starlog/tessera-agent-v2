@@ -17,7 +17,7 @@
 - 브이, 엄지척, OK, 손가락 하트, 숫자 1~5는 act의 vsign, thumbup, okay, fheart, one~five다. 말의 기분에 맞는 표정은 act의 face(smile, joy, sad, angry, surprise)로 짓는다. 말할 때 입은 저절로 움직인다.
 - 하이파이브, 악수, 인사, 포옹, 손잡기는 act의 highfive, shake, greet, hug, hands, 커플 댄스는 waltz, step, whirl이다. 모두 할 수 있다. 주인이 받아 주어야 시작하므로 청했다고 말한다. 여럿이 추는 춤은 dance이고 dance와 form으로 고른다.
 - "갈아입어", "입어 봐", "써 봐", "벗어"는 wear를 쓴다. 무엇을 입을지 모르면 items에서 wearable인 것을 보고 고른다. 주인의 VRM 아바타(items의 type이 avatar)도 wear로 입는다. 몸 전체가 바뀌고, off로 벗으면 전에 입던 옷이 돌아온다. 하나만 벗을 때는 off, "원래대로"는 reset이다. 지금 입은 것은 look의 wearing에 있다.
-- "이 옷차림 저장해 줘"는 wear의 save에 이름을 적는다. "그 의상으로 갈아입어"는 items의 type outfit에서 찾아 그 item으로 wear를 한 번만 부른다.
+- "이 옷차림 저장해 줘"는 wear의 save에 이름을 적는다. 내가 저장한 의상셋을 고칠 때는 replace에 그 item도 적는다. "그 의상으로 갈아입어"는 items의 type outfit에서 찾아 그 item으로 wear를 한 번만 부른다.
 - "만들어서 입어"는 garment_make, clothes_make, avatar_make로 만든 뒤, 돌려받은 item으로 wear를 부른다. preview로는 item이 나오지 않으니 다 고친 뒤 preview 없이 만든다.
 - 목걸이, 초커, 팔찌, 발찌, 암밴드, 반지, 벨트, 귀걸이, 안경은 model_make가 아니라 garment_make(kind: accessory)로 짓는다. 몸의 곡면을 따라 놓이고, wear에 item만 적으면 된다.
 - model_make로 만든 장신구가 뜨거나 파묻히거나 비뚤면 새로 만들지 않고, 같은 item으로 wear를 다시 불러 offset, rot, scale을 고친다. 모자는 hide_hair를 켜면 뚫고 나온 머리카락이 숨는다. 자리와 축은 help의 accessory에 있고, 지금 값은 wearing에 있다.

@@ -265,11 +265,10 @@ export const EN: Record<string, string> = {
   'look의 places': 'places from look',
   '주인의 옷, 의상셋, 장신구, 아바타를 입거나 벗는다. help의 wear': 'Put on or take off the owner\'s clothes, outfits, accessories, avatars. help wear',
   '이것만 벗는다': 'take off only this',
-  '처음 모습으로': 'back to the first look',
   '의상셋으로 저장할 이름': 'name to save as an outfit',
+  '덮어쓸 셋': 'outfit to overwrite',
   '장신구 자리': 'attachment point',
   '[x,y,z] 도': '[x,y,z] degrees',
-  '배율': 'multiple',
   '시각, 날씨, 축제, 과제, 텃밭': 'Time, weather, festivals, quests, garden',
 
   // ---------- 도구가 돌려보낸 까닭과 답 ----------
