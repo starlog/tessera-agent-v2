@@ -44,5 +44,8 @@
     "executableName": "tessera-agent",
     "maintainer": "starlog <starlog@users.noreply.github.com>",
     "synopsis": "Tessera assistant"
+  },
+  "toolsets": {
+    "winCodeSign": "1.1.0"
   }
 }
