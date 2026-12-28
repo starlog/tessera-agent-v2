@@ -4,11 +4,35 @@
 
 비서의 본체를 켜고 그 대시보드를 창으로 보여 주는 Electron 앱입니다. Electron은 이 폴더에만 있고, `./start.sh`로 켤 때는 필요 없습니다.
 
+## 직접 만들어 설치하기
+[Git](https://git-scm.com/)과 [Node.js](https://nodejs.org/) 24 이상이 필요합니다. 만들 때 Electron 등을 인터넷에서 받습니다. 쓸 AI(Claude Code나 로컬 모델)는 따로 준비합니다.
+
+```sh
+git clone https://github.com/starlog/tessera-agent-v2.git
+cd tessera-agent-v2/desktop
+npm ci
+npm run pack
+```
+
+`desktop/dist/`에 이 컴퓨터에 맞는 설치 파일이 생깁니다.
+
+| OS | 설치하기 |
+|---|---|
+| macOS | `.dmg`를 열고 **Tessera Agent**를 응용 프로그램 폴더로 끌어다 놓습니다 |
+| Windows | `.exe`를 켭니다. 관리자 권한은 필요 없습니다. PowerShell이 `npm`을 막으면 명령 프롬프트에서 합니다 |
+| Ubuntu, Debian | `sudo apt install ./dist/*.deb` |
+| 그 밖의 Linux | `.AppImage`에 실행 권한을 주고 켭니다 |
+
+**새 판으로 바꾸기**: 앱을 끄고 `git pull`을 한 뒤 `npm ci`와 `npm run pack`을 다시 하고, 새로 생긴 파일로 덮어 설치합니다. 연결과 설정은 남습니다.
+
+## 설치하지 않고 켜기
 ```sh
 cd desktop
 npm install
 npm start
 ```
+
+## 쓰기
 
 처음 켜면 게임의 주소와 키를 묻습니다. 게임에서 받은 두 줄을 통째로 붙여 넣어도 됩니다. 나중에는 대시보드 위의 **연결 바꾸기**나 메뉴의 **File**에서 고칩니다.
 
@@ -29,15 +53,11 @@ npm start
 
 macOS에서는 창을 닫아도 계속 일합니다. 끝내려면 ⌘Q를 누릅니다.
 
-## 설치 파일
-```sh
-npm run pack
-```
-
-`dist/`에 이 컴퓨터의 OS용 설치 파일이 생깁니다. macOS는 `.dmg`, Windows는 `.exe`, Linux는 `.AppImage`와 `.deb`입니다. `npm run pack:dir`은 설치 파일 없이 앱만 만듭니다.
+## 설치 파일에 대해
+`npm run pack:dir`은 설치 파일 없이 앱만 만듭니다.
 
 - **설치한 앱은 이 저장소와 따로입니다.** 연결과 언어를 새로 적습니다. 나머지 설정은 앱의 자료 폴더에 있는 `.env`와 `mcp.json`에 적습니다. macOS는 `~/Library/Application Support/Tessera Agent`, Windows는 `%APPDATA%\Tessera Agent`, Linux는 `~/.config/Tessera Agent`입니다. 일하는 폴더의 처음 값은 같으므로 AI와 권한, 기록은 이어집니다.
-- **아직 서명하지 않았습니다.** 내려받은 앱을 켜면 macOS와 Windows가 막거나 경고합니다. 나누어 주려면 Apple 개발자 계정과 Windows 인증서로 서명해야 합니다.
+- **아직 서명하지 않았습니다.** 그래서 지금은 각자 만들어 씁니다. 만든 파일을 남에게 보내면 받은 사람의 macOS와 Windows가 막거나 경고합니다. 나누어 주려면 Apple 개발자 계정과 Windows 인증서로 서명해야 합니다.
 - **Ubuntu에서는 `.deb`를 쓰세요.** 요즘 Ubuntu는 AppImage로 된 Electron 앱의 샌드박스를 막아 켜지지 않을 수 있습니다.
 - 세 OS용은 GitHub Actions가 만듭니다. `package.json`의 `version`을 올리고 `v0.1.0`처럼 같은 판의 태그를 올리면 릴리스 초안에 붙습니다.
 - 아이콘은 게임의 로고 '쌓아 올린 섬'입니다. 원본은 게임 저장소의 `docs/logo`에 있고, 로고가 바뀌면 `assets/`의 SVG와 PNG도 함께 바꿉니다. macOS용(`icon-mac`)만 둘레에 여백이 있습니다.
