@@ -9,6 +9,7 @@ import { daysOf, openHistory } from '../core/history.ts'
 import { openTalks } from '../core/talks.ts'
 import { openTalks as localTalks } from '../engines/local/talks.ts'
 import { openPowers } from '../policy/powers.ts'
+import { ownerOnly } from './fake-program.ts'
 
 const SAID = [{ role: 'user', content: [{ type: 'text', text: '상자' }] }]
 function v1(t: TestContext) {
@@ -39,7 +40,7 @@ test('v1의 세션, 끝내지 못한 말, 지난 이야기, 권한, 일한 기�
   assert.deepEqual(fs.readdirSync(path.join(x.data, 'talks')).sort(), ['a.json', 'b.json', 'chat.json'])
   assert.deepEqual(openHistory(path.join(x.data, 'history.json')).list.map(h => [h.engine, h.end, h.model]), [['claude', 'done', 'opus'], ['lmstudio', 'error', 'x']])
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(x.data, 'powers.json'), 'utf8')), { [x.root]: ['write'] })
-  for (const f of ['talks/a.json', 'powers.json', 'history.json']) assert.equal(fs.statSync(path.join(x.data, f)).mode & 0o777, 0o600)
+  for (const f of ['talks/a.json', 'powers.json', 'history.json']) ownerOnly(fs.statSync(path.join(x.data, f)).mode)
   assert.match(x.out.join(), /기록 1개는 어느 AI의 것인지/)
   assert.match(x.out.join(), /대화 3개, 권한을 준 폴더 1개, 일한 기록 2개/)
 })

@@ -1,6 +1,7 @@
 // 설치와 로그인, 연결, 사용률을 살핀다. AI를 부르지 않으므로 토큰이 들지 않는다. 계정이나 요금제의 이름은 밖으로 주지 않는다
 import { execFile, spawn } from 'node:child_process'
 import readline from 'node:readline'
+import { launch } from '../../proc.ts'
 import type { Health, Limit, Link, ModelChoice } from '../types.ts'
 
 export interface Program { bin: string; env: Record<string, string>; cwd: string }
@@ -8,7 +9,8 @@ export interface Program { bin: string; env: Record<string, string>; cwd: string
 const LEAST = [2, 1, 352] // 설정의 자세한 규칙(값에 따른 승인)을 아는 첫 판
 
 const ran = ({ bin, env, cwd }: Program, args: string[]) => new Promise<{ out: string; missing: boolean }>(ok => {
-  execFile(bin, args, { cwd, env, timeout: 60_000, maxBuffer: 1e6 }, (e, out) => ok({ out: String(out ?? ''), missing: e?.code === 'ENOENT' || e?.code === 'EACCES' }))
+  const to = launch(bin, args, env)
+  execFile(to.bin, to.args, { cwd, env: to.env, windowsHide: true, timeout: 60_000, maxBuffer: 1e6 }, (e, out) => ok({ out: String(out ?? ''), missing: e?.code === 'ENOENT' || e?.code === 'EACCES' }))
 })
 
 export const stateOf = (s: string): Link['state'] | 'wait' =>
@@ -39,7 +41,8 @@ const KINDS: Record<string, Limit['kind']> = { session: 'session', weekly_all: '
 /** 일을 맡기지 않고 켜서 이것만 묻는다. AI를 부르지 않는다. 답하지 않으면 undefined */
 function inquire({ bin, env, cwd }: Program, request: { subtype: string; [k: string]: unknown }): Promise<any> {
   return new Promise(ok => {
-    const p = spawn(bin, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--strict-mcp-config', '--tools', '', '--no-session-persistence'], { cwd, env, stdio: ['pipe', 'pipe', 'ignore'] })
+    const to = launch(bin, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--strict-mcp-config', '--tools', '', '--no-session-persistence'], env)
+    const p = spawn(to.bin, to.args, { cwd, env: to.env, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
     const late = setTimeout(() => done(undefined), 20_000)
     function done(v: any): void {
       clearTimeout(late)

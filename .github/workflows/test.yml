@@ -1,0 +1,49 @@
+# 세 OS에서 시험한다. 문서만 바꾼 것은 돌리지 않는다
+name: 시험
+on:
+  push:
+    paths: ['**', '!docs/**', '!README.md', '!desktop/README.md'] # src의 .md는 AI에게 주는 지시라 시험한다
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  core:
+    name: 본체 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm test
+      - if: matrix.os == 'ubuntu-latest'
+        run: npm ci && npm run typecheck
+  desktop:
+    name: 데스크톱 앱 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: desktop
+      - if: runner.os == 'Linux' # Electron의 샌드박스가 쓰는 기능을 Ubuntu가 막아 둔다
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a npm test' || 'npm test' }}
+        working-directory: desktop

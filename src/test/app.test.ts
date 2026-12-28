@@ -12,17 +12,17 @@ import { BadConfig, readConfig } from '../config.ts'
 import { cut } from '../core/events.ts'
 import { openTalks } from '../core/talks.ts'
 import { BASIC, tellAccess, type Access } from '../policy/access.ts'
+import { fakeClaude, ownerOnly } from './fake-program.ts'
 import { fakeServer, KEY } from './fake-server.ts'
 
-const FAKE = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url)), MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
+const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const until = async <T>(f: () => T | undefined | false | null, what: string): Promise<T> => {
   for (let i = 0; i < 800; i++) { const v = f(); if (v) return v; await pause(10) }
   assert.fail(`시간 초과: ${what}`)
 }
 const temp = (t: TestContext) => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-app-'))); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d }
 function envOf(dir: string, url: string, more: Record<string, string> = {}): Record<string, string> {
-  const bin = path.join(dir, 'claude.sh')
-  fs.writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${FAKE}' "$@"\n`, { mode: 0o755 })
+  const bin = fakeClaude(dir)
   return { TESSERA_URL: url, TESSERA_KEY: KEY, ENGINE: 'claude', DASHBOARD_PORT: '0', CLAUDE_BIN: bin, WORK_DIR: path.join(dir, 'work'), MCP_FILE: path.join(dir, 'mcp.json'), ...more }
 }
 /** 대시보드에서 맞춤을 고른 것처럼 적는다 */
@@ -71,7 +71,7 @@ test('맡긴 일을 하고 답한다. 시작 신호가 먼저, 답이 마지막�
   assert.ok(!w.got.some(m => m.op === 'plan') && !JSON.stringify(w.got).includes('limits'), '사용량을 서버로 보내지 않는다')
   assert.doesNotMatch(JSON.stringify([tools, plan]), /secret/)
   const file = path.join(data, 'talks', `${a}.json`)
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  ownerOnly(fs.statSync(file).mode)
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).left, undefined)
 })
 
@@ -238,7 +238,7 @@ test('주인이 고친 지시: 다음 말부터 쓰고, 이어 하는 대화에�
   assert.deepEqual(first.added, { ko: tellAccess(BASIC).trim(), en: tellAccess(BASIC, 'en').trim() })
 
   assert.equal((await call('prompt', { name: 'work', text: '너는 고양이다.\r\n짧게.' })).code, 200)
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  ownerOnly(fs.statSync(file).mode)
   assert.equal(await told(), '너는 고양이다.\n짧게.' + tellAccess(BASIC))
   assert.ok((await told({ open: true })).startsWith('# Tessera 비서 · 채팅'), '채팅의 지시는 그대로다')
   w.say('둘', a)
@@ -288,7 +288,7 @@ test('일하는 중에 언어가 바뀌면 그 말부터 따르고, 쉬는 대�
 test('시간 제한을 넘으면 멈추고, AI의 오류는 안내로 알린다', async t => {
   const { w, dir, end } = await open(t, { TIMEOUT_MIN: '1' })
   assert.throws(() => readConfig(envOf(dir, w.url, { TIMEOUT_MIN: '0' })), BadConfig)
-  fs.writeFileSync(path.join(dir, 'claude.sh'), `#!/bin/sh\nexport FAKE_SCENE=fail\nexec '${process.execPath}' '${FAKE}' "$@"\n`)
+  fakeClaude(dir, { FAKE_SCENE: 'fail' })
   const a = w.say('안 되는 일')
   await end(a, /^오류가 나서 끝내지 못했습니다\.\n한도를 다 썼습니다/)
   assert.equal(w.all('say', a).at(-1).sys, true)
@@ -379,10 +379,11 @@ test('설정이 틀리면 무엇을 고칠지 알린다. 기본 엔진은 없다
   const own = path.join(dir, 'own.json')
   fs.writeFileSync(own, '{"permissions":{}}')
   assert.equal(read({ CLAUDE_SETTINGS_FILE: own })().settings, own)
-  assert.equal(fs.statSync(read({})().settings).mode & 0o777, 0o600)
+  ownerOnly(fs.statSync(read({})().settings).mode)
 })
 
-test('켜고 끄기: 키를 기록에 남기지 않고, 끄면 서버에 알리고 0으로 끝난다', async t => {
+// Windows에는 부탁하는 신호가 없어 시험할 수 없다. Ctrl+C는 SIGINT로 온다
+test('켜고 끄기: 키를 기록에 남기지 않고, 끄면 서버에 알리고 0으로 끝난다', { skip: process.platform === 'win32' }, async t => {
   const dir = temp(t), w = await fakeServer()
   t.after(() => w.close())
   const p = spawn(process.execPath, [MAIN], { env: { PATH: process.env.PATH, HOME: process.env.HOME, ...envOf(dir, w.url) } }), exit = new Promise(ok => p.on('exit', ok))

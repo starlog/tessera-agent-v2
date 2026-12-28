@@ -1,6 +1,7 @@
 // 켜 둔 claude 하나. 줄마다 JSON으로 말하고 듣는다(claude -p --input-format stream-json)
 import { spawn } from 'node:child_process'
 import readline from 'node:readline'
+import { GROUP, killTree, launch } from '../../proc.ts'
 import type { Usage } from '../types.ts'
 
 export interface Ears {
@@ -25,14 +26,13 @@ const WAIT = 3000 // 문맥의 크기를 알려 줄 때까지, 그리고 스스�
 export const unhook = (s: string): string => s.replace(/(?<![A-Za-z0-9._%+-])@(?=\S)|@(?=[^A-Za-z0-9\s])/g, '@ ')
 
 export function startAgent(bin: string, args: string[], { cwd, env }: { cwd: string; env: Record<string, string> }) {
-  const p = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: true })
+  const to = launch(bin, args, env), p = spawn(to.bin, to.args, { cwd, env: to.env, stdio: ['pipe', 'pipe', 'pipe'], ...GROUP })
   let ears: Ears | null = null, done: ((h: Heard) => void) | null = null
   let out: string[] = [], held = '', bad: string | null = null, err = ''
   let sent = 0, seen = 0 // 보낸 말과 claude가 받았다고 알린 말의 수. 같아야 모두 답한 것이다
   let asking: NodeJS.Timeout | null = null, dead = false
 
   const put = (o: object) => { if (!dead) p.stdin.write(JSON.stringify(o) + '\n') }
-  const signal = (s: NodeJS.Signals) => { if (p.pid && p.exitCode === null && p.signalCode === null) try { process.kill(-p.pid, s) } catch { /* 이미 끝남 */ } } // claude가 켠 도구까지 끈다
   function settle(h: Heard): void {
     if (asking) clearTimeout(asking)
     asking = null
@@ -90,7 +90,7 @@ export function startAgent(bin: string, args: string[], { cwd, env }: { cwd: str
       if (m.is_error) {
         bad = String(m.result || m.errors?.join('\n') || m.subtype)
         p.stdin.end() // 꺼지면 settle한다
-        setTimeout(() => signal('SIGKILL'), WAIT).unref()
+        setTimeout(() => killTree(p, 'SIGKILL'), WAIT).unref()
         return
       }
       bad = null
@@ -132,11 +132,11 @@ export function startAgent(bin: string, args: string[], { cwd, env }: { cwd: str
     /** 스스로 끝내게 하고, 안 되면 끈다 */
     end(): void {
       p.stdin.end()
-      setTimeout(() => signal('SIGKILL'), WAIT).unref()
+      setTimeout(() => killTree(p, 'SIGKILL'), WAIT).unref()
     },
     kill(): void {
-      signal('SIGTERM')
-      setTimeout(() => signal('SIGKILL'), WAIT).unref()
+      killTree(p, 'SIGTERM') // claude가 켠 도구까지 끈다
+      setTimeout(() => killTree(p, 'SIGKILL'), WAIT).unref()
     },
   }
 }
