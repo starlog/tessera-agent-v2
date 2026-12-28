@@ -23,6 +23,8 @@ export async function sealed() {
 
 export function openConnection(dir) {
   const FILE = path.join(dir, 'connection.json')
+  /** 앱에서 고른 claude. 비어 있으면 저절로 찾는다 */
+  const claude = () => { const v = loadJson(FILE)?.claude; return typeof v === 'string' ? v : '' }
   async function saved() {
     const o = loadJson(FILE)
     if (typeof o?.url !== 'string' || typeof o.key !== 'string') return null
@@ -34,10 +36,13 @@ export function openConnection(dir) {
 
   return {
     load,
+    claude,
+    /** 본체가 켤 claude를 적는 칸. 환경 변수, 앱에서 고른 것, .env의 차례다 */
+    bin: (mine = claude()) => process.env.CLAUDE_BIN?.trim() || mine || dotenv().CLAUDE_BIN?.trim() || '',
     /** 본체에 줄 환경 변수 */
-    env: ({ url, key }) => ({ ...dotenv(), ...process.env, TESSERA_URL: url, TESSERA_KEY: key }),
+    env({ url, key }) { return { ...dotenv(), ...process.env, TESSERA_URL: url, TESSERA_KEY: key, CLAUDE_BIN: this.bin() } },
     /** 키를 비우면 같은 서버일 때만 앞의 것을 그대로 쓴다 */
-    async save(a) {
+    async save(a, bin = claude()) {
       const text = typeof a?.url === 'string' ? a.url.trim() : '', now = await load()
       let url
       try { url = new URL(text) } catch { throw new BadConnection('badUrl') }
@@ -47,7 +52,7 @@ export function openConnection(dir) {
       if (!key) throw new BadConnection('needKey')
       if (!/^[\x21-\x7e]{8,500}$/.test(key)) throw new BadConnection('badKey')
       const lock = await sealed()
-      saveJson(FILE, { url: url.href, ...(lock ? { key: (await safeStorage.encryptStringAsync(key)).toString('base64') } : { key, plain: true }) })
+      saveJson(FILE, { url: url.href, ...(lock ? { key: (await safeStorage.encryptStringAsync(key)).toString('base64') } : { key, plain: true }), ...(bin && { claude: bin }) })
     },
   }
 }

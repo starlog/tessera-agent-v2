@@ -12,6 +12,7 @@ h1{font-size:24px;line-height:1.25;margin:0}p{margin:0}.soft,header label{color:
 input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--rule);border-radius:6px}
 input{width:100%;min-height:44px;padding:8px 10px}select{min-height:36px;padding:4px 8px;font-size:14px}
 button{min-height:44px;padding:8px 24px;background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+#claude{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:16px;font-size:14px}#where{flex:1 1 200px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--soft)}#where.err{color:var(--red)}button.plain{min-height:36px;padding:4px 12px;font-size:14px;font-weight:400;background:none;border-color:var(--rule);color:inherit}
 #notes{display:grid;gap:4px;margin-bottom:20px}#said{color:var(--red);margin-bottom:14px}
 </style></head><body>
 <header><h1 data-word="title"></h1><label><span data-word="language"></span> <select id="lang"></select></label></header>
@@ -19,6 +20,7 @@ button{min-height:44px;padding:8px 24px;background:var(--blue);border-color:var(
 <form id="form">
 <label><span data-word="url"></span><input id="url" autocomplete="off" spellcheck="false" placeholder="https://" autofocus></label>
 <label><span data-word="key"></span><input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+<div id="claude"><span data-word="claude"></span><code id="where"></code><button type="button" id="pick" class="plain" data-word="pick"></button><button type="button" id="auto" class="plain" data-word="auto" hidden></button></div>
 <div id="notes" class="soft"><p id="store"></p><p id="env" data-word="env" hidden></p><p id="restart" data-word="restart" hidden></p></div>
 <p id="said" role="alert" hidden></p>
 <button id="save" data-word="save"></button>

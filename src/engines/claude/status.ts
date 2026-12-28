@@ -16,9 +16,15 @@ const ran = ({ bin, env, cwd }: Program, args: string[]) => new Promise<{ out: s
 export const stateOf = (s: string): Link['state'] | 'wait' =>
   /connected/i.test(s) && !/not connected|disconnected/i.test(s) ? 'on' : /auth/i.test(s) ? 'login' : /pending|not checked/i.test(s) ? 'wait' : 'off'
 
+/** Claude Code의 판. 없거나 다른 프로그램이면 undefined */
+export async function versionOf(at: Program): Promise<number[] | undefined> {
+  const v = await ran(at, ['--version'])
+  return v.missing ? undefined : /^(\d+)\.(\d+)\.(\d+).*Claude Code/m.exec(v.out)?.slice(1).map(Number)
+}
+
 export async function check(at: Program): Promise<Health> {
-  const v = await ran(at, ['--version']), n = /(\d+)\.(\d+)\.(\d+)/.exec(v.out)?.slice(1).map(Number)
-  if (v.missing || !n) return { ok: false, login: 'missing', why: 'claude를 찾을 수 없습니다. Claude Code를 설치하거나 bin에 경로를 적으세요' }
+  const n = await versionOf(at)
+  if (!n) return { ok: false, login: 'missing', why: 'claude를 찾을 수 없습니다. Claude Code를 설치하세요. 설치했다면 .env의 CLAUDE_BIN에 경로를 적거나, 데스크톱 앱의 ‘연결 바꾸기’에서 고르세요' }
   const i = n.findIndex((x, k) => x !== LEAST[k])
   if (i >= 0 && n[i]! < LEAST[i]!) return { ok: false, login: 'old', why: `Claude Code가 오래됐습니다. claude update로 ${LEAST.join('.')} 이상으로 올리세요. 그 전에는 승인 규칙이 다르게 동작할 수 있습니다` }
 

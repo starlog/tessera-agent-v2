@@ -10,6 +10,7 @@ import { plain } from '../../policy/foreign.ts'
 import { safeEnv } from '../env.ts'
 import { notesOf } from '../notes.ts'
 import type { Engine, EngineHome, EngineKind, Events, Job, Reach, Result, ToolResult } from '../types.ts'
+import { findClaude } from './find.ts'
 import { startAgent, type Agent, type Ears } from './agent.ts'
 import { check, limits, modelsOf, stateOf, type Program } from './status.ts'
 
@@ -62,7 +63,7 @@ export const claudeKind: EngineKind = {
       note: '켜 둔 동안 이어서 말하면 답이 빨리 시작하고 문맥이 천천히 찹니다. 대신 이 컴퓨터의 메모리를 더 씁니다. 세계의 채팅에는 적용되지 않습니다.',
     },
   ],
-  models: o => modelsOf({ bin: String(o.bin || 'claude'), env: safeEnv(), cwd: os.tmpdir() }),
+  models: o => modelsOf({ bin: findClaude(String(o.bin ?? '')), env: safeEnv(), cwd: os.tmpdir() }),
   tidy(o) {
     const warm = Number(o.warm ?? 5)
     if (![0, 5, 10, 30].includes(warm)) throw new Error('켜 둘 시간을 목록에서 고르세요')
@@ -73,7 +74,7 @@ export const claudeKind: EngineKind = {
 export function claude({ dir, options, settings }: EngineHome): Engine {
   const text = (k: string) => (typeof options[k] === 'string' ? options[k].trim() : '')
   const count = (k: string, or: number, most: number) => { const n = Number(options[k] ?? or); return Number.isFinite(n) ? Math.min(most, Math.max(0, n)) : or }
-  const binOf = () => text('bin') || 'claude'
+  const binOf = () => findClaude(text('bin')) // 부를 때마다 찾는다. 켜 둔 동안 설치하거나 옮길 수 있다
   const warmFor = () => count('warm', 5, 60) * 60_000 // 답한 뒤 켜 두는 시간(분). 이어서 말하면 도구 목록이 문맥에 다시 쌓이지 않는다
   const most = count('keep', 2, 10) // 켜 둘 수
   const env = { ...safeEnv(), MCP_TOOL_TIMEOUT: String(20 * 60_000), ...QUIET } // 승인을 오래 기다릴 수 있다

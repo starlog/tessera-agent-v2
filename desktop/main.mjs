@@ -3,8 +3,12 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell, utilityProce
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { findClaude } from '../src/engines/claude/find.ts'
+import { versionOf } from '../src/engines/claude/status.ts'
+import { safeEnv } from '../src/engines/env.ts'
 import { OPEN } from '../src/words.ts'
 import { BadConnection, openConnection, sealed } from './connection.mjs'
+import { fillPath } from './path.mjs'
 import { wordsOf } from './words.mjs'
 
 const CORE = fileURLToPath(new URL('./core.mjs', import.meta.url)), SLOWEST = 10_000
@@ -62,22 +66,33 @@ function show() {
 }
 
 // ---------- 연결할 곳을 묻는 창 ----------
+/** 이 화면에서 고른 claude. 연결을 누를 때 저장한다. 비밀번호가 없는 대시보드에서는 고르지 못하게 한다. 다른 사용자가 제 프로그램을 켜게 할 수 있다 */
+let chosen = ''
 function ask() {
   if (setup) return setup.focus()
-  setup = new BrowserWindow({ width: 560, height: 560, minWidth: 380, minHeight: 420, title: 'Tessera', webPreferences: { ...SAFE, preload: fileURLToPath(new URL('./setup-preload.cjs', import.meta.url)) } })
+  chosen = connection.claude()
+  setup = new BrowserWindow({ width: 560, height: 620, minWidth: 380, minHeight: 420, title: 'Tessera', webPreferences: { ...SAFE, preload: fileURLToPath(new URL('./setup-preload.cjs', import.meta.url)) } })
   setup.on('closed', () => { setup = null; if (!core && !origin) app.quit() }) // 적지 않고 닫으면 할 일이 없다
   void setup.loadFile(fileURLToPath(new URL('./setup.html', import.meta.url)))
 }
 /** 연결 화면이 부른 것만 듣는다. 키는 화면으로 돌려주지 않는다 */
 const hear = (name, f) => ipcMain.handle(name, (e, a) => { if (!setup || e.sender !== setup.webContents) throw new Error('모르는 창입니다'); return f(a) })
 async function info() {
-  const now = await connection.load()
-  return { url: now?.url ?? '', hasKey: !!now?.key, from: now?.from ?? '', running: !!core, sealed: await sealed(), lang: spoken(), words: wordsOf(spoken()), names: Object.fromEntries(OPEN.map(x => [x, NAMES[x] ?? x])) }
+  const now = await connection.load(), found = findClaude(connection.bin(chosen))
+  return { claude: fs.existsSync(found) ? found : '', picked: !!chosen, url: now?.url ?? '', hasKey: !!now?.key, from: now?.from ?? '', running: !!core, sealed: await sealed(), lang: spoken(), words: wordsOf(spoken()), names: Object.fromEntries(OPEN.map(x => [x, NAMES[x] ?? x])) }
 }
 hear('setup:info', info)
 hear('setup:speak', async to => { if (OPEN.includes(to)) await speak(to); return info() })
+hear('setup:pick', async how => {
+  if (how === 'auto') { chosen = ''; return info() }
+  const { canceled, filePaths: [file] } = await dialog.showOpenDialog(setup, { properties: ['openFile', 'showHiddenFiles', 'dontAddToRecent'], ...(process.platform === 'win32' && { filters: [{ name: 'Claude Code', extensions: ['exe', 'cmd'] }] }) })
+  if (canceled || !file) return info()
+  if (!await versionOf({ bin: findClaude(file), env: safeEnv(), cwd: app.getPath('userData') })) return { bad: 'notClaude' } // 로그인이나 판이 오래된 것은 대시보드가 알린다
+  chosen = file
+  return info()
+})
 hear('setup:save', async a => {
-  try { await connection.save(a) } catch (e) {
+  try { await connection.save(a, chosen) } catch (e) {
     if (!(e instanceof BadConnection)) console.error('연결을 저장하지 못했습니다:', e.message)
     return { bad: e instanceof BadConnection ? e.message : 'failed' }
   }
@@ -157,6 +172,6 @@ else {
     session.defaultSession.setPermissionRequestHandler((_, what, done, d) => done(ok(what, d.requestingUrl)))
     session.defaultSession.setPermissionCheckHandler((_, what, from) => ok(what, from))
     menu()
-    void start()
+    void fillPath().then(start)
   })
 }
