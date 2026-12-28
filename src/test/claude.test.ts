@@ -9,7 +9,7 @@ import { openBridge } from '../core/bridge.ts'
 import { openBrain } from '../core/brain.ts'
 import { unhook } from '../engines/claude/agent.ts'
 import { claude, claudeKind } from '../engines/claude/index.ts'
-import { modelsOf } from '../engines/claude/status.ts'
+import { check, modelsOf } from '../engines/claude/status.ts'
 import type { Events, Job, Link, Reach, Usage } from '../engines/types.ts'
 import { contract } from './contract.ts'
 import { fakeClaude, ownerOnly, tempDir } from './fake-program.ts'
@@ -196,7 +196,10 @@ test('모델 목록은 Claude Code에 묻는다. 계정은 넘기지 않고, 이
   const d = await desk(t), at = (more: Record<string, string> = {}) => ({ bin: program(d.dir, more), env: { PATH: process.env.PATH! }, cwd: d.dir })
   assert.deepEqual(await modelsOf(at()), [{ id: '', name: 'Claude Code의 기본 모델 (Big 2)' }, { id: 'big', name: 'Big 2', about: 'claude-big-2' }, { id: 'claude-big-1', name: 'Big 1', about: 'claude-big-1' }])
   await assert.rejects(modelsOf(at({ FAKE_NOMODELS: '1' })), /목록을 받지 못했습니다/)
-  await assert.rejects(modelsOf({ ...at(), bin: '/없는/claude' }), /목록을 받지 못했습니다/)
+  const text = path.join(d.dir, 'claude.txt')
+  fs.writeFileSync(text, 'x', { mode: 0o755 }) // 실행 파일이 아니다. Windows에서는 켜자마자 던진다
+  for (const bin of ['/없는/claude', text]) await assert.rejects(modelsOf({ ...at(), bin }), /목록을 받지 못했습니다/)
+  assert.equal((await check({ ...at(), bin: text })).login, 'missing')
   // .env에 적은 bin으로 묻는다
   const b = openBrain({ kinds: { claude: claudeKind }, file: path.join(d.dir, 'engine.json'), home: () => ({ dir: d.data }), first: { engine: 'claude', options: { bin: program(d.dir) } } })
   assert.equal((await b.models('claude', { model: '' })).length, 3)

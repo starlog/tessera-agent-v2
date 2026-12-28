@@ -10,7 +10,8 @@ const LEAST = [2, 1, 352] // 설정의 자세한 규칙(값에 따른 승인)을
 
 const ran = ({ bin, env, cwd }: Program, args: string[]) => new Promise<{ out: string; missing: boolean }>(ok => {
   const to = launch(bin, args, env)
-  execFile(to.bin, to.args, { cwd, env: to.env, windowsHide: true, timeout: 60_000, maxBuffer: 1e6 }, (e, out) => ok({ out: String(out ?? ''), missing: e?.code === 'ENOENT' || e?.code === 'EACCES' }))
+  // Windows는 실행 파일이 아닌 것을 켜면 바로 던진다
+  try { execFile(to.bin, to.args, { cwd, env: to.env, windowsHide: true, timeout: 60_000, maxBuffer: 1e6 }, (e, out) => ok({ out: String(out ?? ''), missing: e?.code === 'ENOENT' || e?.code === 'EACCES' })) } catch { ok({ out: '', missing: true }) }
 })
 
 export const stateOf = (s: string): Link['state'] | 'wait' =>
@@ -46,7 +47,7 @@ const KINDS: Record<string, Limit['kind']> = { session: 'session', weekly_all: '
 
 /** 일을 맡기지 않고 켜서 이것만 묻는다. AI를 부르지 않는다. 답하지 않으면 undefined */
 function inquire({ bin, env, cwd }: Program, request: { subtype: string; [k: string]: unknown }): Promise<any> {
-  return new Promise(ok => {
+  return new Promise<any>(ok => {
     const to = launch(bin, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--strict-mcp-config', '--tools', '', '--no-session-persistence'], env)
     const p = spawn(to.bin, to.args, { cwd, env: to.env, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
     const late = setTimeout(() => done(undefined), 20_000)
@@ -65,7 +66,7 @@ function inquire({ bin, env, cwd }: Program, request: { subtype: string; [k: str
       if (m?.type === 'control_response' && m.response?.request_id === 'ask') done(m.response.response)
     })
     for (const [request_id, r] of [...(request.subtype === 'initialize' ? [] : [['start', { subtype: 'initialize' }]]), ['ask', request]]) p.stdin.write(JSON.stringify({ type: 'control_request', request_id, request: r }) + '\n')
-  })
+  }).catch(() => undefined) // 켤 수 없는 파일이다
 }
 
 export async function limits(at: Program): Promise<Limit[]> {
