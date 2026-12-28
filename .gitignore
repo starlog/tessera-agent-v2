@@ -1,7 +1,14 @@
 node_modules/
 desktop/build/
 desktop/dist/
-.env
-mcp.json
+# 열쇠가 든 파일과 그 사본
+.env*
+!.env.example
+mcp.json*
 *.link.json
 .DS_Store
+# 내보낸 자료와 백업
+*.csv
+*.xls
+*.xlsx
+backup/

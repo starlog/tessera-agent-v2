@@ -7,6 +7,7 @@ import { BadFile, type openFiles, type Powers } from '../files.ts'
 import type { Access } from '../policy/access.ts'
 import type { Asker, Gate } from '../policy/gate.ts'
 import type { ReadRules } from '../policy/read-rules.ts'
+import { redact } from '../policy/redact.ts'
 import { ServerError, type TalkServer } from '../protocol/server.ts'
 import { BadInput } from '../schema.ts'
 import { tools as all } from '../tools/index.ts'
@@ -48,8 +49,23 @@ export interface ToolboxOptions {
 const fail = (text: string, refused = false): ToolResult => ({ content: [{ type: 'text', text }], error: true, ...(refused && { refused }) })
 const told = (e: unknown): e is Error => [BadTool, BadInput, BadCraft, BadFile, ServerError].some(X => e instanceof X)
 
+/** 글과 숫자를 하나씩 본다. JSON으로 이어 붙이면 줄바꿈이 \\n으로 바뀌어 바로 뒤의 비밀 값을 놓친다 */
+const secretIn = (v: unknown): boolean =>
+  typeof v === 'string' || typeof v === 'number' ? redact(v) !== String(v) : !!v && typeof v === 'object' && Object.entries(v).some(([k, x]) => secretIn(k) || secretIn(x))
+
+/** 도구가 서버로 보내는 글을 모두 여기서 본다. 묻지 않고 하는 일에도 건다. 올리는 파일의 내용은 보지 않는다 */
+export function careful(server: TalkServer): TalkServer {
+  const check = (...sent: unknown[]) => { if (secretIn(sent)) throw new BadTool('토큰, 비밀 열쇠, 주민등록번호, 카드 번호로 보이는 값이 들어 있어 서버로 보내지 않았습니다. 그 값을 빼고 다시 하세요. 값은 되풀이해 적지 마세요') }
+  return {
+    async make(does, args, ms) { check(args); return server.make(does, args, ms) },
+    async upload(kind, bytes, name, more) { check(name, more); return server.upload(kind, bytes, name, more) },
+    asset: file => server.asset(file),
+    ask: q => server.ask(q), // 승인 문이 먼저 본다
+  }
+}
+
 export function openToolbox(o: ToolboxOptions) {
-  const memory = newMemory(), tools = o.tools ?? all
+  const memory = newMemory(), server = careful(o.server), tools = o.tools ?? all
   let job: ToolJob | null = null, handed = false, link: ReturnType<Bridge['add']> | null = null
   /** AI에게 줄 글의 언어 */
   const tongue = (now = job) => tongueOf(now?.lang?.())
@@ -74,7 +90,7 @@ export function openToolbox(o: ToolboxOptions) {
       now.onCall?.(tool, input)
       await o.before?.()
       const lang = now.lang?.() ?? 'ko'
-      const ctx: ToolContext = { server: o.server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, tr: (key, ...v) => t(lang, key, ...v), tongue: tongueOf(lang), ai: (key, ...v) => ai(tongueOf(lang), key, ...v), handedOver: () => { handed = true } }
+      const ctx: ToolContext = { server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, tr: (key, ...v) => t(lang, key, ...v), tongue: tongueOf(lang), ai: (key, ...v) => ai(tongueOf(lang), key, ...v), handedOver: () => { handed = true } }
       const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal, lang, onWait: now.onWait }
       const ready = await tool.open(input, ctx)
       try { await o.gate.pass(tool, ready, to) } catch (e) {
