@@ -8,6 +8,6 @@ const APP = ['main.mjs', 'core.mjs', 'connection.mjs', 'path.mjs', 'words.mjs', 
 
 fs.rmSync(OUT, { recursive: true, force: true })
 const copy = f => fs.cpSync(path.join(ROOT, f), path.join(OUT, f), { recursive: true, filter: at => path.relative(ROOT, at) !== path.join('src', 'test') && path.basename(at) !== '.DS_Store' })
-for (const f of ['src', 'settings.json', ...APP.map(f => `desktop/${f}`)]) copy(f)
+for (const f of ['src', 'settings.json', 'LICENSE', ...APP.map(f => `desktop/${f}`)]) copy(f)
 const { version, description } = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop/package.json'), 'utf8'))
-fs.writeFileSync(path.join(OUT, 'package.json'), JSON.stringify({ name: 'tessera-agent', productName: 'Tessera Agent', version, description, author: 'starlog', homepage: 'https://github.com/starlog/tessera-agent-v2', private: true, type: 'module', main: 'desktop/main.mjs' }, null, 2) + '\n')
+fs.writeFileSync(path.join(OUT, 'package.json'), JSON.stringify({ name: 'tessera-agent', productName: 'Tessera Agent', version, description, author: 'starlog', homepage: 'https://github.com/starlog/tessera-agent-v2', license: 'MIT', private: true, type: 'module', main: 'desktop/main.mjs' }, null, 2) + '\n')

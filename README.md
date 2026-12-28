@@ -95,3 +95,6 @@ npm test
 npm install
 npm run typecheck
 ```
+
+## 라이선스
+[MIT](LICENSE)
