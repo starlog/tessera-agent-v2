@@ -19,7 +19,7 @@
       "dmg"
     ],
     "category": "public.app-category.productivity",
-    "icon": "assets/icon.png",
+    "icon": "assets/icon-mac.png",
     "identity": "-",
     "notarize": false
   },
