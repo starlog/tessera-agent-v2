@@ -11,6 +11,7 @@ import { shelf } from '../engines/local/shelf.ts'
 import { EN } from '../prompts/en.ts'
 import { tellAccess } from '../policy/access.ts'
 import { redact } from '../policy/redact.ts'
+import { makeModel } from '../craft/craft.mjs'
 import { bodyPart, groupsOf, HELP, helpOf, scriptPart } from '../tools/crafthelp.mjs'
 import { tools } from '../tools/index.ts'
 import { LANGS } from '../words.ts'
@@ -162,4 +163,12 @@ test('입력 검사의 오류는 칸의 이름을 문장 밖에 둔다', () => {
 test('서버가 영어로 옮긴 글은 한국어 이름이 들어 있어도 뒤집지 않는다', () => {
   for (const s of ["contents[0]: There is no '나의 노트' in the contents. Check the names with object_read", 'There is no such material set. You can use: 두리의 색', "contents[0]: There is no 'P2의 메모' in the contents. Check the names with object_read", 'There is no such material set. You can use: P1의 색', "There is no 'P2의 memo' in the contents"]) assert.equal(aiSay('en', s), s)
   assert.equal(aiSay('en', '0번 모양의 at'), 'at of shape 0'); assert.equal(aiSay('en', 'morph의 to'), 'to of morph')
+  for (const [a, b] of [['0번 모양의 round: 0~100의 수입니다', 'round of shape 0: a number 0~100'], ['0번 층의 alpha: 0~1의 수입니다', 'alpha of layer 0: a number 0~1'], ['0번 모양의 repeat의 step: -64~64의 수 3개입니다', 'step of repeat of shape 0: 3 numbers, each -64~64'], ['0번 모양: outline의 선이 서로 엇갈립니다', 'shape 0: the lines of outline cross each other']] as const) assert.equal(aiSay('en', a), b)
+})
+
+test('만들고 나서 붙이는 말(notes)은 값이 채워져 있어도 영어로 준다', () => {
+  const box = { shape: 'box', size: [1, 1, 1] }
+  const { notes } = makeModel({ materials: { a: { color: '#ffffff' }, p: { color: '#ffffff', tile: 2 } }, shapes: [{ ...box, mat: 'p' }] })
+  assert.ok(notes!.length >= 2, JSON.stringify(notes))
+  for (const n of notes!) { assert.match(n, HANGUL); assert.doesNotMatch(ai('en', n), HANGUL); assert.equal(ai('ko', n), n) }
 })

@@ -636,6 +636,26 @@ test('파일도 묻고 허용이면 읽기, 쓰기, 지우기마다 대시보드
   assert.equal((await read(path.join(w.yard, 'b.txt'))).ok, false)
 })
 
+test('안 될 파일 일은 묻지 않고 거절한다. 읽기도 묻는 폴더이면 old가 있는지 미리 말하지 않는다', async t => {
+  const w = await room(t), file = path.join(w.yard, 'a.txt')
+  w.can = ['write', 'delete']
+  w.ask = ['write', 'delete']
+  fs.writeFileSync(file, '가나가')
+  assert.match(await w.say('file_delete', { path: path.join(w.yard, 'none') }), /파일이 없습니다/)
+  assert.match(await w.say('file_delete', { path: w.yard }), /폴더 전체는/)
+  assert.match(await w.say('file_edit', { path: file, old: '다', new: '' }), /old가 파일에 없습니다/)
+  assert.match(await w.say('file_edit', { path: file, old: '가', new: '' }), /old가 2곳에/)
+  assert.match(await w.say('file_write', { path: w.yard, content: '' }), /파일의 경로를/)
+  assert.deepEqual([w.asked.length, fs.readFileSync(file, 'utf8')], [0, '가나가'])
+  w.ask = ['read', 'write', 'delete']
+  w.decide = false
+  assert.match(await w.say('file_edit', { path: file, old: '다', new: '' }), /거절함/)
+  assert.equal(w.asked.length, 1)
+  w.decide = true
+  await w.say('file_edit', { path: file, old: '나', new: '다' })
+  assert.equal(fs.readFileSync(file, 'utf8'), '가다가')
+})
+
 test('폴더마다, 일마다 따로 묻는다', async t => {
   const w = await room(t), file = path.join(w.yard, 'a.txt'), link = path.join(w.yard, 'link')
   w.can = ['write', 'delete']

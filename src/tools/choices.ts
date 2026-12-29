@@ -2,8 +2,8 @@ import type { TalkServer } from '../protocol/server.ts'
 import { BadTool } from './tool.ts'
 
 const known = (table: object, given: string): boolean => {
-  const s = given.trim()
-  return !!s && Object.entries(table).some(([key, label]) => key === s || [String(label), String(label).split(' · ')[0], String(label).split(': ')[0]].includes(s))
+  const s = given.trim().toLowerCase()
+  return !!s && Object.entries(table).some(([key, label]) => key.toLowerCase() === s || [String(label), String(label).split(' · ')[0], String(label).split(': ')[0]].some(x => x?.toLowerCase() === s))
 }
 
 /** 목록에 없는 이름이면 승인을 묻지 않고 목록과 함께 돌려보낸다. 어차피 안 될 일에 주인이 단추를 누르지 않게 한다.

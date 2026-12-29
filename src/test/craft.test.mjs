@@ -26,7 +26,7 @@ test('신발: 도형을 왼발의 점과 면으로 풀고, 딱딱한 것은 따�
   for (const [a, re] of [[{ kind: 'shoes', shapes: [] }, /왼발/], [{ ...spec, left: [sole] }, /함께/], [{ kind: 'shoes', left: [sole] }, /모두/], [{ ...spec, type: 'flats' }, /type/], [{ ...spec, heel: '높게' }, /heel/], [{ kind: 'shoes', shapes: [{ shape: 'box', size: [5, 5, 5] }] }, /1m/], [{ kind: 'shoes', shapes: [{ ...sole, mat: '없음' }] }, /materials/], [{ kind: 'shoes', shapes: [{ shape: 'mesh', points: [[0, 0, 0]], faces: [[0, 1, 2]] }] }, /faces/], [{ kind: 'shoes', shapes: [{ shape: 'sphere', size: [.1, .1, .1], at: [.05, .05, 0], seg: 96, repeat: { count: 9 } }] }, /40,000/]]) assert.throws(() => makeShoes(a, pics), e => e instanceof BadCraft && re.test(e.message), String(re));
   // 부품 파일을 흉내 내어 갑피(첫 그림)만 바뀌는지 본다
   const chunks = []; let o = 0; const put = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), r = [o, a.length]; chunks.push(b, Buffer.alloc((4 - b.length % 4) % 4)); o += b.length + 3 & ~3; return r; }, tri = tex => ({ count: 3, pos: put(new Float32Array([.04, .02, 0, .06, .02, 0, .05, .08, .1])), nor: put(new Int8Array([127, 0, 0, 127, 0, 0, 127, 0, 0])), uv: put(new Float32Array([0, 0, 1, 0, 0, 1])), joints: put(new Uint8Array(12)), weights: put(new Uint8Array(12)), index: put(new Uint16Array([0, 1, 2])), solid: 3, mat: { color: [1, 1, 1, 1], tex } }), old = Buffer.from('밑창 그림 그대로'), head = { v: 1, part: 'shoes', foot: { slope: .2 }, info: {}, prims: [tri(0), tri(1)], tex: [put(Buffer.from('옛 갑피')), put(old)] }; let t = Buffer.from(JSON.stringify(head)); t = Buffer.concat([t, Buffer.alloc((4 - t.length % 4) % 4, 32)]); const h = Buffer.alloc(4); h.writeUInt32LE(t.length);
-  const r = read(makeClothes(Buffer.concat([h, t, ...chunks]), { name: '점', front: { background: '#884466' } }).bytes); assert.deepEqual(r.j.foot, { slope: .2 }, '굽이 남는다'); assert.equal(Buffer.from(r.at(Uint8Array, r.j.tex[0])).toString('latin1', 1, 4), 'PNG'); assert.equal(Buffer.from(r.at(Uint8Array, r.j.tex[1])).toString(), '밑창 그림 그대로');
+  const r = read(makeClothes(Buffer.concat([h, t, ...chunks]), { name: '점', front: { background: '#884466' } }).bytes); assert.deepEqual(r.j.foot, { slope: .2 }, '굽이 남는다'); assert.throws(() => makeClothes(Buffer.concat([h, t, ...chunks]), { front: { size: 512, background: '#884466' } }), /size를 적지 않습니다/); assert.equal(Buffer.from(r.at(Uint8Array, r.j.tex[0])).toString('latin1', 1, 4), 'PNG'); assert.equal(Buffer.from(r.at(Uint8Array, r.j.tex[1])).toString(), '밑창 그림 그대로');
 });
 
 test('장신구: 줄과 펜던트, 모양을 서버의 형식으로 풀고, 펜던트는 늘 딱딱하고, 재질을 모두 보낸다', async () => {
@@ -67,7 +67,7 @@ test('나뭇결은 모양의 긴 쪽으로 흐르고, grain으로 정할 수 있
   assert.equal(along(uv({ size: [1, 1, 1] }, wood), 2, 1), false, '긴 쪽이 없으면 가로'); assert.equal(along(uv(leg, { finish: 'brick' }), 2, 1), false); assert.equal(along(uv(leg, { finish: 'brushed_steel' }), 2, 1), false); assert.equal(along(uv(leg, { finish: 'brushed_steel', grain: 'up' }), 2, 1), true);
   assert.equal(along(uv(leg, wood, { variants: { 벽돌: { a: 'brick' } } }), 2, 1), false, '벽돌로 바뀌면 눕지 않게 그대로'); assert.equal(along(uv(leg, wood, { variants: { 금: { a: 'gold' } } }), 2, 1), true);
   for (const size of [leg.size, [.3, .05, 1.4]]) { const G = uv({ size }, wood); for (let k = 0; k < G.P.length; k++) for (let i = 0; i < G.P.length; i++) { if ([0, 1, 2].some(c => Math.abs(G.N[i][c] - G.N[k][c]) > .01)) continue; const d = G.P[i].map((v, c) => v - G.P[k][c]), t = d.reduce((s, v, c) => s + v * G.T[k][c], 0); assert.ok(Math.abs(t - (G.U[i][0] - G.U[k][0])) < 1e-4, '접선은 그림의 가로가 커지는 쪽이다'); } }
-  for (const m of [{ finish: 'gold', grain: 'up' }, { finish: 'raw_wood', grain: 'z' }, { color: '#112233', grain: 'up' }]) assert.throws(() => uv(leg, m), /grain: up/);
+  for (const m of [{ finish: 'gold', grain: 'up' }, { finish: 'raw_wood', grain: 'z' }, { color: '#112233', grain: 'up' }]) assert.throws(() => uv(leg, m), /grain: up/); assert.throws(() => uv(leg, { ...wood, grain: 'up', roughness: .2 }), /쓸 수 있는 것: .*finish, grain$/, '맞게 적은 grain이 목록에 있다');
 });
 test('신발과 장신구의 재질 이름: 함께 적은 값이 먼저고, 그 형식에 없는 재질은 까닭을 알린다', () => {
   const read = b => JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))), sole = { shape: 'box', size: [.05, .02, .2], at: [.05, .01, .03] }, shoe = (mat, materials) => read(makeShoes({ kind: 'shoes', heel: 2, sole: 2, materials, shapes: [{ ...sole, mat }] }).bytes), ring = (mat, materials) => read(makeAccessory({ kind: 'accessory', type: 'ring', chain: { mat }, materials }).bytes);
@@ -123,4 +123,23 @@ test('mirror와 loop는 같은 자세를 적은 차례와 상관없이 알아보
 test('동작: 앞 자세의 값이 말없이 0이 되면 값 셋을 모두 적으라고 거절한다', () => {
   assert.throws(() => makeMotion({ keys: [{ t: 0, armL: [80, 90, 0] }, { t: 1, armL: [90] }] }), /1번 자세의 armL에는 값 셋을 모두 적으세요. 앞 자세의 armL는 \[80, 90, 0\]/);
   makeMotion({ keys: [{ t: 0, armL: [10], spine: [5, 0, 0] }, { t: 1, armL: [90, 90], spine: [10] }] });
+});
+
+test('그림: frames가 목록이 아니면 쓰는 법을 알리며 거절한다', () => { for (const frames of [null, 3, {}]) assert.throws(() => makeImage({ frames }), /frames는 장마다의 층 목록/); });
+
+test('미리보기: 색만 적은 둥근 면도 crease대로 매끈하고, 0이면 각지다. 유리의 색은 두께 없이 받지 않는다', () => {
+  const ball = (crease, more) => makeModel({ materials: { m: { color: '#c09070', ...more } }, shapes: [{ shape: 'sphere', size: [.3, .3, .3], mat: 'm', crease }] });
+  const jump = b => { const f = b.view(), L = []; for (let i = 8; i < f.length;) { const n = f.readUInt32BE(i); if (f.toString('latin1', i + 4, i + 8) === 'IDAT') L.push(f.subarray(i + 8, i + 8 + n)); i += n + 12; } const w = f.readUInt32BE(16), px = inflateSync(Buffer.concat(L)), at = x => px.readInt8(180 * (w * 4 + 1) + 1 + x * 4); /* png()는 왼쪽 점과의 차이를 적는다 */ let most = 0; for (let x = 120; x < 240; x++) most = Math.max(most, Math.abs(at(x))); return most; }; // 공의 한가운데 줄에서 이웃한 점의 밝기 차이
+  assert.ok(jump(ball(40)) <= 2 && jump(ball(0)) > 2, `색만 적어도 매끈하게 보인다: ${jump(ball(40))}, ${jump(ball(0))}`);
+  for (const volume of [{ color: '#30ff80', distance: .1 }, { color: '#30ff80' }, { distance: .1 }]) assert.throws(() => ball(40, { transmission: 1, volume }), /thickness도 적습니다/);
+  assert.ok(ball(40, { transmission: 1, volume: { thickness: .3, color: '#30ff80' } }).bytes);
+});
+
+test('투명한 바탕을 다르게 적으면 none을 알려 주고, chain이 없는 장신구의 gap은 거절한다', () => {
+  for (const background of ['transparent', 'None']) assert.throws(() => makeImage({ background, layers: [] }), /"none"\(투명\)/); assert.throws(() => makeImage({ background: '#000' }), /#000이나 색 이름/); assert.ok(makeImage({ background: 'none', size: 128, layers: [{ shape: 'ellipse', box: [0, 0, 1, 1], color: '#00ff00' }] }));
+  const box = { shape: 'box', size: [.01, .01, .01] }; for (const type of ['earring', 'glasses', 'ring']) { assert.throws(() => makeAccessory({ kind: 'accessory', type, gap: 5, shapes: [box] }), /gap은 chain에만/); assert.ok(makeAccessory({ kind: 'accessory', type, shapes: [box] })); } assert.ok(makeAccessory({ kind: 'accessory', type: 'ring', gap: 1, chain: {} }));
+});
+
+test('materials를 목록이나 글로 적으면 말없이 버리지 않고 거절한다', () => {
+  const box = { shape: 'box', size: [.05, .02, .2], at: [.05, .01, .03], mat: 'gold' }; for (const materials of [[{ name: 'gold', color: '#0000ff' }], 'gold', null]) for (const f of [() => makeModel({ materials, shapes: [box] }), () => makeShoes({ kind: 'shoes', heel: 2, sole: 2, materials, shapes: [box] }), () => makeAccessory({ kind: 'accessory', type: 'ring', chain: { mat: 'gold' }, materials })]) assert.throws(f, /materials는 \{ 이름/); assert.ok(makeModel({ materials: { gold: {} }, shapes: [box] }));
 });

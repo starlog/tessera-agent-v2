@@ -198,16 +198,58 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
     return at
   }
 
-  function put(o: Spot, text: string): { path: string; before?: string } {
+  // canPut, spotOf, swapped, doomed는 보기만 하고 바꾸지 않는다. 승인을 묻기 전(check)과 실제로 할 때 모두 지난다
+  function canPut(o: Spot, text: string) {
     if (!o.rel) no('파일의 경로를 적으세요')
     if (Buffer.byteLength(text) > BIG) no('1MB까지 쓸 수 있습니다')
     const st = statOf(o.file)
     if (st && !st.isFile()) no('파일이 아닙니다')
+    return st
+  }
+  function put(o: Spot, text: string): { path: string; before?: string } {
+    const st = canPut(o, text)
     let before: string | undefined
     if (st) { before = trashSpot(o.file); fs.copyFileSync(o.file, before) }
     fs.mkdirSync(path.dirname(o.file), { recursive: true })
     fs.writeFileSync(o.file, text)
     return { path: o.file, ...(before && { before }) }
+  }
+
+  function toWrite(a: { path: string; content: string }): Spot {
+    if (typeof a.content !== 'string') no('content에 글을 적으세요')
+    return open(a.path, 'write')
+  }
+  function toEdit(a: { path: string; old: string; new: string }): Spot {
+    const o = open(a.path, 'write'), st = statOf(o.file)
+    if (!st?.isFile() || st.size > BIG) no('1MB까지의 있는 글 파일만 고칠 수 있습니다')
+    if (typeof a.old !== 'string' || !a.old || typeof a.new !== 'string') no('old와 new를 적으세요')
+    return o
+  }
+  function swapped(o: Spot, a: { old: string; new: string }): string {
+    const bytes = fs.readFileSync(o.file), text = bytes.toString('utf8')
+    if (!Buffer.from(text).equals(bytes) || text.includes('\0')) no('글 파일이 아닙니다')
+    const n = text.split(a.old).length - 1
+    if (n !== 1) no(n ? `old가 ${n}곳에 있습니다. 한 곳만 맞게 길게 적으세요` : 'old가 파일에 없습니다. 파일을 다시 읽으세요')
+    const i = text.indexOf(a.old)
+    return text.slice(0, i) + a.new + text.slice(i + a.old.length)
+  }
+  function doomed(given: string): string {
+    // 바로가기는 가리키는 것이 아니라 그것만 지운다
+    const link = linkAt(given), o = open(link ? path.dirname(link) : given, 'delete')
+    const file = link ? path.join(o.file, path.basename(link)) : o.file, rel = path.relative(o.root, file)
+    if (!rel) no('폴더 전체는 지울 수 없습니다')
+    if (o.shut(file)) no('막아 둔 경로입니다')
+    const st = linkStatOf(file)
+    if (!st) return no('파일이 없습니다')
+    const look = (dir: string, at: string): void => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const q = path.join(at, e.name)
+        if (o.shut(path.join(dir, e.name))) no(`안에 막아 둔 ${q}이(가) 있어 지울 수 없습니다`)
+        if (e.isDirectory()) look(path.join(dir, e.name), q)
+      }
+    }
+    if (st.isDirectory()) look(file, rel)
+    return file
   }
 
   function place(a: { dir: string; command: string }): Spot {
@@ -233,39 +275,28 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
     },
 
     write(a: { path: string; content: string }) {
-      if (typeof a.content !== 'string') no('content에 글을 적으세요')
-      return put(open(a.path, 'write'), a.content)
+      return put(toWrite(a), a.content)
     },
 
     edit(a: { path: string; old: string; new: string }) {
-      const o = open(a.path, 'write'), st = statOf(o.file)
-      if (!st?.isFile() || st.size > BIG) no('1MB까지의 있는 글 파일만 고칠 수 있습니다')
-      if (typeof a.old !== 'string' || !a.old || typeof a.new !== 'string') no('old와 new를 적으세요')
-      const bytes = fs.readFileSync(o.file), text = bytes.toString('utf8')
-      if (!Buffer.from(text).equals(bytes) || text.includes('\0')) no('글 파일이 아닙니다')
-      const n = text.split(a.old).length - 1
-      if (n !== 1) no(n ? `old가 ${n}곳에 있습니다. 한 곳만 맞게 길게 적으세요` : 'old가 파일에 없습니다. 파일을 다시 읽으세요')
-      const i = text.indexOf(a.old)
-      return put(o, text.slice(0, i) + a.new + text.slice(i + a.old.length))
+      const o = toEdit(a)
+      return put(o, swapped(o, a))
     },
 
     remove(a: { path: string }): { deleted: string; kept: string } {
-      // 바로가기는 가리키는 것이 아니라 그것만 지운다
-      const link = linkAt(a.path), o = open(link ? path.dirname(link) : a.path, 'delete')
-      const file = link ? path.join(o.file, path.basename(link)) : o.file, rel = path.relative(o.root, file)
-      if (!rel) no('폴더 전체는 지울 수 없습니다')
-      if (o.shut(file)) no('막아 둔 경로입니다')
-      const st = linkStatOf(file)
-      if (!st) return no('파일이 없습니다')
-      const look = (dir: string, at: string): void => {
-        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-          const q = path.join(at, e.name)
-          if (o.shut(path.join(dir, e.name))) no(`안에 막아 둔 ${q}이(가) 있어 지울 수 없습니다`)
-          if (e.isDirectory()) look(path.join(dir, e.name), q)
-        }
-      }
-      if (st.isDirectory()) look(file, rel)
+      const file = doomed(a.path)
       return { deleted: file, kept: moveToTrash(file) }
+    },
+
+    /** 안 될 일이면 승인을 묻기 전에 까닭을 던진다. 아무것도 바꾸지 않는다 */
+    check: {
+      write(a: { path: string; content: string }): void { canPut(toWrite(a), a.content) },
+      edit(a: { path: string; old: string; new: string }): void {
+        const o = toEdit(a)
+        // 읽기도 묻는 폴더이면 old가 있는지 미리 말하지 않는다. 묻지 않고 파일의 내용을 알아낼 수 있다
+        if (!powers().folders.some(x => within(x.path, o.file) && x.ask.includes('read'))) canPut(o, swapped(o, a))
+      },
+      remove(a: { path: string }): void { doomed(a.path) },
     },
 
     /** minutes: 0.05~10. 적지 않으면 5분 */

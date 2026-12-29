@@ -12,6 +12,7 @@ const fill = (s: string, v: readonly unknown[], again: (x: string) => string) =>
 
 /** 원문과 값으로 글을 만든다. 원문이 표에 없으면 던지지 않고 한국어로 준다. 빠진 것은 test/english.test.ts가 찾는다 */
 export function ai(tongue: Tongue | undefined, key: string, ...v: unknown[]): string {
+  if (tongue === 'en' && !v.length && !Object.hasOwn(EN, key)) return aiSay(tongue, key) // 만드는 도구의 notes처럼 이미 값이 채워진 글
   return fill(tongue === 'en' && Object.hasOwn(EN, key) ? EN[key]! : key, v, x => aiSay(tongue, x))
 }
 
@@ -32,7 +33,7 @@ export function aiSay(tongue: Tongue | undefined, text: string): string {
     if (!m) continue
     const v: string[] = []
     order.forEach((n, i) => { v[n] = m[i + 1]! })
-    if (key === '{0}의 {1}' && (!/^[\w.[\]]+$/.test(v[1]!) || (HANGUL.test(v[0]!) ? HANGUL.test(aiSay(tongue, v[0]!)) : !/^[\w.[\]]+$/.test(v[0]!)))) continue // 거의 값뿐인 틀('0번 모양의 at'). 뒤가 항목의 이름이고 앞이 우리 글일 때만 쓴다. 서버가 영어로 옮긴 글에 '나의 노트' 같은 이름이 들어 있을 수 있다
+    if (key === '{0}의 {1}' && (!/^[\w.[\]]+(의 [\w.[\]]+)*$/.test(v[1]!) || (HANGUL.test(v[0]!) ? HANGUL.test(aiSay(tongue, v[0]!)) : !/^[\w.[\]]+$/.test(v[0]!)))) continue // 거의 값뿐인 틀('0번 모양의 at'). 뒤가 항목의 이름이고 앞이 우리 글일 때만 쓴다. 서버가 영어로 옮긴 글에 '나의 노트' 같은 이름이 들어 있을 수 있다
     return ai(tongue, key, ...v)
   }
   return text
