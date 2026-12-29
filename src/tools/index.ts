@@ -14,6 +14,7 @@ import image_draw from './image_draw.ts'
 import texture_save from './texture_save.ts'
 import model_make from './model_make.ts'
 import object_make from './object_make.ts'
+import object_download from './object_download.ts'
 import object_read from './object_read.ts'
 import object_edit from './object_edit.ts'
 import script_test from './script_test.ts'
@@ -61,7 +62,7 @@ import type { Tool } from './tool.ts'
 
 export const tools: Tool[] = [
   help, look, walk_to, act, use, say, leave, items,
-  items_delete, items_restore, wear, image_draw, texture_save, model_make, object_make, object_read,
+  items_delete, items_restore, wear, image_draw, texture_save, model_make, object_make, object_read, object_download,
   object_edit, script_test, motion_make, perform, body_read, garment_make, avatar_make, clothes_make,
   note_make, place, placed, scene_view, screenshot, photo_read, photo_show, photo_save, move, renew, take_back,
   script_log, room_plan, room_furnish, land_decorate, land_read, land_shape, land_assets, land_return, farm_do, land_music,

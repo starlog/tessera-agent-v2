@@ -25,12 +25,12 @@ export interface Question {
   names?: Named[]
 }
 
-export type UploadKind = 'model' | 'texture' | 'motion' | 'clothes' | 'last' | 'picture'
+export type UploadKind = 'model' | 'texture' | 'motion' | 'clothes' | 'last' | 'picture' | 'tessera'
 
 export interface TalkServer {
   /** 세계에서 일을 한다. ms: 기다릴 시간. 기본 40초 */
   make(does: string, args: object, ms?: number): Promise<Reply>
-  upload(kind: UploadKind, bytes: Uint8Array, name: string, more?: { part?: boolean; replace?: string; id?: string }): Promise<Reply>
+  upload(kind: UploadKind, bytes: Uint8Array, name: string, more?: { part?: boolean; replace?: string; id?: string; cost?: number }): Promise<Reply>
   /** 서버에 있는 옷의 본 */
   asset(file: string): Promise<Uint8Array>
   /** 승인을 묻는다. 답은 나중에 따로 온다. id가 null이면 물을 것이 없다는 뜻이고, items를 보냈을 때만 온다 */

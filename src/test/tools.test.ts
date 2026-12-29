@@ -80,7 +80,7 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
   const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
   for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
-  assert.ok(size < 13000, `도구 목록 ${size}자`)
+  assert.ok(size < 13400, `도구 목록 ${size}자`)
   for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
   for (const k of POINTS) assert.match(HELP.wear!, new RegExp(`\\b${k}\\b`), k)
   for (const k of ACTS.filter(k => !['stop', 'stand'].includes(k))) assert.match(HELP.act!, new RegExp(`\\b${k}\\b`), k)
@@ -90,9 +90,9 @@ test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 
   const names = tools.map(t => t.name)
   assert.equal(new Set(names).size, names.length)
   assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier', 'workdir', 'picture'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
-  for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'file_run']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
+  for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'file_run', 'object_download']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
   for (const t of tools.filter(t => t.rule === 'ask' && !t.local)) assert.ok(PRE.includes(t.name), `${t.name}을 PRE에 적지 않았다`)
-  assert.deepEqual(tools.filter(t => t.local).map(t => t.name).toSorted(), ['file_delete', 'file_edit', 'file_list', 'file_read', 'file_run', 'file_upload', 'file_write'])
+  assert.deepEqual(tools.filter(t => t.local).map(t => t.name).toSorted(), ['file_delete', 'file_edit', 'file_list', 'file_read', 'file_run', 'file_upload', 'file_write', 'object_download'])
   assert.ok(!PRE.some(k => /^file_|^Web/.test(k)), '이 컴퓨터와 웹의 일은 게임에서 미리 승인할 수 없다')
   for (const g of Object.values(GROUPS)) for (const x of g.tools) assert.ok(names.includes(x), x)
   // model_finish처럼 딸린 주제만 읽어도 그 묶음의 도구가 열려야 한다
@@ -533,6 +533,77 @@ test('기억과 알림의 글에서 비밀을 가리고, 폴더 밖의 파일은
   w.asks.answer(w.asks.list()[0]!.id, true)
   await up
   assert.equal(w.files[0]!.bytes.toString(), '처음', '승인받는 동안 바뀐 것은 올리지 않는다')
+})
+
+test('물체 내려받기: 대시보드에서 묻고, 본 자리에만 쓰고, 있는 파일은 덮어쓰지 않는다', async t => {
+  const w = await room(t), glb = Buffer.from('glTF 자료').toString('base64'), at = (f: string) => path.join(fs.realpathSync(w.cwd), f)
+  w.replies.object_download = { name: '나무/의자', glb }
+  const r = JSON.parse(await w.say('object_download', { item: 'i1', format: 'glb' }))
+  assert.deepEqual(r, { saved: '나무의자.glb', folder: fs.realpathSync(w.cwd), name: '나무/의자', bytes: Buffer.from(glb, 'base64').length }, '파일의 내용은 AI에게 주지 않는다')
+  assert.equal(w.asked.length, 1)
+  assert.equal((w.asked[0] as { local?: boolean }).local, true, '게임이 아니라 대시보드에서 묻는다')
+  assert.ok(w.asked[0]!.detail.includes('나무/의자') && w.asked[0]!.detail.includes(at('나무의자.glb')), w.asked[0]!.detail)
+  assert.deepEqual(w.did('object_download'), [{ item: 'i1', format: 'glb', check: true }, { item: 'i1', format: 'glb' }])
+  assert.equal(JSON.parse(await w.say('object_download', { object: 'o1', format: 'glb' })).saved, '나무의자-2.glb')
+  assert.equal(JSON.parse(await w.say('object_download', { object: 'o1', format: 'glb', file: '내 것.glb' })).saved, '내 것.glb')
+  // 안 될 일은 묻지 않는다
+  const n = w.asked.length
+  for (const file of ['../x', '/tmp/x', '.env', 'a/b', '', 'x\ny']) assert.match(await w.say('object_download', { item: 'i1', format: 'glb', file }), /파일 이름만/, file)
+  assert.match(await w.say('object_download', { item: 'i1', format: 'glb', file: '내 것' }), /이미 있습니다/)
+  assert.match(await w.say('object_download', { format: 'glb' }), /하나만/)
+  assert.match(await w.say('object_download', { item: 'i1', object: 'o1', format: 'glb' }), /하나만/)
+  w.permissions = { deny: ['Read(./비밀*)'] }
+  assert.match(await w.say('object_download', { item: 'i1', format: 'glb', file: '비밀 의자' }), /막아 둔/)
+  w.replies.object_download = new ServerError(422, '관리자가 허락한 사람만 받을 수 있습니다')
+  assert.match(await w.say('object_download', { item: 'i1', format: 'glb' }), /관리자가 허락한/)
+  assert.equal(w.asked.length, n)
+  // 거절하면 받지도 쓰지도 않는다
+  w.replies.object_download = { name: '탁자', glb }
+  w.decide = false
+  w.made.length = 0
+  assert.match(await w.say('object_download', { item: 'i1', format: 'glb' }), /허락하지 않았습니다/)
+  assert.deepEqual(w.did('object_download'), [{ item: 'i1', format: 'glb', check: true }])
+  assert.ok(!fs.existsSync(at('탁자.glb')))
+  // 승인받는 동안 같은 이름의 파일이 생기면 그대로 둔다
+  w.decide = 'later'
+  const late = w.say('object_download', { item: 'i1', format: 'glb' })
+  while (!w.asks.asking('t1')) await pause(1)
+  fs.writeFileSync(at('탁자.glb'), '주인의 것')
+  w.asks.answer(w.asks.list()[0]!.id, true)
+  assert.match(await late, /이미 있습니다/)
+  assert.equal(fs.readFileSync(at('탁자.glb'), 'utf8'), '주인의 것')
+  // settings.json의 allow로도 묻지 않게 할 수 없고, 파일을 막으면 보이지 않는다
+  w.permissions = { allow: ['mcp__studio__object_download'] }
+  w.decide = false
+  assert.match(await w.say('object_download', { item: 'i1', format: 'glb', file: 'z' }), /허락하지 않았습니다/)
+  w.access = { ...w.access, files: 'off' }
+  assert.match(await w.say('object_download', { item: 'i1', format: 'glb' }), /여기서는 쓸 수 없는/)
+})
+
+const packed = (object: object, files: object[] = []) => {
+  const j = Buffer.from(JSON.stringify({ format: 'tessera', version: 1, object, files })), head = Buffer.alloc(16)
+  head.write('TESSERA\0', 'latin1')
+  head.writeUInt32LE(1, 8)
+  head.writeUInt32LE(j.length, 12)
+  return Buffer.concat([head, j])
+}
+
+test('.tessera: 통째로 받아 저장하고, 올릴 때는 든 것과 틸을 보이고 승인받은 만큼만 낸다', async t => {
+  const w = await room(t), inner = { script: 'x', contents: [{ type: 'script', data: {} }] }, b = packed({ name: '상자', prims: [{}, {}], script: 'on touch {}', contents: [{ type: 'object', data: inner }, { type: 'note', data: {} }] }, [{ kind: 'image' }, { kind: 'model' }, { kind: 'image' }])
+  w.replies.object_download = { name: '상자', tessera: b.toString('base64') }
+  assert.equal(JSON.parse(await w.say('object_download', { item: 'i1', format: 'tessera' })).saved, '상자.tessera')
+  assert.deepEqual(fs.readFileSync(path.join(w.cwd, '상자.tessera')), b)
+  assert.match(w.asked[0]!.detail, /스크립트와 내용물까지/)
+  w.replies.object_download = { name: '상자', tessera: Buffer.from('glTF').toString('base64') }
+  assert.match(await w.say('object_download', { item: 'i1', format: 'tessera' }), /형식이 달라/)
+  await w.say('file_upload', { path: '상자.tessera', kind: 'tessera', name: '새 상자' })
+  assert.match(w.asked.at(-1)!.detail, /부품 2개, 스크립트 3개, 내용물 3개\n.*틸이 20개까지[^]*상자\.tessera/)
+  assert.deepEqual([w.files[0]!.kind, w.files[0]!.name, w.files[0]!.more], ['tessera', '새 상자', { cost: 20 }])
+  assert.deepEqual(w.files[0]!.bytes, b)
+  const n = w.asked.length
+  fs.writeFileSync(path.join(w.cwd, 'bad.tessera'), 'glTF')
+  assert.match(await w.say('file_upload', { path: 'bad.tessera', kind: 'tessera', name: 'x' }), /손상되었습니다/)
+  assert.equal(w.asked.length, n, '읽을 수 없는 파일은 묻지 않는다')
 })
 
 test('파일 도구: 주인이 허락한 것만 보이고, 실행은 승인을 받는다', async t => {
