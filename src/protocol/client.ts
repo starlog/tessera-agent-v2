@@ -10,7 +10,7 @@ export class Disconnected extends ServerError {
   constructor(message: string, taken: boolean) { super(409, message); this.taken = taken }
 }
 
-export interface Message { talk: string; n: number; text: string; open?: boolean; via?: boolean; before?: string[]; event?: string; how?: string; stay?: boolean; /** 주인의 화면 언어. 한국어이면 오지 않는다. 검사는 langOf가 한다 */ lang?: unknown }
+export interface Message { talk: string; n: number; text: string; open?: boolean; via?: boolean; before?: string[]; event?: string; how?: string; stay?: boolean; /** 주인이 붙인 그림의 번호. photo_read로 본다 */ pics?: string[]; /** 주인의 화면 언어. 한국어이면 오지 않는다. 검사는 langOf가 한다 */ lang?: unknown }
 /** 서버가 막은 연결(off)을 보내더라도 읽지 않는다. 무엇을 쓸지는 이 컴퓨터에서만 정한다(policy/access.ts) */
 export interface News {
   msgs: Message[]

@@ -110,9 +110,10 @@ export function local(kind: Kind, { dir, options }: EngineHome): Engine {
         const box = await toolsOf(job, on)
         close = box.close
         const rack = shelf(box.tools, messages, groupsOf(job.lang), job.lang)
+        rack.hear(text)
         const out = await converse({
           to, system: systemOf(job), messages, text, lang: job.lang, shelf: rack, signal: job.signal,
-          more: () => more.splice(0),
+          more() { const L = more.splice(0); L.forEach(rack.hear); return L },
           onBlock(b) {
             if (b.type === 'thinking') on.step(THINK)
             else if (b.type === 'tool_use') on.step(rack.find(b.name ?? '')?.doing ?? THINK)

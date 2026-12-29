@@ -184,13 +184,16 @@ test('일하는 중에 한 말은 하는 일에 덧붙인다', async t => {
 
 test('부르기와 돌려보내기와 채팅에서 넘어온 말을 알아듣게 전하고, 모르는 알림은 흘려보낸다', async t => {
   const { w, end } = await open(t)
-  assert.deepEqual(w.all('hello')[0].can, ['chat', 'pre', 'event', 'cue', 'link', 'access'])
+  assert.deepEqual(w.all('hello')[0].can, ['chat', 'pre', 'event', 'cue', 'link', 'access', 'pics'])
   const a = w.say('불렀습니다', undefined, { event: 'come' })
   await end(a, /곁으로 부르기/)
   w.say('보냈습니다', a, { event: 'out', stay: true, how: '손을 "흔들어" 줘' })
   await end(a, /아직 세계에 있고[^]*적어 두었습니다: "손을 \\"흔들어\\" 줘"/)
   const b = w.say('상자 만들어', undefined, { via: true, before: ['안녕'] })
   await end(b, /세계의 채팅에서[^]*"안녕"[^]*상자 만들어/)
+  const p = w.say('이게 뭐야?', undefined, { pics: ['그림1', '그림2'] })
+  await end(p, /그림을 2장 붙였습니다[^]*photo_read[^]*그림1, 그림2[^]*이게 뭐야\?/)
+  await end(w.say('', undefined, { pics: ['그림3'] }), /그림을 1장 붙였습니다[^]*그림3/)
   const c = w.say('?', undefined, { event: 'constructor' })
   await pause(150)
   assert.deepEqual(w.all('step', c), [])

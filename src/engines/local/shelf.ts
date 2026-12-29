@@ -28,6 +28,11 @@ export function shelf(tools: LocalTool[], messages: Message[] = [], groups: Grou
   }
   for (const m of messages) for (const b of m.content) if (b.type === 'tool_use') use(b.name, b.input) // 이어 하는 대화에서 전에 쓰던 것
 
+  /** 주인의 말 앞의 알림이 도구를 적어 부르라고 하면(붙인 그림의 photo_read) 그 묶음을 미리 연다 */
+  function hear(text: string): void {
+    for (const g of all) if (closed.has(g.key) && g.tools.some(n => n.startsWith('photo_') && text.includes(n))) closed.delete(g.key)
+  }
+
   const door = (): LocalTool => ({
     name: OPEN,
     about: ai(lang, '도구가 더 있다. 필요한 묶음은 주인에게 묻거나 알리지 않고 바로 연다. 열면 도구 목록에 나온다. {0}', all.filter(g => closed.has(g.key)).map(g => `${g.key}: ${g.about}(${g.tools.join(', ')})`).join(' · ')),
@@ -39,7 +44,7 @@ export function shelf(tools: LocalTool[], messages: Message[] = [], groups: Grou
     },
   })
   return {
-    use,
+    use, hear,
     find: (name: string): LocalTool | undefined => (name === OPEN && all.length ? door() : tools.find(t => t.name === name)),
     /** 지금 모델에게 보일 도구 */
     shown(): LocalTool[] {

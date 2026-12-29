@@ -34,6 +34,7 @@ photo_show: 그림은 나만 본다. 주인에게 보이려면 답에 있는 ima
 - images: [{ image_id, caption }] 1~4장. caption은 "고치기 전"처럼 짧게. 전후를 견줄 때는 한 번에 두 장을 부르면 나란히 뜬다.
 - 주인이 모습을 물었거나 전후 비교가 도움이 될 때만 보여 준다. 찍을 때마다 보여 주지 않는다.
 - 답에 shown이 있을 때만 보여 줬다고 말한다. 거절되었으면 까닭을 말하고, 보여 줬다고 하지 않는다. note가 있으면 주인이 아직 보지 못한 것이다.
+photo_read: 주인이 대화에 붙인 그림을 본다. 말 앞의 알림에 적힌 image_id를 하나씩 넣는다. 전에 찍거나 만든 그림을 다시 볼 때도 쓴다. 기한(24시간)이 지났으면 다시 붙여 달라고 한다.
 photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진의 이름이다. 답의 where를 알린다. 주인은 사진을 눌러 직접 저장할 수도 있다.
 - 저장하지 않은 그림은 24시간 뒤에 지워진다. 없는 번호라고 나오면 다시 찍거나 만든다. 주소나 파일은 보여 줄 수 없고, 다른 사람에게 보내는 방법은 없다.`,
   scene: `scene_view: 세계의 한 곳을 그린다. 떠 있거나 묻혔거나 겹친 것, 방향이 틀린 것을 찾는 데 쓴다. place, move, renew 뒤에 한 번 보고, 어색하면 고쳐서 다시 본다. 몇 초에서 1분쯤 걸리니 되풀이해 부르지 않는다.
@@ -57,7 +58,7 @@ photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진�
 - item: 인벤토리의 것. items와 만들기의 답에 있다. place, wear, script_test, replace, 텍스처의 tex, "motion:item"에 쓴다.
 - placed: 내가 세계에 놓은 것. place와 placed의 답에 있다. move, renew, take_back, scene_view에 쓴다. object: 세계에 놓인 것. object_read, use, land_assets의 답에 있고 object_edit, use, land_return에 쓴다. 내가 놓은 물체이면 둘은 같은 번호다.
 - model: 모델의 모양. model_make와 file_upload(kind: model)의 답에 있고 object_make와 object_edit의 parts에 쓴다. item과 다르다.
-- img1: image_draw가 준 image. 모델의 재질과 texture_save의 image에 쓴다. image_id: 그림을 보여 주거나 저장하는 번호. photo_show와 photo_save에만 쓴다.`,
+- img1: image_draw가 준 image. 모델의 재질과 texture_save의 image에 쓴다. image_id: 그림을 보여 주거나 저장하거나 다시 보는 번호. photo_show, photo_save, photo_read에만 쓴다.`,
   items: `인벤토리 정리. 주인이 시킬 때만 지운다. 만들다 남은 것이 많으면 정리할지 말로 물어보기만 한다.
 - 찾기: items에 unused: true를 적으면 내가 만들었고 어디에서도 쓰지 않는 것만 나온다. type으로 좁힌다. made_at은 만든 때(한국 시간), made_by는 만든 이(you 나, owner 주인, other_assistant 주인의 다른 비서)다. 이름이 같으면 이것으로 구별한다. 기록이 없으면 나오지 않으니 짐작하지 말고 주인에게 묻는다.
 - 남은 자리: items와 model_make의 답에 있는 model_space가 주인의 3D 모델 저장량이다(used_mb 쓴 것, limit_mb 한도, left_mb 남은 것). 휴지통의 물체도 자리를 차지한다. 똑같은 텍스처를 쓰는 모델들은 텍스처를 한 번만 센다. 같은 것을 다시 만들면 옛 모델도 남으니, left_mb가 모자라면 만들기 전에 주인에게 알린다.
@@ -414,7 +415,7 @@ export const GROUPS = {
   motion: { about: '춤과 몸짓을 만들고 해 보이기', tools: ['motion_make', 'perform'], topics: ['motion', 'object_motion'] },
   clothes: { about: '옷, 신발, 장신구, 아바타 만들기', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
   home: { about: '집에 가구 놓기, 땅 모양, 땅의 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
-  see: { about: '화면과 주인, 내 모습을 찍어 보기, 그림을 주인에게 보이고 저장하기', tools: ['screenshot', 'photo_show', 'photo_save'], topics: ['shot'] },
+  see: { about: '화면과 모습 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
   play: { about: '보물찾기 같은 놀이와 추억 일기', tools: ['play'], topics: ['play', 'play_tale', 'play_escape'] },
 };
 

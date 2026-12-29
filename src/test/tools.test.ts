@@ -78,7 +78,7 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
   const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
   for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
-  assert.ok(size < 12800, `도구 목록 ${size}자`)
+  assert.ok(size < 13000, `도구 목록 ${size}자`)
   for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
   for (const k of POINTS) assert.match(HELP.wear!, new RegExp(`\\b${k}\\b`), k)
   for (const k of ACTS.filter(k => !['stop', 'stand'].includes(k))) assert.match(HELP.act!, new RegExp(`\\b${k}\\b`), k)
@@ -377,6 +377,16 @@ test('사진 보여 주기: 미리보기는 보여 줄 때 한 번만 올리고,
   assert.match(await w.say('photo_show', { images: Array(5).fill({ image_id: a }) }), /4개까지/)
   assert.match(await w.say('photo_show', { images: [{ image_id: a, url: 'https://x' }] }), /없는 칸/)
   assert.deepEqual([w.did('photo_show').length, w.did('photo_save').length], [1, 1])
+})
+
+test('주인이 붙인 그림 보기: 번호만 받아 그림째 돌려주고, 묻지 않는다', async t => {
+  const w = await room(t), image_id = '01234567-89ab-cdef-0123-456789abcdef'
+  w.replies.photo_read = { image_id, w: 2, h: 1, from_owner: true, picture: 'AAAA', type: 'image/jpeg' }
+  const r = await w.box.tools.call('photo_read', { image_id })
+  assert.deepEqual(r.content, [{ type: 'text', text: JSON.stringify({ image_id, w: 2, h: 1, from_owner: true }) }, { type: 'image', data: 'AAAA', mimeType: 'image/jpeg' }])
+  assert.deepEqual(w.did('photo_read'), [{ image_id }])
+  assert.equal(w.asked.length, 0)
+  assert.match(await w.say('photo_read', { image_id: '/etc/passwd' }), /image_id만/)
 })
 
 test('틀린 입력은 묻지 않고 돌려보낸다', async t => {

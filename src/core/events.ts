@@ -17,6 +17,7 @@ export function wordsOf(m: Message): string | null {
     if (m.event !== 'come' && m.event !== 'out') return null
     text = ai(tongue, EVENTS[m.event === 'out' && m.stay ? 'stay' : m.event]) + (m.how ? ai(tongue, '\n주인이 이때 이렇게 하라고 적어 두었습니다: {0}', JSON.stringify(m.how)) : '')
   }
+  if (m.pics?.length) text = ai(tongue, '(주인이 이 말에 그림을 {0}장 붙였습니다. 답하기 전에 photo_read로 모두 봅니다. image_id: {1})', m.pics.length, m.pics.join(', ')) + (text && `\n\n${text}`)
   if (!m.via) return text
   const before = m.before?.length ? ai(tongue, ' 그 앞에 한 말: {0}', m.before.map(s => JSON.stringify(s)).join(', ')) : ''
   return ai(tongue, '(주인이 세계의 채팅에서 너를 불러 한 말입니다. 네 답은 이 비공개 대화에만 보입니다.{0})\n\n{1}', before, text)

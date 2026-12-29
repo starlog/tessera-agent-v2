@@ -91,6 +91,8 @@ export const WORDS: Record<string, Row> = {
   '놓아 둔 것을 살펴보고 있어요': ['置いてある物を見ています', 'Looking over what I placed', '正在查看已放置的东西', 'Estoy revisando lo que coloqué'],
   '놓인 모습 보기': ['置いた様子を見る', 'View how it looks in place', '查看放置效果', 'Ver cómo queda colocado'],
   '놓인 모습을 살펴보고 있어요': ['置いた様子を見ています', 'Checking how it looks in place', '正在查看放置效果', 'Estoy viendo cómo queda colocado'],
+  '그림 보기': ['画像を見る', 'Look at a picture', '查看图片', 'Ver una imagen'],
+  '그림을 보고 있어요': ['画像を見ています', 'Looking at the picture', '正在看图片', 'Estoy mirando la imagen'],
   '사진 보여 주기': ['写真を見せる', 'Show photos', '展示照片', 'Mostrar fotos'],
   '사진을 보여 주려고 해요': ['写真をお見せします', 'Getting the photos to show you', '正在准备给您看照片', 'Voy a mostrarte las fotos'],
   '사진 저장': ['写真を保存', 'Save photo', '保存照片', 'Guardar foto'],
