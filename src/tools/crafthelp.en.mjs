@@ -199,7 +199,7 @@ Example: a table { materials:{ top:{ finish:"polished_wood", color:"#5a3420" } }
 moves in the answer has the number of moving things and the length. If there is jumps, fix it. The preview shows, from the left, the front and back at the start, then three moments during the movement. scene_view shows only the starting look.
 Example (windmill): shapes:[{ shape:"cylinder", bottom:.6, top:.4, h:3, at:[0,1.5,0], solid:true }, { group:[{ shape:"box", size:[.3,1.4,.05], at:[0,.8,0], repeat:{ count:4, turn:[0,0,90] } }], at:[0,2.8,.6], anim:{ spin:"z", seconds:8 } }]`,
   motion: `spec: { keys: [pose,…], loop: true to repeat, repeat: how many times for the whole, mirror: true appends the poses with left and right swapped, ease: "smooth"|"sharp", kind: "act" (gesture, dance) | "walk" | "run" | "idle" }
-Pose: { t: seconds, joints }. Joints you do not give continue from the previous pose. In the first pose, give every joint you will use. Up to 45 seconds in total. Angles are in degrees.
+Pose: { t: seconds, joints }. Joints you do not give continue from the previous pose. For joints with three values, give all three (a missing one is 0). In the first pose, give every joint you will use. Up to 45 seconds in total. Angles are in degrees.
 - armL, armR: [raise angle, direction, twist]. Raise angle 0 down, 90 horizontal, 180 up. Direction 0 forward, 90 outward, 180 back, -45 forward and inward. Twist is the way the elbow bends: for an arm raised to the side, 0 bends forward and 90 bends up
 - elbowL, elbowR: 0 straight ~ 150
 - legL, legR: [raise angle, direction, twist (toes outward is +)] · kneeL, kneeR: 0 ~ 150 (bends backward)
@@ -320,7 +320,7 @@ Example: { sex:"female", face:"soft", hair:"long", hairColor:"#4a2c5a", browColo
 - Putting shape near 0 or 1 easily looks odd. Start from .3~.7. Make the eyebrow color slightly darker than the hair color.
 - The preview is how the game reads the exported file. The top two rows are expressions (neutral smile big smile angry / sad surprised blink ah), the bottom two rows are front side back arms raised / sitting walking waving dancing.
 - The owner uses the added avatar by pressing it in the inventory. For my avatar to wear it, call wear with the item you get back. file in the answer is the .vrm file left in the work folder, and it can be used in other programs too. You can have up to five avatars, so use preview while fixing.
-- Skin covered by clothes is removed. An avatar made with long pants, sneakers or boots (also when bottom and shoes are not given) cannot change into made shoes later. Put the shoes it should wear in garments and make them together.
+- Skin covered by clothes is removed. An avatar made with long pants (also ones in garments), sneakers or boots (also when bottom and shoes are not given), and a male avatar made with loafers, cannot change into made shoes later. Put the shoes it should wear in garments and make them together. To put shoes on later, leave out long pants and set shoes to none.
 - What cannot be made: new faces or hairstyles, non-human looks, tails and animal ears. If asked to make an exact copy of a particular person or character, say that you can only go as far as a similar mood. Accessories such as necklaces, rings, earrings, glasses and belts are made with garment_make (help's jewelry), and hats, wings and bags with model_make, then attached with wear.`,
   object: `spec: { name, desc, parts: [{ model: the model given by model_make, at:[x,y,z] place of the center of the bottom, yaw: degrees (part 0 cannot be turned), scale, color, alpha, glow, light: 0~1 (lamp), variant: a name from the model's variants (model_material) } or a basic shape { shape, size:[x,y,z], at, rot:[x,y,z] degrees, color, tex, relief, fine, alpha, glow, light, bright }], script, text: text floating above, textColor, seats:[seat,…] (furniture to sit on. A seat for one person also goes here), fx: particle effect. A name (none|fountain|fire|smoke|sparkle|hearts|snow|bubbles) or the settings in object_fx, spin: degrees per second, phantom: true lets people pass through, replace: if it is the item of an object I made, that one is changed }
 If you put the bottom from model_make's answer into at as it is, several models made in the same coordinates fit into place. parts from 0 on are the script's part numbers.
@@ -406,7 +406,7 @@ export const GROUPS = {
   motion: { about: 'make dances and gestures and show them' },
   clothes: { about: 'make clothes, shoes, accessories and avatars' },
   home: { about: 'furnish the house, shape the land, see and return assets on the land, garden', note: 'Only furniture themes in the fixed list work. Do not make up a name; first read help\'s furnish and choose.' },
-  see: { about: 'take a screenshot to see the owner, myself and what is on screen now, show pictures to the owner and save them to the album' },
+  see: { about: 'take a screenshot to see the owner, myself and what is on screen now, look at a picture again, show pictures to the owner and save them to the album' },
   play: { about: 'games such as treasure hunts, and the memory diary' },
 };
 

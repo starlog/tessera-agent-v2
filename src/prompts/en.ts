@@ -544,6 +544,7 @@ export const EN: Record<string, string> = {
   '동작을 적어 주세요. help의 motion을 보세요': 'Describe the motion. See help\'s motion',
   '{0}번 자세가 올바르지 않습니다': 'Pose {0} is not valid',
   '{0}번 자세에 모르는 이름이 있습니다: {1}. 쓸 수 있는 것: {2}': 'Pose {0} has an unknown name: {1}. You can use: {2}',
+  '{0}번 자세의 {1}에는 값 셋을 모두 적으세요. 앞 자세의 {2}는 [{3}]입니다. 적지 않은 값은 이어지지 않고 0이 됩니다': 'Give all three values for {1} in pose {0}. {2} in the pose before is [{3}]. A value left out does not carry over and becomes 0',
   '{0}번 자세의 {1}에는 [숫자, 숫자, 숫자]를 적으세요': 'Give [number, number, number] for {1} in pose {0}',
   '{0}번 자세의 {1}에는 손 모양 이름({2})이나 숫자 7개를 적으세요': 'Give a hand shape name ({2}) or 7 numbers for {1} in pose {0}',
   '{0}번 자세의 face에는 {1}, none 가운데 하나를 적으세요': 'Give one of {1}, none for face in pose {0}',

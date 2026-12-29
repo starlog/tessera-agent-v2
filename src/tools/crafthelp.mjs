@@ -202,7 +202,7 @@ running_water와 lava는 무늬가 흐른다. 고인 물은 anim:false를 함께
 답의 moves에 움직이는 수와 길이가 있다. jumps가 있으면 고친다. 미리보기는 왼쪽부터 처음의 앞, 뒤, 그다음 움직이는 도중 셋이다. scene_view에는 처음 모습만 나온다.
 예(풍차): shapes:[{ shape:"cylinder", bottom:.6, top:.4, h:3, at:[0,1.5,0], solid:true }, { group:[{ shape:"box", size:[.3,1.4,.05], at:[0,.8,0], repeat:{ count:4, turn:[0,0,90] } }], at:[0,2.8,.6], anim:{ spin:"z", seconds:8 } }]`,
   motion: `spec: { keys: [자세,…], loop: true면 되풀이, repeat: 전체를 몇 번, mirror: true면 왼쪽과 오른쪽을 바꾼 자세를 이어 붙임, ease: "smooth"|"sharp", kind: "act"(몸짓, 춤) | "walk" | "run" | "idle" }
-자세: { t: 초, 관절들 }. 적지 않은 관절은 앞 자세를 이어 간다. 첫 자세에는 쓸 관절을 모두 적는다. 전체 45초까지. 각도는 도.
+자세: { t: 초, 관절들 }. 적지 않은 관절은 앞 자세를 이어 간다. 값이 셋인 관절은 셋을 모두 적는다(빠진 값은 0). 첫 자세에는 쓸 관절을 모두 적는다. 전체 45초까지. 각도는 도.
 - armL, armR: [드는 각도, 방향, 비틀기]. 드는 각도 0 아래, 90 수평, 180 위. 방향 0 앞, 90 바깥, 180 뒤, -45 안쪽 앞. 비틀기는 팔꿈치가 굽는 쪽: 옆으로 든 팔은 0이면 앞으로, 90이면 위로 굽는다
 - elbowL, elbowR: 0 곧게 ~ 150
 - legL, legR: [드는 각도, 방향, 비틀기(발끝을 바깥으로 +)] · kneeL, kneeR: 0 ~ 150(뒤로 굽음)
@@ -323,7 +323,7 @@ spec: { sex: female | male (꼭 적는다), face: calm 또렷한 | soft 부드�
 - shape를 0이나 1 가까이 두면 어색해지기 쉽다. .3~.7에서 시작한다. 눈썹 색은 머리 색보다 조금 어둡게 한다.
 - 미리보기는 내보낸 파일을 게임이 읽은 모습이다. 위 두 줄은 표정(중립 미소 활짝 화남 / 슬픔 놀람 깜박임 아), 아래 두 줄은 앞 옆 뒤 팔 들기 / 앉기 걷기 손 흔들기 춤이다.
 - 넣은 아바타는 주인이 인벤토리에서 눌러 쓴다. 내 아바타가 입으려면 돌려받은 item으로 wear를 부른다. 답의 file은 일하는 폴더에 남긴 .vrm 파일이고 다른 프로그램에서도 쓸 수 있다. 아바타는 다섯 개까지 가질 수 있으니 고치는 동안에는 preview를 쓴다.
-- 옷에 가린 살은 지워진다. 긴바지, sneakers, boots로 만든 아바타(bottom과 shoes를 적지 않아도 그렇다)는 나중에 지은 신발로 갈아 신지 못한다. 신길 신발은 garments에 넣어 함께 만든다.
+- 옷에 가린 살은 지워진다. 긴바지(garments의 것도), sneakers, boots로 만든 아바타(bottom과 shoes를 적지 않아도 그렇다)와 loafers로 만든 남자 아바타는 나중에 지은 신발로 갈아 신지 못한다. 신길 신발은 garments에 넣어 함께 만든다. 나중에 신길 것이면 긴바지를 빼고 shoes를 none으로 한다.
 - 만들 수 없는 것: 새 얼굴이나 머리 모양, 사람이 아닌 모습, 꼬리와 귀. 특정한 사람이나 캐릭터를 똑같이 만들어 달라는 부탁에는 비슷한 분위기까지만 된다고 말한다. 목걸이, 반지, 귀걸이, 안경, 벨트 같은 장신구는 garment_make(help의 jewelry)로, 모자, 날개, 가방은 model_make로 만들어 wear로 단다.`,
   object: `spec: { name, desc, parts: [{ model: model_make가 준 model, at:[x,y,z] 밑면 가운데의 자리, yaw: 도(0번은 안 됨), scale, color, alpha, glow, light: 0~1(등불), variant } 또는 기본 도형 { shape, size:[x,y,z], at, rot:[x,y,z] 도, color, tex, relief, fine, alpha, glow, light, bright }], script, text: 위에 뜨는 글, textColor, seats:[자리,…](앉는 가구. 한 사람 자리도 여기에 적는다), fx: 입자 효과. 이름(none|fountain|fire|smoke|sparkle|hearts|snow|bubbles)이나 object_fx의 설정, spin: 초당 도, phantom: true면 통과, replace: 내가 만든 물체의 item이면 그것을 바꾼다 }
 model_make의 답에 있는 bottom을 at에 그대로 넣으면, 여러 모델을 같은 좌표로 만들었을 때 제자리에 맞는다. parts의 0번부터가 스크립트의 부품 번호다.

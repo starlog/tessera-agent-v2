@@ -119,3 +119,8 @@ test('mirror와 loop는 같은 자세를 적은 차례와 상관없이 알아보
   const pose = (t, a) => ({ t, armL: [a, 0, 10], armR: [a, 0, 10] }), nine = Array.from({ length: 9 }, (_, i) => pose(i / 2, i % 8 ? 40 : 0)), dur = s => Math.round(makeMotion({ kind: 'act', ...s }).dur * 100) / 100;
   assert.equal(dur({ keys: nine, mirror: true, loop: true }), 8); assert.equal(dur({ keys: nine, mirror: true, loop: true, repeat: 2 }), 16); assert.equal(dur({ keys: nine.slice(0, 8), mirror: true, loop: true }), 8); assert.equal(dur({ keys: nine.map((k, i) => (i % 8 ? k : { ...k, armL: [90, 0, 0] })), mirror: true, loop: true }), 9);
 });
+
+test('동작: 앞 자세의 값이 말없이 0이 되면 값 셋을 모두 적으라고 거절한다', () => {
+  assert.throws(() => makeMotion({ keys: [{ t: 0, armL: [80, 90, 0] }, { t: 1, armL: [90] }] }), /1번 자세의 armL에는 값 셋을 모두 적으세요. 앞 자세의 armL는 \[80, 90, 0\]/);
+  makeMotion({ keys: [{ t: 0, armL: [10], spine: [5, 0, 0] }, { t: 1, armL: [90, 90], spine: [10] }] });
+});
