@@ -89,3 +89,33 @@ test('모델의 그림 넘기기(frames): 한 칸씩 건너뛰고, 다른 움직
   const still = make({ image: { image: 'img1', frames: [4, 2, 0] } }); assert.equal(still.moves, undefined); assert.equal(open(still).j.animations, undefined);
   for (const [f, re] of [[[4, 2], /가로 칸/], [[1, 1, 4], /두 칸/], [[17, 1, 4], /1~16/], [[4, 2, 31], /0~30/], [[16, 16, 1], /60초/]]) assert.throws(() => make({ image: { image: 'img1', frames: f } }), re); for (const x of [{ repeat: [2, 2] }, { turn: 90 }, { uv: 'tile' }, { wrap: 'clamp' }]) assert.throws(() => make({ image: { ...F, ...x } }), /함께 쓸 수 없습니다/); assert.throws(() => make({ image: F, anim: { keys: [{ t: 0, offset: [0, 0] }, { t: 1, offset: [1, 0] }] } }), /anim에는/);
 });
+
+test('동작의 미리보기는 적은 자세를 고르게 보여 준다: 박마다 적은 춤의 자세가 빠지지 않는다', () => {
+  const keys = Array.from({ length: 8 }, (_, i) => ({ t: i / 2, armL: i % 2 ? [150, 0, 0] : [10, 0, 0] })), m = makeMotion({ keys, mirror: true, loop: true }), t = m.report.map(x => x.t); assert.equal(t.length, 8); assert.ok(t.some(x => x % 1 > .4) && t.some(x => x % 1 < .1), t.join())
+  const two = makeMotion({ keys: [{ t: 0, armL: [0, 0, 0] }, { t: 2, armL: [90, 0, 0] }] }).report.map(x => x.t); assert.equal(two[0], 0); assert.equal(two.at(-1), 2); assert.equal(new Set(two).size, 8)
+})
+test('1보다 작은 glow는 그만큼 어둡고, 신발과 장신구의 잘못 적은 재질과 쓰지 않은 재질을 알린다', () => {
+  const lit = m => { const b = makeModel({ materials: { a: m }, shapes: [{ shape: 'box', size: [1, 1, 1], at: [0, .5, 0], mat: 'a' }] }).bytes; return JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))).materials[0].emissiveFactor[0] }; const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-3, `${a} ${b}`); near(lit({ color: '#ff8040', glow: .2 }), .2); near(lit({ color: '#ff8040', glow: 1 }), 1)
+  const box = { shape: 'box', size: [.05, .02, .2], at: [.05, .01, .03], mat: 'a' }, shoe = materials => makeShoes({ kind: 'shoes', heel: 2, sole: 2, materials, shapes: [box] }), ring = materials => makeAccessory({ kind: 'accessory', type: 'bracelet', chain: { style: 'band', mat: 'a' }, materials })
+  assert.throws(() => shoe({ a: '#d8b050' }), /materials\['a'\]: \{ color, finish, image, tile \}/); assert.throws(() => ring({ a: '#d8b050' }), /materials\['a'\]: \{ color, metal/)
+  for (const f of [shoe, ring]) { assert.deepEqual(f({ a: { color: '#d8b050' } }).notes, []); assert.match(f({ a: {}, b: { finish: 'gold' } }).notes.join(), /'b'을\(를\) 쓰는 모양이 없어/) }
+})
+test('그림의 repeat와 noise의 count는 정수만 받는다', () => {
+  for (const l of [{ shape: 'noise', color: '#ff0000', count: 2.4 }, { shape: 'ellipse', color: '#ff0000', box: [0, 0, 1, 1], repeat: [1.5, 2] }]) assert.throws(() => makeImage({ size: 128, layers: [l] }), /정수입니다/); makeImage({ size: 128, layers: [{ shape: 'noise', color: '#ff0000', count: 2, repeat: [2, 1] }] })
+})
+test('mat의 짧은 색은 고칠 길을 알리고, 쓰이지 않는 tile은 notes에 적는다', () => {
+  const img = makeImage({ size: 128, frames: [[{ shape: 'rect', box: [0, 0, 1, .5], color: '#ff0000' }], [{ shape: 'rect', box: [0, .5, 1, .5], color: '#ff0000' }]] }), make = (mat, materials) => makeModel({ materials, shapes: [{ shape: 'box', size: [1, 1, 1], at: [0, .5, 0], mat }] }, new Map([['img1', img]]))
+  assert.throws(() => make('#fff'), /"#rrggbb"로 적습니다: #fff/); assert.match([...make('a', { a: { tile: .5, image: { image: 'img1', frames: [2, 1, 4] } } }).notes ?? []].join(), /tile은 쓰이지 않았다/); assert.doesNotMatch([...make('a', { a: { tile: .5, image: 'img1' } }).notes ?? []].join(), /tile은/); assert.doesNotMatch([...make('a', { a: { tile: .5, finish: 'raw_wood' } }).notes ?? []].join(), /tile은/)
+})
+test('각진 tube는 굵기를 지키고, 세 색의 가운데와 적은 굵기를 모두 쓰고, 오목한 면을 바르게 채운다', () => {
+  const one = (s, m = {}) => makeModel({ materials: { a: { color: '#ffffff', ...m } }, shapes: [{ mat: 'a', ...s }] }), near = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < .012, `${a} / ${b}`)), U = [[0, 0, 0], [0, 1.5, 0], [1.5, 1.5, 0], [1.5, 0, 0]];
+  near(one({ shape: 'tube', path: U, r: .1, smooth: false, seg: 24 }).size, [1.7, 1.6, .2]); near(one({ shape: 'tube', path: U, r: .1, smooth: false, closed: true, seg: 24 }).size, [1.7, 1.7, .2]);
+  const read = g => { const n = g.bytes.readUInt32LE(12), J = JSON.parse(g.bytes.subarray(20, 20 + n)), at = k => { const a = J.accessors[J.meshes[0].primitives[0].attributes[k]], v = J.bufferViews[a.bufferView], w = { VEC3: 3, VEC4: 4 }[a.type], B = { 5126: Float32Array, 5123: Uint16Array, 5121: Uint8Array }[a.componentType], o = 28 + n + v.byteOffset + (a.byteOffset || 0), step = v.byteStride || B.BYTES_PER_ELEMENT * w; return Array.from({ length: a.count }, (_, i) => Array.from({ length: w }, (_, j) => { const p = o + i * step + j * B.BYTES_PER_ELEMENT; return a.componentType === 5126 ? g.bytes.readFloatLE(p) : a.componentType === 5123 ? g.bytes.readUInt16LE(p) / 65535 : g.bytes[p] / 255; })); }; return { P: at('POSITION'), C: J.meshes[0].primitives[0].attributes.COLOR_0 !== undefined && at('COLOR_0') }; };
+  for (const s of [{ shape: 'box' }, { shape: 'cylinder' }, { shape: 'extrude', outline: [[0, 0], [1, 0], [0, 1]] }, { shape: 'capsule' }]) { const { C } = read(one({ ...s, gradient: ['#ff0000', '#00ff00', '#0000ff'] })); assert.ok(C.some(c => c[1] > .95 && c[0] < .05 && c[2] < .05), s.shape); }
+  const { P } = read(one({ shape: 'tube', path: [[0, 0, 0], [0, 2, 0]], r: [.5, .05, .5] })), y = [...new Set(P.map(p => Math.round(p[1] * 100)))]; assert.equal(y.length, 3);
+  const V = { shape: 'mesh', points: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [.5, .3, 0], [0, 1, 0]] }, g = one({ ...V, faces: [[0, 1, 2, 3, 4]] }); assert.equal(g.tris, 3); assert.throws(() => one({ ...V, points: [[0, 0, 0], [1, 1, 0], [1, 0, 0], [0, .9, 0]], faces: [[0, 1, 2, 3]] }), /엇갈립니다/);
+});
+test('mirror와 loop는 같은 자세를 적은 차례와 상관없이 알아보고 멈추지 않고 잇는다', () => {
+  const pose = (t, a) => ({ t, armL: [a, 0, 10], armR: [a, 0, 10] }), nine = Array.from({ length: 9 }, (_, i) => pose(i / 2, i % 8 ? 40 : 0)), dur = s => Math.round(makeMotion({ kind: 'act', ...s }).dur * 100) / 100;
+  assert.equal(dur({ keys: nine, mirror: true, loop: true }), 8); assert.equal(dur({ keys: nine, mirror: true, loop: true, repeat: 2 }), 16); assert.equal(dur({ keys: nine.slice(0, 8), mirror: true, loop: true }), 8); assert.equal(dur({ keys: nine.map((k, i) => (i % 8 ? k : { ...k, armL: [90, 0, 0] })), mirror: true, loop: true }), 9);
+});

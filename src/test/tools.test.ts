@@ -17,7 +17,7 @@ import { openGate, plainly } from '../policy/gate.ts'
 import { readRules } from '../policy/read-rules.ts'
 import { ruleOf, type Permissions } from '../policy/rules.ts'
 import { ServerError, type Question, type Reply, type TalkServer } from '../protocol/server.ts'
-import { makeAccessory, makeImage, makeModel } from '../craft/craft.mjs'
+import { makeAccessory, makeImage, makeModel, makeMotion } from '../craft/craft.mjs'
 import { ACTS } from '../tools/act.ts'
 import { POINTS } from '../tools/wear.ts'
 import { BODY_PARTS, bodyPart, GROUPS, HELP, SCRIPT_TOPICS, scriptPart } from '../tools/crafthelp.mjs'
@@ -41,7 +41,9 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
   let n = 0
   const server: TalkServer = {
     async make(does, args) {
-      w.made.push({ do: does, args: JSON.parse(JSON.stringify(args)) })
+      if (does === 'land_read' && (args as { edits?: unknown }).edits) return { ok: true } // land_shape가 묻기 전에 하는 검사
+      if (does === 'choices' && (args as { topic?: string }).topic === 'try') return {} as never // 묻기 전에 될 일인지만 본다. 바꾸는 것은 없다
+      if (does !== 'object_read' || (args as { item?: string }).item === undefined) w.made.push({ do: does, args: JSON.parse(JSON.stringify(args)) })
       const r = w.replies[does]
       if (r instanceof Error) throw r
       return r ?? { ok: true, do: does }
@@ -106,7 +108,17 @@ test('만들기는 잘못 적은 것을 말없이 다른 것으로 바꾸지 않
     [() => makeAccessory({ kind: 'accessory', type: 'ring', shapes: [{ shape: 'sphere', gradient: ['#ff0000', '#00ff00'] }] }), /gradient를 쓸 수 없습니다/],
     [() => makeAccessory({ kind: 'accessory', type: 'ring', shapes: [{ shape: 'sphere', mat: 'gem' }], materials: { gem: { transmission: 1 } } }), /transmission를 쓸 수 없습니다/],
   ] as const) assert.throws(f, re)
-  makeImage({ background: 'none', layers: [{ shape: 'rect' }] })
+  const px = (l: object) => () => makeImage({ layers: [l] }), box = (s: object) => () => makeModel({ shapes: [{ shape: 'box', ...s }] })
+  for (const [f, re] of [
+    [px({ shape: 'rect', color: '#ff0000', x: .1, y: .1, w: .2, h: .2 }), /0번 층: 'x' 항목은 없습니다/], [px({ shape: 'rect', color: '#ff0000', box: [.2, .2] }), /box: -10~10의 수 4개/], [px({ shape: 'dots', color: '#ff0000', repeat: 4 }), /repeat/], [px({ shape: 'dots', count: 4 }), /color를/],
+    [() => makeImage({ size: 300, layers: [] }), /size는/], [() => makeImage({ bg: '#ffffff', layers: [] }), /'bg'/],
+    [box({ color: '#ff0000' }), /'color' 항목은 없습니다/], [box({ size: 2 }), /size: 0.0002~200의 수 3개/], [box({ at: [0, 3] }), /at: -100~100의 수 3개/], [box({ solid: 'true' }), /solid: true나 false/], [box({ mirror: 'xz' }), /mirror/], [box({ repeat: { n: 5 } }), /'n' 항목은 없습니다/], [box({ rot: 45 }), /rot/], [box({ size: [300, 1, 1] }), /size/],
+    [() => makeMotion({ kind: 'dance', keys: [{ t: 0 }, { t: 1 }] }), /kind/], [() => makeMotion({ times: 3, keys: [{ t: 0 }, { t: 1 }] }), /'times'/], [() => makeMotion({ keys: [{ t: 0 }, { t: 46 }] }), /t: 0~45/], [() => makeMotion({ keys: [{ t: 0, kneeL: 200 }, { t: 1 }] }), /kneeL: 0~150/],
+  ] as const) assert.throws(f, re)
+  // 점이 모서리에만 있던 상자도 뼈마디마다 휜다
+  const flag = { size: [1, .6, .02] }, bend = { path: [0, .25, .5, .75, 1].map(x => [x - .5, 0, 0]), keys: [{ t: 0, rot: Array(4).fill([0, 0, 0]) }, { t: 1, rot: Array(4).fill([0, 20, 0]) }, { t: 2, rot: Array(4).fill([0, 0, 0]) }] }
+  assert.equal(box(flag)().tris, 12); assert.ok(box({ ...flag, bend })().tris > 60)
+  makeImage({ background: 'none', layers: [{ shape: 'rect', box: [0, 0, 1, 1], color: '#cccccc' }] })
 })
 
 test('도움말은 두 단계다: 주제마다 짧고, body_read는 고른 묶음만 준다', () => {
@@ -160,7 +172,7 @@ test('애매하면 하지 않는다: 답이 이상하거나, 물을 수 없거�
   assert.match(await w.say('look'), /settings\.json을 읽을 수 없어/)
   w.broken = false
   assert.match(await w.say('land_shape', { edits: [{ x: 'x'.repeat(5000) }] }), /너무 길어/)
-  assert.deepEqual(w.made, [])
+  assert.deepEqual(w.made.filter(x => x.do !== 'object_read'), []) // 읽기만 했다
 })
 
 test('승인을 기다리다 일이 끝나면 나중에 승인해도 하지 않는다. 먼저 온 답은 쓴다', async t => {
@@ -186,6 +198,9 @@ test('승인을 기다리다 일이 끝나면 나중에 승인해도 하지 않�
 
 test('놀이는 묻지 않지만, 밭에 물 주기는 farm_do처럼 승인받는다', async t => {
   const w = await room(t), water = { game: 'angle', do: 'water' }
+  await w.say('farm_do', { do: 'water_all' })
+  assert.deepEqual([w.asked.length, w.did('play').at(-1), w.did('farm_do').length], [1, water, 0], '모두 물 주기도 승인받고 서버의 놀이가 한다')
+  w.asked.length = 0; w.made.length = 0
   for (const input of [{ game: 'angle', do: 'start' }, { game: 'hunt', do: 'start' }]) await w.say('play', input)
   assert.equal(w.asked.length, 0)
   assert.equal(w.made.length, 2)
@@ -193,10 +208,10 @@ test('놀이는 묻지 않지만, 밭에 물 주기는 farm_do처럼 승인받�
   assert.equal(w.asked.length, 1)
   assert.equal(w.asked[0]!.kind, 'farm_do', '텃밭 돌보기를 미리 승인했으면 서버가 묻지 않는다')
   assert.match(w.asked[0]!.detail, /밭을 모두 돌며 물을/)
-  assert.equal(w.made.length, 3)
+  assert.equal(w.did('play').length, 3, '승인받은 뒤에 한다')
   w.decide = false
   assert.match(await w.say('play', water), /허락하지 않았습니다/)
-  assert.equal(w.made.length, 3, '거절하면 하지 않는다')
+  assert.equal(w.did('play').length, 3, '거절하면 하지 않는다')
 })
 
 test('settings.json이 도구의 허락을 바꾼다. 애매한 규칙은 좁게 읽는다', async t => {
@@ -207,7 +222,7 @@ test('settings.json이 도구의 허락을 바꾼다. 애매한 규칙은 좁게
   await w.say('move', { placed: 'p' })
   assert.equal(w.asked.length, 1)
   assert.equal(w.asked[0]!.kind, undefined, '미리 승인할 이름이 없으면 언제나 묻는다')
-  assert.match(await w.say('play', { game: 'a', do: 'b' }), /막아 둔/)
+  assert.match(await w.say('play', { game: 'hunt', do: 'b' }), /막아 둔/)
   await w.say('say', { text: 'x' })
   assert.equal(w.asked.length, 1)
   w.can = ['run']
@@ -348,6 +363,8 @@ test('만든 모델과 동작을 올리고 그림을 보여 준다. 그림은 �
   const told = JSON.parse(w.read(drawn))
   assert.deepEqual([told.image, drawn.content[1]?.type], ['img1', 'image'])
   assert.match(told.image_id, /^[0-9a-f-]{36}$/)
+  for (const box of [[.5, .5, -.2, .2], [.5, .5, 0, .2], [.5, .5, .2, 0]]) for (const shape of ['rect', 'ellipse']) assert.match(await w.say('image_draw', { spec: { layers: [{ shape, box, color: '#ff0000' }] } }), /w와 h는 0보다 커야/)
+  assert.match(await w.say('texture_save', { image: 'img1', name: ' ' }), /이름을 적으세요/)
   const m = await T.call('model_make', { name: '상자', part: true, spec: { materials: { a: { image: 'img1' } }, shapes: [{ shape: 'box', size: [1, 1, 1], mat: 'a' }] } })
   assert.match(w.read(m), /"item":"i1"/)
   assert.equal(m.content[1]?.type, 'image')
@@ -363,7 +380,7 @@ test('만든 모델과 동작을 올리고 그림을 보여 준다. 그림은 �
 
 test('사진 보여 주기: 미리보기는 보여 줄 때 한 번만 올리고, 번호가 아닌 것은 서버에 닿지 않는다', async t => {
   const w = await room(t), id = async (name: string, input: unknown) => JSON.parse(await w.say(name, input)).image_id as string
-  const a = await id('image_draw', { spec: { size: 64 } }), b = await id('model_make', { name: '상자', preview: true, spec: { shapes: [{ shape: 'box' }] } })
+  const a = await id('image_draw', { spec: { size: 128 } }), b = await id('model_make', { name: '상자', preview: true, spec: { shapes: [{ shape: 'box' }] } })
   assert.notEqual(a, b)
   assert.equal(w.files.length, 0, '만들 때는 올리지 않는다')
   await w.say('photo_show', { images: [{ image_id: a, caption: '전' }, { image_id: b }] })
@@ -391,7 +408,7 @@ test('주인이 붙인 그림 보기: 번호만 받아 그림째 돌려주고, �
 
 test('틀린 입력은 묻지 않고 돌려보낸다', async t => {
   const w = await room(t)
-  for (const [name, input, re] of [['say', {}, /text: 꼭/], ['say', { text: 'a', loud: true }, /loud: 없는 칸/], ['act', { do: '물구나무' }, /help의 act/], ['act', { dance: '탱고' }, /dance는/], ['renew', { placed: 'p', owned: true }, /owned: 없는 칸/], ['help', { topic: '없음' }, /topic:.*model/], ['없는 도구', {}, /없는 도구/], ['toString', {}, /없는 도구/]] as const) assert.match(await w.say(name, input), re, name)
+  for (const [name, input, re] of [['say', {}, /text: 꼭/], ['say', { text: 'a', loud: true }, /loud: 없는 칸/], ['act', { do: '물구나무' }, /쓸 수 있는 것: .*wave/], ['act', { dance: '탱고' }, /dance: line/], ['act', { do: 'dance', who: 'owner' }, /단체 춤에는 who를/], ['renew', { placed: 'p', owned: true }, /owned: 없는 칸/], ['help', { topic: '없음' }, /topic:.*model/], ['없는 도구', {}, /없는 도구/], ['toString', {}, /없는 도구/]] as const) assert.match(await w.say(name, input), re, name)
   assert.deepEqual([w.made, w.asked], [[], []])
 })
 
@@ -424,7 +441,8 @@ test('주인의 물건 고치기: 읽은 것만, 이름을 보여 주고 승인�
   assert.match(w.asked[1]!.detail, /'우리 집'.*되돌립니다/)
   for (const placed of ['o1', 'o2', 'o3']) await w.say('renew', { placed })
   assert.match(w.asked[2]!.detail, /내가 놓은 물건 '우리 집'/)
-  assert.match(w.asked[4]!.detail, /이미 세계에 놓은 물건/)
+  assert.match(w.asked[3]!.detail, /비서가 세계에 놓은 '내 종'/)
+  assert.match(w.asked[4]!.detail, /비서가 세계에 놓은 '/)
   assert.deepEqual(w.did('renew').map(a => a.owned), [true, undefined, undefined])
 })
 
@@ -455,7 +473,7 @@ test('주인의 화면 언어가 한국어가 아니면 AI에게 가는 설명, 
   assert.doesNotMatch(JSON.stringify(w.box.tools.list().map(({ doing, ...x }) => x)), HANGUL)
   assert.match(await text('nothing'), /nothing: no such tool/)
   assert.match(await text('look', { x: 1 }), /x: no such field. Fields you can use: none/)
-  assert.match(await text('act', { do: '날기' }), /No such action: 날기\. Choose from help's act/)
+  assert.match(await text('act', { do: '날기' }), /No such action: 날기\. You can use: .*wave/)
   assert.match(await text('model_make', { name: 'a', spec: {} }), /Give shapes in shapes/)
   assert.match(await text('help', { topic: 'shot' }), /takes a picture of how things look now/)
   w.decide = false
@@ -506,7 +524,7 @@ test('기억과 알림의 글에서 비밀을 가리고, 폴더 밖의 파일은
   fs.writeFileSync(path.join(w.cwd, 'a.glb'), '처음')
   fs.writeFileSync(path.join(w.cwd, '.env'), 'x')
   fs.symlinkSync(OUTSIDE, path.join(w.cwd, 'link'))
-  for (const p of [OUTSIDE, '../yard', '.env', 'link', '.']) assert.match(await w.say('file_upload', { path: p, kind: 'model', name: 'x' }), /일하는 폴더 안의 파일만|막아 둔 파일|8MB까지의 파일만/, p)
+  for (const p of [OUTSIDE, '../yard', '.env', 'link', '.']) assert.match(await w.say('file_upload', { path: p, kind: 'model', name: 'x' }), /일하는 폴더 안의 파일만|막아 둔 파일|파일이 아닙니다/, p)
   assert.equal(w.asked.length, 0)
   w.decide = 'later'
   const up = w.say('file_upload', { path: 'a.glb', kind: 'model', name: 'x' })
@@ -546,7 +564,7 @@ test('일하는 폴더 읽기: 파일을 못 읽는 AI에게만 주고, 밖과 �
   assert.deepEqual((await w.say('file_list')).split('\n').toSorted(), ['a.md', 'b.bin', 'sub/', 'yard'])
   assert.equal(await w.say('file_list', { path: 'sub' }), '(비어 있음)')
   assert.equal(await w.say('file_read', { path: 'a.md' }), '글')
-  for (const [p, re] of [['.env', /막아 둔/], ['mcp.json', /막아 둔/], ['sub/장부.txt', /막아 둔/], ['yard', /폴더 안의 파일만/], ['../work2', /파일이 없습니다/], [OUTSIDE, /폴더 안의 파일만/], ['b.bin', /글 파일이 아닙니다/], ['sub', /1MB까지/]] as const) assert.match(await w.say('file_read', { path: p }), re, p)
+  for (const [p, re] of [['.env', /막아 둔/], ['mcp.json', /막아 둔/], ['sub/장부.txt', /막아 둔/], ['yard', /폴더 안의 파일만/], ['../work2', /파일이 없습니다/], [OUTSIDE, /폴더 안의 파일만/], ['b.bin', /글 파일이 아닙니다/], ['sub', /파일이 아닙니다\. 폴더 안은 file_list/]] as const) assert.match(await w.say('file_read', { path: p }), re, p)
   assert.equal(w.asked.length, 0)
   w.decide = false
   w.permissions = { ask: ['Read(**)'] }

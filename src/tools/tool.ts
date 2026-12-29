@@ -4,7 +4,7 @@ import type { Picture } from '../craft/craft.mjs'
 import type { Content } from '../engines/types.ts'
 import type { openFiles, Power } from '../files.ts'
 import type { ReadRules } from '../policy/read-rules.ts'
-import type { Reply, TalkServer } from '../protocol/server.ts'
+import type { Named, Reply, TalkServer } from '../protocol/server.ts'
 import type { Schema } from '../schema.ts'
 
 /** 할 수 없는 일이다. AI에게 까닭과 고칠 것을 알린다 */
@@ -13,7 +13,7 @@ export class BadTool extends Error {}
 export type Rule = 'allow' | 'ask' | 'deny'
 
 export interface Seen { name: string; x: number; z: number; mine: boolean }
-export interface RoomPlan { plan: string; items: { n: number; name: string; price: number; from_inventory?: boolean }[] }
+export interface RoomPlan { plan: string; at: number; /** 주인이 가진 틸 */ teal?: number; items: { n: number; name: string; price: number; from_inventory?: boolean; /** 인벤토리의 것의 번호 */ item?: string }[] }
 
 /** 대화마다 기억하는 것. 대화를 지울 때까지 남는다 */
 export interface Memory {
@@ -82,6 +82,8 @@ interface Definition<I extends object, P> {
   kind?(input: I): string
   /** 승인을 물을 때 서버에 함께 줄 것 */
   items?(input: I): unknown
+  /** 승인 글에 적은 물건의 이름과 번호. 서버가 진짜 이름으로 바꿔 주인에게 보인다 */
+  names?(input: I, ready: P): Named[]
   /** 적지 않으면 같은 이름의 일을 서버에 맡긴다. 그림도 보이려면 show()를 돌려준다 */
   run?(input: I, ctx: ToolContext, ready: P): unknown
   /** run을 적지 않았을 때 서버의 답을 기다릴 시간 */
@@ -93,6 +95,7 @@ export interface Ready {
   detail(): string
   kind?: string
   items?: unknown
+  names?: Named[]
   /** 도구가 allow일 때 대신 쓸 더 엄한 허락 */
   rule?: Rule
   run(): Promise<Content[]>
@@ -137,12 +140,14 @@ export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool
     ...(d.chat && { chat: d.chat }), ...(d.needs && { needs: d.needs }),
     async open(raw, ctx) {
       const input = d.input.read(raw ?? {})
+      if (d.named && !String((input as { name?: unknown }).name ?? '').trim()) throw new BadTool('name에 이름을 적으세요')
       const ready = await d.prepare?.(input, ctx) as P
       const kind = d.kind ? d.kind(input) : d.rule === 'ask' && !local ? d.name : undefined
       return {
         detail: () => (d.detail ? d.detail(input, ctx, ready) : plainDetail(d.note && ctx.tr(d.note), input)),
         ...(kind && { kind }),
         ...(d.items && { items: d.items(input) }),
+        ...(d.names && { names: d.names(input, ready) }),
         ...(d.stricter && { rule: d.stricter(ctx, input) }),
         async run() {
           const out: Reply | unknown = d.run ? await d.run(input, ctx, ready) : await ctx.server.make(d.name, input, d.ms)

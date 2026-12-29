@@ -18,3 +18,15 @@ export async function listed(server: TalkServer, topic: string, tables: Record<s
   if (!missing && !wrong) return
   throw new BadTool(`${missing ?? `없는 ${wrong![0]}입니다: ${input[wrong![0]]!.slice(0, 40)}`}. 아직 하지 않았고 주인에게 묻지도 않았습니다. 목록에서 골라 다시 부르세요: ${JSON.stringify(Object.fromEntries(all))}`)
 }
+
+/** 값이 틀려 안 될 일이면 주인에게 묻기 전에 알린다. 서버가 실제로 하기 직전까지 해 본다. 옛 서버이면 그냥 지나간다 */
+export async function trial(server: TalkServer, what: 'place' | 'renew' | 'object_edit' | 'say' | 'screenshot' | 'texture_save' | 'motion_make', input: object): Promise<void> {
+  const r = await server.make('choices', { topic: 'try', what, input }, 10_000).catch(() => null)
+  if (r?.try_error) throw new BadTool(String(r.try_error))
+}
+
+/** 되돌릴 것이 없거나 주인이 선 땅에서 할 수 없는 일이면 주인에게 묻기 전에 알린다. 알 수 없으면 그냥 지나간다. 마지막 검사는 서버가 한다 */
+export async function undoable(server: TalkServer, what: 'land' | 'object' | 'furnish' | 'decorate' | 'decorate_clear' | 'music' | 'music_off', object?: string): Promise<void> {
+  const r = await server.make('choices', { topic: 'undo', what, ...(object && { object }) }, 10_000).catch(() => null)
+  if (r?.undo_error) throw new BadTool(String(r.undo_error))
+}

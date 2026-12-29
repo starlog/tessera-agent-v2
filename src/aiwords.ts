@@ -23,15 +23,18 @@ const FORMS = Object.keys(EN).filter(k => /\{\d\}/.test(k)).sort((a, b) => b.len
 export function aiSay(tongue: Tongue | undefined, text: string): string {
   if (tongue !== 'en' || !HANGUL.test(text)) return text
   if (Object.hasOwn(EN, text)) return EN[text]!
+  const pose = /^(\d+)번 자세의 ([^\s:]+): ([^]+)$/.exec(text)
+  if (pose) return `${aiSay(tongue, `${pose[1]}번 자세`)}, ${aiSay(tongue, `${pose[2]}: ${pose[3]}`)}`
+  const at = /^([^\s:]+): ([^]+)$/.exec(text) // 입력 검사의 오류(어디가: 왜). 까닭의 틀이 '어디가'까지 값으로 삼지 않게 먼저 나눈다
+  if (at && !FORMS.some(f => f.key.includes(': ') && f.re.test(text))) { const why = aiSay(tongue, at[2]!); if (why !== at[2]) return `${at[1] === '입력' ? EN['입력'] : at[1]}: ${why}` }
   for (const { key, order, re } of FORMS) {
     const m = re.exec(text)
     if (!m) continue
     const v: string[] = []
     order.forEach((n, i) => { v[n] = m[i + 1]! })
+    if (key === '{0}의 {1}' && (!/^[\w.[\]]+$/.test(v[1]!) || (HANGUL.test(v[0]!) ? HANGUL.test(aiSay(tongue, v[0]!)) : !/^[\w.[\]]+$/.test(v[0]!)))) continue // 거의 값뿐인 틀('0번 모양의 at'). 뒤가 항목의 이름이고 앞이 우리 글일 때만 쓴다. 서버가 영어로 옮긴 글에 '나의 노트' 같은 이름이 들어 있을 수 있다
     return ai(tongue, key, ...v)
   }
-  const m = /^([^\s:]+): ([^]+)$/.exec(text) // 입력 검사의 오류: 어디가: 왜
-  if (m) { const why = aiSay(tongue, m[2]!); if (why !== m[2]) return `${m[1] === '입력' ? EN['입력'] : m[1]}: ${why}` }
   return text
 }
 

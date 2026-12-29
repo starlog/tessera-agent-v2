@@ -1,4 +1,5 @@
 import { obj, str } from '../schema.ts'
+import { trial } from './choices.ts'
 import { BadTool, tool } from './tool.ts'
 
 export default tool({
@@ -10,9 +11,11 @@ export default tool({
   doing: '그림을 저장하고 있어요',
   named: true,
   note: '주인의 틸 10개를 씁니다.',
-  prepare({ image }, { memory }) {
+  async prepare({ image, name }, { memory, server }) {
+    if (!/^img\d+$/.test(image)) throw new BadTool('image에는 image_draw의 답에 있는 image(img1 같은 것)를 적습니다. image_id가 아닙니다')
     const found = memory.images.get(image)
     if (!found) throw new BadTool('그림이 없습니다. image_draw로 다시 그리세요')
+    await trial(server, 'texture_save', { name })
     return found
   },
   run: ({ name }, { server }, image) => server.upload('texture', image.bytes, name),

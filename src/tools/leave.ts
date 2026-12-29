@@ -3,7 +3,7 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'leave',
-  about: '세계에서 나간다',
+  about: '세계에서 나간다. 몸을 쓰면 다시 들어온다',
   input: obj({}),
   rule: 'allow',
   title: '세계에서 나가기',

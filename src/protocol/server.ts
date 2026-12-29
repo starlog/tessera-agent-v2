@@ -9,6 +9,8 @@ export class ServerError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
+export interface Named { shown: string; item?: string; object?: string }
+
 export interface Question {
   /** 승인 화면에 보일 도구의 이름 */
   tool: string
@@ -19,6 +21,8 @@ export interface Question {
   local?: true
   /** 휴지통으로 옮길 것. 이름은 서버가 찾아 승인 화면에 적는다 */
   items?: unknown
+  /** 승인 글(detail)에 적은 물건의 이름. 비서에게는 사람의 이름이 가려져 오므로, 서버가 번호로 찾아 진짜 이름으로 바꾼다. 글에 나오는 차례로 적는다 */
+  names?: Named[]
 }
 
 export type UploadKind = 'model' | 'texture' | 'motion' | 'clothes' | 'last' | 'picture'

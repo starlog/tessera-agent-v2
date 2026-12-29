@@ -85,7 +85,7 @@ export function openGate({ approvals, asks, permissions, cwd, access, connection
       if (rule === 'allow' && tool.local && (!tool.needs || tool.needs === 'run') && access().files !== 'allow') rule = 'ask'
       if (rule === 'allow') return
       if (rule === 'deny') throw new BadTool('막아 둔 도구입니다')
-      await askOwner({ tool: t(to.lang, tool.title), detail: ready.detail(), ...(ready.kind && { kind: ready.kind }), ...(tool.local && { local: true }), ...(ready.items !== undefined && { items: ready.items }) }, to)
+      await askOwner({ tool: t(to.lang, tool.title), detail: ready.detail(), ...(ready.kind && { kind: ready.kind }), ...(tool.local && { local: true }), ...(ready.items !== undefined && { items: ready.items }), ...(ready.names && { names: ready.names.map(n => ({ ...n, shown: plainly(n.shown) })) }) }, to)
       if (tool.local && access().files === 'off') throw new BadTool('그사이 주인이 막았습니다')
     },
 

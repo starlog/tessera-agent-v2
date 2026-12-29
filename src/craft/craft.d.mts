@@ -24,6 +24,7 @@ export interface Motion {
   bytes: Buffer
   dur: number
   loop: boolean
+  kind: string
   frames: unknown
   faces: unknown[]
   report: unknown
@@ -33,8 +34,8 @@ export interface Motion {
 export function png(w: number, h: number, rgba: Uint8Array): Buffer
 export function makeImage(spec: unknown): Picture
 export function makeModel(spec: unknown, images?: Pictures): Model
-export function makeShoes(spec: unknown, images?: Pictures): { bytes: Buffer; tris: number; size: Vec3 }
-export function makeAccessory(spec: unknown, images?: Pictures): { bytes: Buffer; tris: number }
+export function makeShoes(spec: unknown, images?: Pictures): { bytes: Buffer; tris: number; size: Vec3; notes: string[] }
+export function makeAccessory(spec: unknown, images?: Pictures): { bytes: Buffer; tris: number; notes: string[] }
 export function makeMotion(spec: unknown): Motion
 /** src: 서버가 준 옷의 본. 모양은 두고 그림만 새로 칠한다 */
 export function makeClothes(src: Uint8Array, spec: unknown): { bytes: Buffer; slot: string; view(): Buffer }

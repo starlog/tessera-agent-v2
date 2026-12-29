@@ -76,7 +76,7 @@ export function openClient(url: URL, key: string, { slow = 1000 }: { slow?: numb
         make: (does, args, ms = 40_000) => calm(() => call('make', { talk, do: does, args }, ms)).then(r => r.result),
         upload: (kind, bytes, name, more = {}) => calm(() => send(new URL('make', url), {
           method: 'POST', body: bytes as Uint8Array<ArrayBuffer>,
-          headers: { 'X-Run': run ?? '', 'X-Talk': talk, 'X-Kind': kind, 'X-Name': encodeURIComponent(name.slice(0, 60)), ...(more.part && { 'X-Part': '1' }), ...(more.replace && { 'X-Replace': encodeURIComponent(more.replace) }), ...(more.id && { 'X-Id': more.id }) },
+          headers: { 'X-Run': run ?? '', 'X-Talk': talk, 'X-Kind': kind, 'X-Name': encodeURIComponent(name.slice(0, 200)), ...(more.part && { 'X-Part': '1' }), ...(more.replace && { 'X-Replace': encodeURIComponent(more.replace) }), ...(more.id && { 'X-Id': more.id }) },
         }, 60_000)),
         async asset(file) {
           const no = () => new ServerError(404, '옷의 본을 받을 수 없습니다')

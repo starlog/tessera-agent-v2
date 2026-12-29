@@ -10,9 +10,8 @@ export default tool({
   doing: '어울리는 가구를 고르고 있어요',
   reads: true,
   async run(input, { server, memory }) {
-    memory.plan = null
     const r = await server.make('room_plan', input)
-    if (typeof r.plan === 'string' && Array.isArray(r.items)) memory.plan = { plan: r.plan, items: r.items }
+    if (typeof r.plan === 'string' && Array.isArray(r.items)) memory.plan = { plan: r.plan, items: r.items, at: Date.now(), ...(typeof r.owner_teal === 'number' && { teal: r.owner_teal }) } // 뽑지 못했으면 앞의 목록을 그대로 쓴다
     return r
   },
 })

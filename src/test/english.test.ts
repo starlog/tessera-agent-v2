@@ -154,3 +154,12 @@ test('로컬 모델: 영어로 말하는 모델도 말만 하고 끝내면 되�
   assert.equal(door.name, 'tools_open')
   assert.doesNotMatch(door.about, HANGUL)
 })
+
+test('입력 검사의 오류는 칸의 이름을 문장 밖에 둔다', () => {
+  assert.equal(aiSay('en', 'point: skull, face 가운데 하나여야 합니다'), 'point: must be one of skull, face'); assert.equal(aiSay('en', 'images: 4개까지입니다'), 'images: up to 4 items'); assert.equal(aiSay('en', '1번 자세의 t: 0~45의 수입니다'), 'pose 1, t: a number 0~45')
+})
+
+test('서버가 영어로 옮긴 글은 한국어 이름이 들어 있어도 뒤집지 않는다', () => {
+  for (const s of ["contents[0]: There is no '나의 노트' in the contents. Check the names with object_read", 'There is no such material set. You can use: 두리의 색', "contents[0]: There is no 'P2의 메모' in the contents. Check the names with object_read", 'There is no such material set. You can use: P1의 색', "There is no 'P2의 memo' in the contents"]) assert.equal(aiSay('en', s), s)
+  assert.equal(aiSay('en', '0번 모양의 at'), 'at of shape 0'); assert.equal(aiSay('en', 'morph의 to'), 'to of morph')
+})

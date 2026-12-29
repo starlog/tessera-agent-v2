@@ -15,7 +15,8 @@ export default tool({
   // 일하는 폴더 안의 파일만. 바로가기를 따라 밖으로 나가지 못하게 한다. 승인받는 동안 바뀌지 않게 먼저 읽어 둔다
   prepare(a, ctx) {
     const file = workdir(ctx).inside(a.path), st = fs.statSync(file)
-    if (!st.isFile() || st.size > 8e6) throw new BadTool('8MB까지의 파일만 올릴 수 있습니다')
+    if (!st.isFile()) throw new BadTool('파일이 아닙니다. 폴더 안은 file_list로 봅니다')
+    if (st.size > 8e6) throw new BadTool('8MB까지의 파일만 올릴 수 있습니다')
     return fs.readFileSync(file)
   },
   run: ({ kind, name }, { server }, bytes) => server.upload(kind, bytes, name),

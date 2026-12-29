@@ -16,20 +16,24 @@ export const ACTS = [
   'step', 'whirl', 'fistbump', 'doublefive', 'lowfive', 'pinky', 'rps', 'headpat', 'secret', 'handkiss', 'propose', 'armlink',
   'shoulders', 'leanon', 'duoheart', 'backtoback', 'patty', 'hop', 'tango', 'slow', 'twirl', 'salsa',
 ]
-export const DANCES = ['line', 'disco', 'ring', 'groove', 'wave', 'charleston', 'club', 'pump']
+export const DANCES = ['line', 'disco', 'ring', 'groove', 'wave', 'charleston', 'club', 'pump'] as const
 export const FORMS = ['line', 'ring'] as const
 
 export default tool({
   name: 'act',
   about: '몸짓, 표정, 춤. do: sit stand follow stop wave nod clap bow, dance 단체 춤, hug는 상대가 받아야 한다. 나머지는 help의 act',
-  input: obj({ do: opt(str()), who: opt(str('owner나 P1')), dance: opt(str('단체 춤의 종류')), form: opt(pick(FORMS, '대형')), face: opt(pick(['none', 'smile', 'joy', 'sad', 'angry', 'surprise'])) }),
+  input: obj({ do: opt(str()), who: opt(str('owner나 P1')), object: opt(str('sit할 가구')), dance: opt(pick(DANCES)), form: opt(pick(FORMS)), face: opt(pick(['none', 'smile', 'joy', 'sad', 'angry', 'surprise'])) }),
   rule: 'allow',
   title: '몸 움직이기',
   doing: '몸을 움직이고 있어요',
   chat: 'too',
   // 몸짓의 이름은 많아서 목록에 적지 않는다. 틀리면 찾는 곳을 알려 준다
   prepare(a) {
-    if (a.do !== undefined && !ACTS.includes(a.do)) throw new BadTool(`없는 동작입니다: ${a.do.slice(0, 40)}. help의 act에서 고르세요`)
-    if (a.dance !== undefined && !DANCES.includes(a.dance)) throw new BadTool(`dance는 ${DANCES.join(', ')} 가운데 하나입니다`)
+    if (a.do === undefined && [a.who, a.object, a.dance, a.form].some(v => v !== undefined)) throw new BadTool('do도 적으세요. 춤이면 dance, 앉기면 sit입니다')
+    if (a.do === undefined && a.face === undefined) throw new BadTool('do나 face를 적으세요')
+    if (a.do !== 'dance' && (a.dance !== undefined || a.form !== undefined)) throw new BadTool('dance와 form은 do가 dance일 때만 적습니다')
+    if (a.do === 'dance' && a.who !== undefined) throw new BadTool('단체 춤에는 who를 적지 않습니다. 보고 있는 사람이 참여를 눌러야 함께 춥니다. 한 사람과 추려면 do에 waltz 같은 커플 댄스를 적으세요')
+    if (a.do !== 'sit' && a.object !== undefined) throw new BadTool('object는 do가 sit일 때만 적습니다')
+    if (a.do !== undefined && !ACTS.includes(a.do)) throw new BadTool(`없는 동작입니다: ${a.do.slice(0, 40)}. 쓸 수 있는 것: ${ACTS.join(', ')}`)
   },
 })

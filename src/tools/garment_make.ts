@@ -1,7 +1,7 @@
 import { makeAccessory, makeShoes } from '../craft/craft.mjs'
 import { any, obj, opt, str, yes } from '../schema.ts'
 import { atelier } from './atelier.ts'
-import { tool } from './tool.ts'
+import { BadTool, tool } from './tool.ts'
 
 export default tool({
   name: 'garment_make',
@@ -12,13 +12,19 @@ export default tool({
   doing: '옷을 짓고 있어요',
   named: true,
   async run({ name, spec, preview }, ctx) {
+    if (spec.with_clothes !== undefined && typeof spec.with_clothes !== 'boolean') throw new BadTool('with_clothes는 true나 false입니다. 지금 내가 입은 옷 위에서 보려면 true를 적으세요')
     // 직접 적은 신발과 장신구는 모양을 먼저 올리고 그 번호로 짓는다
+    let notes: string[] = []
     const last = async (bytes: Buffer) => (await ctx.server.upload('last', bytes, name)).last
     if (spec.kind === 'shoes' && ['shapes', 'left', 'right'].some(k => spec[k] !== undefined)) {
-      spec = { kind: 'shoes', last: await last(makeShoes(spec, ctx.memory.images).bytes) }
+      const m = makeShoes(spec, ctx.memory.images)
+      notes = m.notes
+      spec = { kind: 'shoes', last: await last(m.bytes) }
     } else if (spec.kind === 'accessory') {
-      spec = { kind: 'accessory', last: await last(makeAccessory(spec, ctx.memory.images).bytes), ...(spec.with_clothes === true && { with_clothes: true }) }
+      const m = makeAccessory(spec, ctx.memory.images)
+      notes = m.notes
+      spec = { kind: 'accessory', last: await last(m.bytes), ...(spec.with_clothes === true && { with_clothes: true }) }
     }
-    return atelier('garment', { name, spec, preview: preview === true }, ctx)
+    return atelier('garment', { name, spec, preview: preview === true }, ctx, notes)
   },
 })
