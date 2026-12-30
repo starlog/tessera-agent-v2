@@ -6,7 +6,7 @@ const TOPICS = [...Object.keys(HELP), ...SCRIPT_TOPICS]
 
 export default tool({
   name: 'help',
-  about: '쓰는 법. 필요한 주제만 읽는다',
+  about: '주제별 쓰는 법',
   input: obj({ topic: pick(TOPICS), find: opt(str('찾을 함수')) }),
   rule: 'allow',
   title: '만드는 법 읽기',

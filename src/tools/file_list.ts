@@ -8,7 +8,7 @@ const MAX = 500
 
 export default tool({
   name: 'file_list',
-  about: '일하는 폴더의 파일 목록을 본다',
+  about: '일하는 폴더의 파일 목록',
   input: obj({ path: opt(str('비우면 일하는 폴더')) }),
   rule: 'allow',
   title: '파일 찾기',
