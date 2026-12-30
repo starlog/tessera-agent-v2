@@ -496,6 +496,7 @@ export const EN: Record<string, string> = {
   '{0}: normal_image는 relief, bump_image와 함께 쓸 수 없습니다. 하나만 적으세요': '{0*}: normal_image cannot be used with relief or bump_image. Give only one',
   '{0}: normal은 normal_image의 세기입니다. 다른 요철의 세기는 relief에 적으세요': '{0*}: normal is the strength of normal_image. For other bumps give the strength in relief',
   '{0}: cut은 image와 함께 씁니다. 그 그림의 투명한 곳을 잘라 냅니다': '{0*}: cut goes with image. It cuts out the transparent parts of that picture',
+  '장갑에는 소매가 없습니다. 손등은 front, 손바닥은 back에 적고 sleeves를 빼세요': 'Gloves have no sleeves. Write the back of the hand in front and the palm in back, and leave out sleeves',
   '지은 양말에는 front만 씁니다. 무늬가 다리를 빙 두르고 두 다리가 같습니다. back과 sleeves를 빼세요': 'Socks you made take only front. The pattern wraps around the leg, and both legs are the same. Leave out back and sleeves',
   '신발에는 front만 씁니다. 옆에서 본 신발에 칠하고 양옆이 같습니다. back과 sleeves를 빼세요': 'Shoes take only front. It is painted on the shoe seen from the side, and both sides are the same. Leave out back and sleeves',
   '소매가 없는 옷입니다. sleeves를 빼세요': 'These clothes have no sleeves. Leave out sleeves',
