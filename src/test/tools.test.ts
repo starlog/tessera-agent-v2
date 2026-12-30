@@ -138,7 +138,7 @@ test('도움말은 두 단계다: 주제마다 짧고, body_read는 고른 묶�
   for (const t of tools) if (t.chat !== 'only' && !t.bare) assert.match(told, new RegExp(`(?<![a-z_])${t.name}(?![a-z_])`), `${t.name}을 언제 쓰는지 도움말이나 지시에 적지 않았다`)
   const sim = { help: { 문법: 1, '마을 주민': 1, '공용 텃밭': 1, 가게: 1 } }
   assert.deepEqual([scriptPart(sim, 'script').help, scriptPart(sim, 'script_sim'), scriptPart(sim, 'script_shop')], [{ 문법: 1 }, { '마을 주민': 1, '공용 텃밭': 1 }, { 가게: 1 }], '관리자가 맡은 심의 것은 따로 읽는다')
-  for (const p of BODY_PARTS) assert.ok(bodyPart({ units: 'm', skeleton: 1, fingers: 1, garment: 1, shoes: 1, accessory: 1, avatar: 1, foot: 1 }, p)![p], p)
+  for (const p of BODY_PARTS) assert.ok(bodyPart({ units: 'm', skeleton: 1, fingers: 1, garment: 1, hair: 1, shoes: 1, accessory: 1, avatar: 1, foot: 1 }, p)![p], p)
 })
 
 // ---------- 승인 ----------
@@ -511,6 +511,10 @@ test('공방: 그림을 보여 주고 VRM 파일을 덮어쓰지 않고 남긴�
   await w.say('garment_make', { name: '신', spec: { kind: 'shoes', shapes: [{ shape: 'box', size: [.08, .02, .2], at: [.05, .01, .03] }] } })
   assert.equal(w.files[0]!.kind, 'last')
   assert.deepEqual(w.did('garment'), [{ name: '신', spec: { kind: 'shoes', last: 'l1' }, preview: false }])
+  await w.say('garment_make', { name: '단발', spec: { kind: 'hair' }, replace: 'h1' })
+  assert.deepEqual(w.did('garment').at(-1), { name: '단발', spec: { kind: 'hair' }, replace: 'h1', preview: false })
+  for (const [spec, replace] of [[{ kind: 'skirt' }, 'h1'], [{ kind: 'hair' }, '']] as const) assert.match(await w.say('garment_make', { name: 'x', spec, replace }), /머리카락/)
+  assert.equal(w.did('garment').length, 2, '틀린 replace는 서버로 보내지 않는다')
   w.replies.body = { units: 'm', picture }
   assert.equal((await w.box.tools.call('body_read', {})).content.length, 2)
   assert.equal((await w.box.tools.call('body_read', { part: 'garment' })).content.length, 1)

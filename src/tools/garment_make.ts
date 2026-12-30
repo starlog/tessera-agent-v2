@@ -5,13 +5,15 @@ import { BadTool, tool } from './tool.ts'
 
 export default tool({
   name: 'garment_make',
-  about: '옷, 모자, 신발, 장신구를 짓는다. saved가 false면 problems를 고친다',
-  input: obj({ name: str(), spec: any('help의 garment'), preview: opt(yes()) }),
+  about: '옷, 모자, 신발, 장신구, 머리카락을 짓는다. saved가 false면 problems를 고친다',
+  input: obj({ name: str(), spec: any('help의 garment'), replace: opt(str('고칠 내 머리카락의 item')), preview: opt(yes()) }),
   rule: 'allow',
   title: '새 옷 짓기',
   doing: '옷을 짓고 있어요',
   named: true,
-  async run({ name, spec, preview }, ctx) {
+  async run({ name, spec, replace, preview }, ctx) {
+    if (replace !== undefined && spec.kind !== 'hair') throw new BadTool('replace는 머리카락(kind: hair)을 고칠 때만 씁니다')
+    if (replace === '') throw new BadTool('replace에는 내가 지은 머리카락의 item을 적습니다')
     if (spec.with_clothes !== undefined && typeof spec.with_clothes !== 'boolean') throw new BadTool('with_clothes는 true나 false입니다. 지금 내가 입은 옷 위에서 보려면 true를 적으세요')
     // 직접 적은 신발과 장신구는 모양을 먼저 올리고 그 번호로 짓는다
     let notes: string[] = []
@@ -25,6 +27,6 @@ export default tool({
       notes = m.notes
       spec = { kind: 'accessory', last: await last(m.bytes), ...(spec.with_clothes === true && { with_clothes: true }) }
     }
-    return atelier('garment', { name, spec, preview: preview === true }, ctx, notes)
+    return atelier('garment', { name, spec, ...(replace && { replace }), preview: preview === true }, ctx, notes)
   },
 })
