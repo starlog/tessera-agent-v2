@@ -231,12 +231,12 @@ L은 아바타 자신의 왼쪽. 춤은 120bpm이면 한 박이 0.5초다. 박�
 글자는 그릴 수 없다. 글은 물체의 text로 띄운다. 이어 붙일 무늬는 count를 짝수로, 각도를 0이나 90으로 한다. 자연스러운 천, 나무, 돌은 noise를 옅게(alpha .1~.3) 두세 겹 겹친다.
 움직이는 그림: frames:[[층,…],[층,…],…]에 장마다의 층을 적는다(2~64장. 4, 6, 8, 9, 12, 16처럼). layers는 모든 장의 바탕이다. 장마다 0,0~1,1로 그리면 바둑판으로 놓이고 답의 frames에 칸 수가 온다. 미리보기에서는 한 장이 홀쭉하거나 납작해 보여도(8장은 4x2) 면에 가득 펴지니, 정사각형 면에 쓸 것은 정사각형에 그리듯 그린다. 마지막 장이 첫 장으로 이어지게 한다. 기본 도형은 frames(object_shape), 모델은 재질의 frames(model_motion)로 넘긴다. 옷에서는 넘어가지 않는다.
 예: 깜빡이는 등 { size:256, background:"#101010", frames:[[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#ff4030" }],[{ shape:"ellipse", box:[.2,.2,.6,.6], color:"#401010" }]] }`,
-  clothes: `있는 옷(base)의 모양에 무늬를 칠한다. base는 items에서 pattern_for_clothes가 true인 것의 item이다(장터에서 산 옷, garment_make로 지은 옷과 신발. 수영복, 장신구, 이미 무늬를 칠한 옷은 안 된다. 칠한 옷을 고칠 때는 처음의 base로 다시 칠한다). 새 모양은 garment, 신발은 shoes를 본다. spec: { front: 그림(꼭 적는다), back: 그림, sleeves: 그림(소매가 있는 옷만) }. garment_make로 지은 신발과 장터의 굽 높은 구두(펌프스)는 옆에서 본 front만, 그 밖의 장터 신발은 옷처럼 앞에서 본 front와 back을 적는다. 그림은 help의 image와 같다(size와 frames는 쓰지 않는다. background는 옷의 바탕색이고 none은 안 된다).
+  clothes: `있는 옷(base)의 모양에 무늬를 칠한다. base는 items에서 pattern_for_clothes가 true인 것의 item이다(장터에서 산 옷, garment_make로 지은 옷과 양말, 신발. 수영복, 장신구, 이미 무늬를 칠한 옷은 안 된다. 칠한 옷을 고칠 때는 처음의 base로 다시 칠한다). 새 모양은 garment, 신발은 shoes를 본다. spec: { front: 그림(꼭 적는다), back: 그림, sleeves: 그림(소매가 있는 옷만) }. garment_make로 지은 신발과 장터의 굽 높은 구두(펌프스)는 옆에서 본 front만, 지은 양말은 다리를 빙 두르는 front만(세로 0이 위끝, 1이 발끝, 가로 .5가 다리의 앞), 그 밖의 장터 신발은 옷처럼 앞에서 본 front와 back을 적는다. 그림은 help의 image와 같다(size와 frames는 쓰지 않는다. background는 옷의 바탕색이고 none은 안 된다).
 front만 적으면 되풀이되는 무늬(stripes, checks, dots, noise, gradient, repeat가 있는 층)는 옷 전체에, 한 번 그리는 그림(rect, ellipse, polygon, line)은 앞면에만 들어간다.
 자리: 세로 0이 옷의 맨 위(목), 1이 맨 아래. 가로 .5가 몸의 가운데이고 그림의 너비는 옷의 길이와 같다. 몸통은 바지, 원피스, 긴 외투면 .3~.7, 엉덩이 길이 상의와 원피스의 밑단은 .2~.8, 크롭과 치마는 0~1의 거의 전부다. 무릎 길이나 그보다 짧은 치마, 퍼지는 치마는 0~1보다 넓다. 앞면을 다 덮으려면 0~1을 채우고, 이런 치마에는 box:[-.5,y,2,h]처럼 넓게 적는다. 가슴 그림은 상의면 [.5, .3], 무릎 길이 원피스면 [.5, .17] 둘레이고, 옷이 길수록 더 위에 둔다.
 모양은 본으로 쓴 옷 그대로이고, 원래의 무늬와 주름 그림은 새 무늬로 덮인다. 만든 옷은 주인의 인벤토리에 들어간다. 내 아바타가 입으려면 돌려받은 item으로 wear를 부른다. 주인은 인벤토리에서 옷을 눌러 '입기'로 입는다.
 목걸이, 초커, 팔찌, 발찌, 암밴드, 반지, 벨트, 귀걸이, 안경은 garment_make(kind: accessory)로 짓는다. 모자, 날개, 가방 같은 장신구는 옷이 아니라 model_make로 만든다. 내 아바타에는 wear에 item과 point(다는 자리)를 적어 달고(위치, 방향, 크기 맞추기는 help의 wear_point), 주인은 인벤토리에서 '착용…'으로 단다.`,
-  garment: `새 모양의 옷. 신발은 shoes, 몸에 맞는 장신구는 jewelry, 머리카락은 hair를 읽는다. 치수와 값의 전체 목록은 body_read의 part "garment"에 있다. 적지 않은 것은 종류에 맞게 정해진다.
+  garment: `새 모양의 옷. 신발은 shoes, 몸에 맞는 장신구는 jewelry, 머리카락은 hair를 읽는다. 양말은 맨 아래에 있다. 치수와 값의 전체 목록은 body_read의 part "garment"에 있다. 적지 않은 것은 종류에 맞게 정해진다.
 spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants 바지 (꼭 적는다),
   length: 밑단이 오는 곳(crop waist hip thigh knee calf ankle, 또는 바닥에서 잰 높이 m), ease: 품(tight regular loose oversize, 또는 cm),
   sleeve: { length: none cap short elbow long 또는 0~2(1은 팔꿈치, 2는 손목), ease: cm, flare: 끝이 벌어지는 cm }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt, height: cm }, open: 앞이 트임(겉옷), waist: 허리를 조이는 정도 0~1, waistline: natural high low(원피스),
@@ -251,7 +251,10 @@ spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants
 - 무릎 꿇어도 무릎을 덮으려면 length를 .45 이하(calf쯤)로 한다. 긴 자락은 바닥에 펴진다.
 - 소매 끝이 넓으면 앉을 때 무릎에 닿는다. 앉을 때 다리가 드러나지 않게 하려면 치마를 knee보다 길게 한다.
 - 가슴 그림처럼 자리가 있는 그림은 넣은 옷의 item을 clothes_make의 base로 써서 칠한다. 원래의 색과 단추는 덮인다.
-- 만들 수 없는 것: 양말, 모자, 장갑, 후드, 좌우가 다른 옷, 여러 겹의 옷. 겹쳐 입으려면 상의와 겉옷을 따로 짓는다. 모자는 model_make로 만든다.`,
+- 양말과 스타킹 { kind:"socks", length: ankle crew calf knee thigh tights(허리까지 한 벌), side: both left right, toe: closed open(발가락이 나옴) stirrup(발가락과 뒤꿈치가 나옴), thickness: mm 0.3~4, opacity: 0.2~1(1보다 작으면 비침), cuff: { height: cm, color, style: plain ribbed folded lace }, color, heel_color, toe_color, pattern }. 신발, 하의와 함께 입는다. 미리보기 윗줄은 앞, 옆, 뒤, 발바닥, 발, 아랫줄은 온몸, 걷기, 앉기, 무릎 꿇기, 발끝 들기다.
+예: 줄무늬 양말 { kind:"socks", length:"crew", color:"#ffffff", pattern:{ kind:"stripes", color:"#28324a", size:1.5 }, cuff:{ height:3, style:"ribbed" } }
+예: 비치는 스타킹 { kind:"socks", length:"tights", color:"#111111", opacity:.5, thickness:.3 }
+- 만들 수 없는 것: 모자, 장갑, 후드, 좌우가 다른 옷, 여러 겹의 옷. 겹쳐 입으려면 상의와 겉옷을 따로 짓는다. 모자는 model_make로 만든다.`,
   hair: `머리카락: garment_make에 kind "hair"를 적는다. 두상에서 자라고, 머리를 따라 움직이고, 긴 머리는 저절로 흔들린다. 머리 자리의 부품이라 wear로 입으면 원래 머리가 숨고, off로 벗으면 돌아온다. 모자의 hide_hair와 의상셋(outfit)에서도 된다.
 spec: { kind:"hair", color:"#3a2820" 뿌리의 색, tip_color:"#…" 끝의 색(적지 않으면 color), volume 0~1(.3), curl 0 생머리~1 곱슬(0), strand 가닥의 너비 cm 1~6(3), ends: straight | in 안으로 말림 | out 바깥으로 뻗침,
   part: center | left | right | none 가르마 없음 | -45~45도(+가 내 왼쪽), ears: cover 덮기 | show 귀 뒤로 넘기기,
