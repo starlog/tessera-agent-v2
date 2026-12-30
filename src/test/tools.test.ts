@@ -20,6 +20,7 @@ import { ServerError, type Question, type Reply, type TalkServer } from '../prot
 import { makeAccessory, makeImage, makeModel, makeMotion } from '../craft/craft.mjs'
 import { ACTS } from '../tools/act.ts'
 import { POINTS } from '../tools/wear.ts'
+import { HUD_POINTS } from '../tools/hud.ts'
 import { BODY_PARTS, bodyPart, GROUPS, HELP, SCRIPT_TOPICS, scriptPart } from '../tools/crafthelp.mjs'
 import { speak, tools } from '../tools/index.ts'
 import { connect } from './mcp-client.ts'
@@ -80,9 +81,10 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
   const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
   for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
-  assert.ok(size < 13400, `도구 목록 ${size}자`)
+  assert.ok(size < 13700, `도구 목록 ${size}자`)
   for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
   for (const k of POINTS) assert.match(HELP.wear!, new RegExp(`\\b${k}\\b`), k)
+  for (const k of HUD_POINTS) assert.match(HELP.hud!, new RegExp(`\\b${k}\\b`), k)
   for (const k of ACTS.filter(k => !['stop', 'stand'].includes(k))) assert.match(HELP.act!, new RegExp(`\\b${k}\\b`), k)
 })
 

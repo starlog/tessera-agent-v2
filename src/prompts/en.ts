@@ -337,6 +337,7 @@ export const EN: Record<string, string> = {
   '화면이나 모습을 찍어 본다. help의 shot': 'Capture the screen or an avatar. help shot',
   '스크립트 상태와 오류': 'Script status and errors',
   '놓기 전에 스크립트를 돌려 본다': 'Try running a script before placing',
+  '물체를 주인의 화면에 붙이기, 떼기. help의 hud': "Put an object on the owner's screen or take it off. See help's hud",
   '내가 만든 item만': 'only an item I made',
   'help의 test': 'help test',
   '내가 놓은 물체를 거둔다. help의 place': 'Take back an object I placed. help place',

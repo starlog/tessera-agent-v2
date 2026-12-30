@@ -1,4 +1,4 @@
-import { any, arr, free, num, obj, opt, str, yes } from '../schema.ts'
+import { any, arr, free, num, obj, opt, pick, str, yes } from '../schema.ts'
 import { tool } from './tool.ts'
 
 export default tool({
@@ -10,6 +10,7 @@ export default tool({
     steps: opt(arr(any(), 'help의 test')),
     users: opt(arr(free())),
     parts: opt(num()),
+    worn: opt(pick(['hud', 'body'] as const)),
     detail: opt(yes()),
   }),
   rule: 'allow',

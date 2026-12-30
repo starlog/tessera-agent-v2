@@ -38,6 +38,8 @@ async function asked(port: number): Promise<any> {
 const answer = async (port: number, id: string, ok: unknown) => (await fetch(`http://127.0.0.1:${port}/api/answer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ok }) })).status
 /** 여러 번에 나누어 온 긴 JSON 답 */
 const whole = (w: Awaited<ReturnType<typeof fakeServer>>, talk: string): Promise<string> => until(() => { const s = w.said(talk).join(''); try { JSON.parse(s); return s } catch { return null } }, '긴 답')
+/** 길어서 나뉘어 온 답(core/events.ts의 cut)을 하나로 이은 목록 */
+const joined = (L: string[]) => L.reduce<string[]>((all, s) => { const last = all.at(-1); let open = false; if (last?.startsWith('{')) try { JSON.parse(last) } catch { open = true } if (open) all[all.length - 1] = last + s; else all.push(s); return all }, [])
 async function open(t: TestContext, more: Record<string, string> = {}, ready?: (w: Awaited<ReturnType<typeof fakeServer>>, dir: string) => void, board = false) {
   const dir = temp(t), w = await fakeServer(), out: string[] = []
   t.after(() => w.close())
@@ -333,7 +335,7 @@ test('옛 서버가 켜 둘 시간과 연결을 보내도 받았다고만 하고
   assert.equal(await warm(), 5)
   const save = async (v: unknown) => (await fetch(`http://127.0.0.1:${app.port}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ engine: 'claude', options: { model: '', warm: v } }) })).status
   assert.deepEqual([await save('7'), await save('600'), await warm(), await save('30'), await warm()], [400, 400, 5, 200, 30], '이 컴퓨터의 대시보드에서만 정한다')
-  const r = JSON.parse(await end(w.say('살림'), /\{/).then(s => s.slice(s.indexOf('{'))))
+  const r = JSON.parse(await whole(w, w.say('살림')))
   assert.deepEqual(Object.keys(r.config).sort(), ['approval', 'other', 'studio'])
   assert.notEqual(r.config.studio.command, '가로채기')
 })
@@ -352,7 +354,7 @@ test('기본 수준: 서버가 무엇을 보내도 세계의 도구만 켜고, �
 })
 
 test('접근 수준이 좁아지면 대화를 새로 시작하고, 넓어지면 이어서 하며 알린다', async t => {
-  const { w, end, dir, data } = await open(t), file = path.join(data, 'access.json'), read = async (a: string, n: number) => JSON.parse(await until(() => w.said(a)[n], `답 ${n}`))
+  const { w, end, dir, data } = await open(t), file = path.join(data, 'access.json'), read = async (a: string, n: number) => JSON.parse(await until(() => { const s = joined(w.said(a))[n]; try { JSON.parse(s!); return s } catch { return null } }, `답 ${n}`))
   const a = w.say('살림'), one = await read(a, 0)
   allow(dir, { files: 'allow' })
   w.say('살림', a)
