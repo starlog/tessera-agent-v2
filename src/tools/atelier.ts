@@ -13,7 +13,7 @@ function keepVrm(cwd: string, name: string, bytes: Buffer): string {
   throw new BadTool('같은 이름의 파일이 너무 많습니다')
 }
 
-export async function atelier(does: 'garment' | 'avatar', input: { name: string; spec: object; preview: boolean }, { server, cwd, ai }: ToolContext, notes: string[] = []) {
+export async function atelier(does: 'garment' | 'avatar', input: { name: string; spec: object; replace?: string; preview: boolean }, { server, cwd, ai }: ToolContext, notes: string[] = []) {
   const { picture, vrm, ...r } = await server.make(does, input, 120_000)
   return show({ ...r, ...(notes.length && { notes: notes.map(n => ai(n)) }), ...(vrm && { file: keepVrm(cwd, input.name, Buffer.from(vrm, 'base64')) }) }, picture ? { bytes: picture } : undefined)
 }
