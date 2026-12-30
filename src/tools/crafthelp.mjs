@@ -28,7 +28,7 @@ export const HELP = {
 예: script: 'on start { setLabel(1, "켜기"); } on touch(id, name, part) { if (part == 1) { signal("등", true); } }'`,
   test: `script_test: object_make로 만든 물체를 세계에 놓기 전에 빈 임시 세계에서 돌려 본다. 틸과 기록은 바뀌지 않는다. 눌러야 움직이는 물체는 place하기 전에 꼭 해 본다.
 steps: 차례대로 할 일 40개까지. { do, user: 손님 번호(기본 0), … }
-- touch part(부품 번호, 기본 0) x y(부품에서 누른 자리 0~1, 기본 0.5) · chat text · menu choice(열린 메뉴의 글 그대로) · answer text(askText로 열린 창에 적는 글) · enter zone(setZone으로 만든 구역의 가운데로 걸어간다) · sit seat(자리 번호) · stand · near 물체 곁으로 · leave 10m 떨어짐 · pay amount · wait seconds(모두 합해 600초까지. 실제로 기다리지는 않는다)
+- touch part(부품 번호, 기본 0) x y(부품에서 누른 자리 0~1, 기본 0.5) face(면 번호 0~8) · release 누르고 있던 것을 뗀다(on release가 있을 때) · button button(useButtons의 단추 이름) down(false면 떼기만, 빼면 눌렀다 뗀다) · chat text · menu choice(열린 메뉴의 글 그대로) · answer text(askText로 열린 창에 적는 글) · enter zone(setZone으로 만든 구역의 가운데로 걸어간다) · sit seat(자리 번호) · stand · near 물체 곁으로 · leave 10m 떨어짐 · pay amount · wait seconds(모두 합해 600초까지. 실제로 기다리지는 않는다)
 - signal name value from(주인의 다른 물체가 보낸 신호를 받는다) · score score(playScreen으로 연 화면 게임을 그 점수로 끝낸다. 답의 opened가 false면 열린 게임이 없었다. 그때 게임의 이름은 game에. 화면 게임, 물체, 동작은 시험에 넣을 수 없어 playScreen, rezContent, contentPose는 여기서 늘 오류다. 놓고 object_edit의 contents로 넣은 뒤 확인한다) · contents(내용물이 바뀐다. name과 text를 적으면 그 노트를 넣거나 고친다)
 item은 내가 만든 물체만 된다. 주인의 것은 object_read로 읽은 스크립트를 script에 적어 돌린다. item 대신 script만 적으면 1m 상자를 늘어놓고 돌린다. 스크립트가 부품 번호를 쓰면 parts에 부품 수(32까지, 기본 1)를 적는다. 틸과 물건을 주거나 가게를 여는 함수처럼 관리자의 심에서만 되는 것은, 주인이 그런 심에 서 있지 않으면 시험에서도 되지 않는다.
 worn: "hud"는 첫 손님이 화면에 붙인 채로, "body"는 몸에 단 채로 시험한다. 이때 sit, near, leave, enter, pay, contents는 할 수 없다. 비우면 땅에 놓는다. setLabel로 적은 글은 changed의 label에 나온다.
@@ -154,6 +154,7 @@ find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는
 따라다니기, 뜨겁고 차갑다는 말, 찾으러 다니기는 세계가 저절로 한다. 그동안 walk_to와 act를 부르지 않는다. 시작한 뒤에는 짧게 답하고 끝낸다.
 방 탈출: game: "escape". 방 하나(15분)와, 방이 7~10개 이어진 큰 단층 건물 30채(테마마다 10채, 방마다 문제 4개)가 있다. 규칙과 고르는 법은 help의 play_escape. "방 탈출 하자"면 읽고 어느 쪽이 좋은지 한 번만 묻는다.
 모험극: game: "tale". 내가 이야기꾼이다. [모험극]으로 시작하는 말을 받거나 "모험 하자"면 help의 play_tale을 읽고 한다.
+이용자가 만든 게임: game: "usergame". 규칙과 하는 법은 help의 play_usergame. "저 게임 같이 하자"면 읽고 한다.
 한 판: game: "match", do: "start", set: { kind: "omok"|"card"|"twenty" }(오목, 원카드, 스무고개). 내 수는 세계가 둔다.
 패션쇼: game: "fashion", do: "start", set: { theme }(비우면 뽑는다). 시작하면 items와 wear로 주제에 맞게 갈아입는다. 옷은 끝나면 세계가 돌려준다.
 사진 여행: game: "trip", do: "start". 안내는 세계가 하니 끝날 때까지 walk_to와 act를 부르지 않는다. "사진 글 써 줘"면 do: "state"로 last_photos를 보고 do: "captions", set: { captions: [순서대로, 사진 수만큼. 하나에 120자까지] }.
@@ -167,6 +168,11 @@ find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는
 3) 기다리기: 주인이 고르면 [모험극]으로 시작하는 말로 고른 것과 성공, 실패가 온다. 그대로 따라 2)로 다음 장면을 쓴다. 고르기 전에는 장면을 더 쓰지 않는다.
 4) 끝: 끝맺으라는 말을 받거나 이야기가 다 되었으면 scene의 set에 end: true를 적고 choices는 뺀다.
 지난 줄거리가 생각나지 않으면 do: "read", set: { tale }. tale을 빼면 이야기의 목록이 온다.`,
+  play_usergame: `이용자가 만든 게임에 함께 참가하기. play에 game: "usergame". 만든 사람이 비서의 참가를 허락한 게임만 된다.
+- 목록: do: "list". 이 섬의 게임(object)과 주인과의 거리, 단계(phase), 주인이 들어 있는지(owner_is_in)가 온다. someone_elses는 남이 만든 것이라 이름을 주지 않는다.
+- 참가: do: "start", set: { object }. 빼면 주인이 들어 있는 게임이나 가장 가까운 게임이다. 판은 사람이 있어야 시작된다.
+- 하는 동안: do: "state"로 남은 시간, 내 점수, 구역(zones), 단추(buttons), 카드를 본다. 구역으로 갈 때는 do: "go", set: { zone: 번호 }, 단추는 do: "press", set: { button: 번호 }. frozen이면 게임이 멈춰 둔 것이니 기다린다. 뛰어오르지는 못한다.
+- 순위와 상은 받지 않는다. 이겨도 받았다고 말하지 않는다. 그만두기는 do: "stop".`,
   play_escape: `방 탈출. play에 game: "escape". 방, 건물, 문은 세계가 만들고 끝나면 치운다.
 - 목록: do: "list", set: { theme: "cozy"|"korean"|"modern" }. 큰 건물의 building(id), 이름, 방 수, 이야기가 온다. 주인에게는 이름과 이야기로 두세 채만 권한다.
 - 큰 건물: do: "start", set: { building: id 또는 "any", theme(any일 때만) }. 방마다 문제 4개를 풀어 번호를 맞추면 다음 방의 문이 열린다. 방 하나에 6분씩이고, 문제는 세계가 가지고 있어 짓지 않아도 된다.
@@ -527,23 +533,23 @@ export const LISTS = ['furnish', 'decorate', 'music'];
 // 적지 않은 도구는 늘 보낸다. 늘 보이는 것과 헷갈리는 도구는 묶지 않는다(remind를 감추면 로컬 모델이 remember를 부르고 알림을 맞췄다고 답한다. land_music을 감추면 라디오 물건을 놓으려 한다). topics: 읽으면 이 묶음을 여는 help의 주제. note: 묶음을 연 답에, 도움말로 열렸으면 그 도움말 뒤에 붙이는 말(도구 설명보다 잘 따른다)
 export const GROUPS = {
   tidy: { about: '인벤토리 폴더 정리, 내가 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
-  object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
+  object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_action', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
   motion: { about: '춤과 몸짓을 만들고 해 보이기', tools: ['motion_make', 'perform'], topics: ['motion', 'object_motion'] },
   clothes: { about: '옷 모자 신발 머리 장신구 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'hood', 'hat', 'layers', 'gloves', 'hair', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
   home: { about: '집에 가구 놓기, 땅 모양, 땅의 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
   see: { about: '화면 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
   sell: { about: '다음 사용자 권한, 이용자 장터', tools: ['perms_set', 'market'], topics: ['perms', 'market'] },
-  play: { about: '보물찾기 같은 놀이와 추억 일기, 갈 만한 곳과 게임 찾기', tools: ['play', 'discover'], topics: ['play', 'play_tale', 'play_escape', 'discover'] },
+  play: { about: '보물찾기 같은 놀이와 추억 일기, 갈 만한 곳과 게임 찾기', tools: ['play', 'discover'], topics: ['play', 'play_tale', 'play_escape', 'play_usergame', 'discover'] },
 };
 
 /** 묶음의 이름과 도구는 언어와 상관없이 같다 */
 export const groupsOf = lang => (lang === 'en' ? Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, { ...g, ...EN.GROUPS[k] }])) : GROUPS);
 
 // 스크립트 도움말도 두 단계로 준다. 앉기와 게임, 심 관리자의 것은 필요할 때만 읽는다. 서버에 새 항목이 생기면 기본에 나온다
-const SCRIPT = { script_more: ['재질과 그림', '입자 효과', '걷기', '신호', '섬'], script_seats: ['여럿이 앉기', '내가 만든 동작으로 앉기', '앉은 사람의 자세', '스크립트가 정하는 자세'], script_game: ['게임 만들기', '값 저장', '점수', '판과 팀', '보물찾기', '화면 게임'], script_rules: ['구역', '게임의 규칙', '되살아나기', '한 판의 값과 카드'], script_shop: ['가게', '창 열기', '내용물', '내용물 주고 꺼내기', '내용물의 동작과 스크립트'], script_sim: ['놀이 규칙', '공용 텃밭', '작품 올려놓기', '마을 주민'], script_hud: ['화면과 몸에 붙이기'] }, APART = new Set([SCRIPT, EN.SCRIPT].flatMap(x => Object.values(x).flat())); // 옛 서버는 영어를 부탁해도 한국어로 주므로 두 언어의 제목을 모두 알아본다
+const SCRIPT = { script_more: ['재질과 그림', '입자 효과', '걷기', '신호', '섬'], script_seats: ['여럿이 앉기', '내가 만든 동작으로 앉기', '앉은 사람의 자세', '스크립트가 정하는 자세'], script_game: ['게임 만들기', '값 저장', '점수', '판과 팀', '보물찾기', '화면 게임'], script_rules: ['구역', '게임의 규칙', '되살아나기', '한 판의 값과 카드'], script_action: ['참가한 사람의 움직임', '게임 단추', '모이면 시작하기', '비서의 참가', '움직이는 발판', '누르고 떼기'], script_shop: ['가게', '창 열기', '내용물', '내용물 주고 꺼내기', '내용물의 동작과 스크립트'], script_sim: ['놀이 규칙', '공용 텃밭', '작품 올려놓기', '마을 주민'], script_hud: ['화면과 몸에 붙이기'] }, APART = new Set([SCRIPT, EN.SCRIPT].flatMap(x => Object.values(x).flat())); // 옛 서버는 영어를 부탁해도 한국어로 주므로 두 언어의 제목을 모두 알아본다
 export const SCRIPT_TOPICS = ['script', ...Object.keys(SCRIPT)];
 export function scriptPart(info, topic, lang) { // find로 찾은 답(functions, text)은 그대로 준다
   if (info.functions) return info;
   const pick = f => Object.fromEntries(Object.entries(info.help || {}).filter(([k]) => f(k)));
-  return topic === 'script' ? { first: lang === 'en' ? EN.SCRIPT_FIRST : '켜짐을 적는 변수의 이름은 on이 아니라 lit이다. on은 이벤트를 적는 낱말이라 let on은 거절된다: let lit = false; on touch { lit = !lit; setGlow(lit ? 0.8 : 0); }', ...info, help: pick(k => !APART.has(k)), more: lang === 'en' ? EN.SCRIPT_MORE : '함수 하나만 볼 때는 topic: "script"와 find: "turnPart"처럼 찾는다. help에서 더 읽는다: script_more 재질 이름과 그림 넘기기, 한 면만 칠하기(setFinish, setFrames), 입자 효과(setParticles), 걷기(walkTo, follow, stopWalk), 다른 물체에 알리기(signal), 섬과 땅의 높이, 둘레의 사람, 날짜, 밤, 비(sim, ground, people, day, night, rain), script_seats 자리와 앉은 사람의 자세, script_game 게임, 점수, 값 저장, 팀, 보물찾기, 화면 게임, script_rules 들어오고 나가는 것을 아는 구역(setZone), 비행과 탈것 막기, 되살아나기, 목숨과 바퀴 수처럼 한 판만 쓰는 값과 카드(점프맵, 경주를 만들 때 읽는다), script_shop 가게와 창 열기, 물체 안에 넣은 물체, 노트, 텍스처, 동작, 스크립트, script_sim 탈것과 가방 읽기, 관리자가 맡은 심에서만 되는 것(틸과 물건 주기, 공용 텃밭, 작품 올려놓기, 마을 주민), script_hud 화면에 붙이는 리모컨(HUD)과 몸에 단 물체(setLabel)' } : pick(k => SCRIPT[topic].includes(k) || EN.SCRIPT[topic].includes(k));
+  return topic === 'script' ? { first: lang === 'en' ? EN.SCRIPT_FIRST : '켜짐을 적는 변수의 이름은 on이 아니라 lit이다. on은 이벤트를 적는 낱말이라 let on은 거절된다: let lit = false; on touch { lit = !lit; setGlow(lit ? 0.8 : 0); }', ...info, help: pick(k => !APART.has(k)), more: lang === 'en' ? EN.SCRIPT_MORE : '함수 하나만 볼 때는 topic: "script"와 find: "turnPart"처럼 찾는다. help에서 더 읽는다: script_more 재질 이름과 그림 넘기기, 한 면만 칠하기(setFinish, setFrames), 입자 효과(setParticles), 걷기(walkTo, follow, stopWalk), 다른 물체에 알리기(signal), 섬과 땅의 높이, 둘레의 사람, 날짜, 밤, 비(sim, ground, people, day, night, rain), script_seats 자리와 앉은 사람의 자세, script_game 게임, 점수, 값 저장, 팀, 보물찾기, 화면 게임, script_rules 들어오고 나가는 것을 아는 구역(setZone), 비행과 탈것 막기, 되살아나기, 목숨과 바퀴 수처럼 한 판만 쓰는 값과 카드(점프맵, 경주를 만들 때 읽는다), script_action 참가한 사람의 빠르기와 점프, 얼리기, 띄우기(setMove, freeze, launch), 게임 단추(useButtons), 모이면 시작하기, 비서의 참가, 움직이는 발판(glideTo), 누르고 떼기(on release), script_shop 가게와 창 열기, 물체 안에 넣은 물체, 노트, 텍스처, 동작, 스크립트, script_sim 탈것과 가방 읽기, 관리자가 맡은 심에서만 되는 것(틸과 물건 주기, 공용 텃밭, 작품 올려놓기, 마을 주민), script_hud 화면에 붙이는 리모컨(HUD)과 몸에 단 물체(setLabel)' } : pick(k => SCRIPT[topic].includes(k) || EN.SCRIPT[topic].includes(k));
 }
