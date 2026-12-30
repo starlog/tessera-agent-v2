@@ -9,6 +9,7 @@ export default tool({
     type: opt(pick(['object', 'motion', 'texture', 'part', 'avatar', 'note', 'outfit'], 'part는 옷과 지은 장신구, outfit은 의상셋')),
     wearable: opt(yes()),
     unused: opt(yes('내가 만들었고 쓰지 않는 것만')),
+    folder: opt(str()),
     from: opt(num()),
   }),
   rule: 'allow',

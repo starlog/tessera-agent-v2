@@ -48,6 +48,8 @@ export const WORDS: Record<string, Row> = {
   '쓰지 않는 것을 치우려는 참이에요': ['使わない物を片付けようとしています', 'About to clear out unused things', '正准备清理不用的东西', 'Estoy a punto de quitar lo que no se usa'],
   '휴지통에서 되돌리기': ['ゴミ箱から戻す', 'Restore from Trash', '从回收站恢复', 'Restaurar de la papelera'],
   '휴지통에서 꺼내고 있어요': ['ゴミ箱から取り出しています', 'Taking things out of Trash', '正在从回收站取出', 'Estoy sacando cosas de la papelera'],
+  '폴더 정리하기': ['フォルダーを整理', 'Organize folders', '整理文件夹', 'Ordenar carpetas'],
+  '인벤토리를 정리하고 있어요': ['インベントリを整理しています', 'Organizing the inventory', '正在整理物品栏', 'Estoy ordenando el inventario'],
   '화면에 붙이기': ['画面に付ける', 'Put on screen', '贴到屏幕上', 'Poner en la pantalla'],
   '화면에 붙일 것을 챙기고 있어요': ['画面に付けるものを用意しています', 'Getting something ready for your screen', '正在准备要贴到屏幕上的东西', 'Estoy preparando algo para tu pantalla'],
   '옷 갈아입기': ['着替える', 'Change clothes', '换衣服', 'Cambiarse de ropa'],

@@ -81,7 +81,7 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
   const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
   for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
-  assert.ok(size < 13700, `도구 목록 ${size}자`)
+  assert.ok(size < 14000, `도구 목록 ${size}자`)
   for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
   for (const k of POINTS) assert.match(HELP.wear!, new RegExp(`\\b${k}\\b`), k)
   for (const k of HUD_POINTS) assert.match(HELP.hud!, new RegExp(`\\b${k}\\b`), k)

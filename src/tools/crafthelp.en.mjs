@@ -75,6 +75,13 @@ Kinds of numbers. An object is made of parts and a script, and the screen calls 
 - Outfits: only ones I saved with wear's save can be deleted. Deleting an outfit keeps the clothes and accessories in it.
 - To avoid pile-ups: use motion_make's replace for motions, object_make's replace for objects, and wear's save with replace for outfits, which change the contents of the same item. Clothes, notes, textures and avatars cannot be changed that way. Make a new one and ask the owner whether to delete the old one.
 - Things to wear: wearable: true gives only clothes, outfits and avatars. Look for hats or accessories that are objects by name under type: "object". attachable only means there are few enough parts to attach to the body, so furniture has it too.`,
+  folders: `items_folder: organize the owner's inventory into folders. Only when the owner tells you to.
+- With nothing, it lists the folders: folder (id), name, in (parent folder), items (count, including folders inside). unsorted is how many items are in no folder.
+- Making: put the name in make, and to make it inside another folder, that folder in in. With items as well, they go straight into the new folder. Names up to 40 characters, 200 folders, 5 levels deep. Look at the list first for a similar folder.
+- Putting in: write folder and items (up to 50 item values). If there are many, split them over several calls. To take things out, write "" in folder. An item is in one folder only. Do not move things the owner already put in a folder unless told to.
+- Changing: write folder with rename (new name) or in (new parent folder; "" is the top level).
+- Finding: with folder in items, only things in that folder come up; with "", only unsorted ones. Moving things shortens the list, so after moving what you found with "", call again from the start without from.
+- Only the owner deletes folders. Landmarks, scripts and screen games do not appear in items, so the owner moves those. When done, say briefly what you put where.`,
   download: `object_download: saves one of the owner's objects as a file in the work folder. Do it only when the owner tells you to.
 - format: glb is only the shape and opens in other programs such as Blender. tessera holds the whole object, and works as before when uploaded again. Use tessera for a backup or to give it to someone.
 - Give one of item (an object in the inventory) and object (the owner's object standing on the island the owner is on). file is the name to save as; empty, it comes from the object's name. Existing files are never overwritten.
@@ -480,7 +487,7 @@ export const BODY_MORE = 'Read more with part: garment values for clothes, hair 
 
 /** GROUPS의 이름 → 설명과, 연 답에 붙이는 말 */
 export const GROUPS = {
-  tidy: { about: 'delete things I made from the inventory, and restore them' },
+  tidy: { about: 'organize the inventory into folders, delete things I made, and restore them' },
   object: { about: 'make and fix models, objects, scripts and notes', note: 'Guessed values and script syntax are refused. Before making an object, read all of help\'s model, object and script (except what you have already read in this conversation).' },
   motion: { about: 'make dances and gestures and show them' },
   clothes: { about: 'make clothes, hats, shoes, accessories, hair and avatars' },

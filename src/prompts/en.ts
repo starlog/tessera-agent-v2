@@ -279,6 +279,7 @@ export const EN: Record<string, string> = {
   '내가 만든 것을 휴지통으로 옮긴다. 주인이 시킬 때만. help의 items': 'Move things I made to the trash. Only when the owner says so. help items',
   'item 50개까지': 'up to 50 items',
   '휴지통에서 되돌린다. 비우면 목록': 'Restore from the trash. Empty: list',
+  '인벤토리를 폴더로 정리한다. help의 folders': 'Organize the inventory into folders. help folders',
   '주인의 인벤토리. 40개씩': 'The owner\'s inventory, 40 at a time',
   'part는 옷과 지은 장신구, outfit은 의상셋': 'part is clothes and garment_make accessories, outfit is an outfit',
   '내가 만들었고 쓰지 않는 것만': 'only unused things I made',

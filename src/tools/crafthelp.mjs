@@ -78,6 +78,13 @@ photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진�
 - 의상셋: 내가 wear의 save로 저장한 것만 지운다. 셋을 지워도 안의 옷과 장신구는 남는다.
 - 쌓이지 않게: 동작은 motion_make의 replace, 물체는 object_make의 replace, 의상셋은 wear의 save와 replace로 같은 item의 내용을 바꾼다. 옷, 노트, 텍스처, 아바타는 그럴 수 없다. 새로 만들고, 옛것을 지울지 주인에게 묻는다.
 - 입을 것: wearable: true는 옷, 의상셋, 아바타만 준다. 물체로 된 모자나 장신구는 type: "object"에서 이름으로 찾는다. attachable은 몸에 달 수 있을 만큼 부품이 적다는 뜻일 뿐이라 가구에도 붙는다.`,
+  folders: `items_folder: 주인의 인벤토리를 폴더로 정리한다. 주인이 시킬 때만 한다.
+- 아무것도 적지 않으면 폴더의 목록이 나온다. folder(번호), name, in(위 폴더), items(안의 폴더까지 센 수)이고, unsorted는 어느 폴더에도 없는 물건의 수다.
+- 만들기: make에 이름을, 다른 폴더 안에 만들려면 in에 그 folder를 적는다. items를 함께 적으면 새 폴더에 바로 넣는다. 이름은 40자, 폴더는 200개, 깊이는 5단계까지다. 비슷한 폴더가 있는지 목록을 먼저 본다.
+- 넣기: folder와 items(item 50개까지)를 적는다. 많으면 나누어 여러 번 부른다. 꺼내려면 folder에 ""를 적는다. 물건 하나는 한 폴더에만 있다. 주인이 이미 폴더에 넣어 둔 것은 시키지 않았으면 옮기지 않는다.
+- 고치기: folder와 rename(새 이름)이나 in(옮길 위 폴더. 맨 위는 "")을 적는다.
+- 찾기: items에 folder를 적으면 그 폴더 안의 것만, ""를 적으면 정리 안 한 것만 나온다. 물건을 옮기면 목록이 줄어드니, ""로 찾아 옮긴 뒤에는 from 없이 처음부터 다시 부른다.
+- 폴더를 지우는 것은 주인만 한다. 랜드마크, 스크립트, 화면 게임은 items에 나오지 않으므로 주인이 직접 옮긴다. 마치면 무엇을 어디에 넣었는지 짧게 알린다.`,
   download: `object_download: 주인의 물체를 파일로 받아 일하는 폴더에 저장한다. 주인이 시킬 때만 한다.
 - format: glb는 모양만이고 블렌더 같은 다른 프로그램에서 연다. tessera는 물체를 통째로 담아, 다시 올리면 그대로 움직인다. 백업하거나 다른 사람에게 줄 때는 tessera를 쓴다.
 - item(인벤토리의 물체)과 object(주인이 있는 섬에 놓인 주인의 물체) 가운데 하나를 적는다. file은 저장할 이름이고, 비우면 물체의 이름으로 정한다. 있는 파일은 덮어쓰지 않는다.
@@ -493,7 +500,7 @@ export const LISTS = ['furnish', 'decorate', 'music'];
 // 로컬 모델에는 도구 목록이 말할 때마다 통째로 간다. 여기 적은 것은 이름만 알리고, 묶음을 열거나 그 주제의 help를 읽으면 넣는 값까지 보낸다(agent.mjs의 shelf). Claude Code는 스스로 이렇게 한다
 // 적지 않은 도구는 늘 보낸다. 늘 보이는 것과 헷갈리는 도구는 묶지 않는다(remind를 감추면 로컬 모델이 remember를 부르고 알림을 맞췄다고 답한다. land_music을 감추면 라디오 물건을 놓으려 한다). topics: 읽으면 이 묶음을 여는 help의 주제. note: 묶음을 연 답에, 도움말로 열렸으면 그 도움말 뒤에 붙이는 말(도구 설명보다 잘 따른다)
 export const GROUPS = {
-  tidy: { about: '인벤토리에서 내가 만든 것을 지우고 되돌리기', tools: ['items_delete', 'items_restore'], topics: ['items'] },
+  tidy: { about: '인벤토리 폴더 정리, 내가 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
   object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
   motion: { about: '춤과 몸짓을 만들고 해 보이기', tools: ['motion_make', 'perform'], topics: ['motion', 'object_motion'] },
   clothes: { about: '옷 모자 신발 머리 장신구 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'hood', 'hat', 'layers', 'gloves', 'hair', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
