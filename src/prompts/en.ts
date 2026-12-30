@@ -238,6 +238,7 @@ export const EN: Record<string, string> = {
   'owner나 P1': 'owner or P1',
   'sit할 가구': 'furniture to sit on',
   'VRM 아바타를 만든다': 'Make a VRM avatar',
+  '이용자가 올린 게임과 장소 찾기(둘러보기). help의 discover': 'Find games and places listed by users (Discover). help discover',
   'help의 avatar': 'help avatar',
   '옷에 새 무늬를 칠한다': 'Paint a new pattern on clothes',
   'items에서 pattern_for_clothes인 item': 'item with pattern_for_clothes in items',

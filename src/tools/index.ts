@@ -51,6 +51,7 @@ import remind from './remind.ts'
 import remember from './remember.ts'
 import forget from './forget.ts'
 import world_news from './world_news.ts'
+import discover from './discover.ts'
 import market from './market.ts'
 import perms_set from './perms_set.ts'
 import play from './play.ts'
@@ -70,7 +71,7 @@ export const tools: Tool[] = [
   object_edit, script_test, motion_make, perform, body_read, garment_make, avatar_make, clothes_make,
   note_make, place, placed, hud, scene_view, screenshot, photo_read, photo_show, photo_save, move, renew, take_back,
   script_log, room_plan, room_furnish, land_decorate, land_read, land_shape, land_assets, land_return, farm_do, land_music,
-  remind, remember, forget, world_news, play, file_list, file_read, file_upload, file_write, file_edit,
+  remind, remember, forget, world_news, discover, play, file_list, file_read, file_upload, file_write, file_edit,
   file_delete, file_run, hand_over,
 ]
 

@@ -139,6 +139,8 @@ export const WORDS: Record<string, Row> = {
   '기억해 두고 있어요': ['覚えています', 'Making a note of it', '正在记下来', 'Lo estoy anotando para recordarlo'],
   '기억 지우기': ['記憶を消す', 'Forget', '删除记忆', 'Olvidar'],
   '기억을 지우고 있어요': ['記憶を消しています', 'Forgetting it', '正在删除记忆', 'Lo estoy olvidando'],
+  '둘러보기에서 찾기': ['「探索」で探す', 'Search Discover', '在“探索”中搜索', 'Buscar en Descubrir'],
+  '갈 만한 곳을 찾아보고 있어요': ['行けそうな場所を探しています', 'Looking for places to go', '正在寻找可以去的地方', 'Estoy buscando lugares a los que ir'],
   '게임 소식 보기': ['ゲームのお知らせを見る', 'View game news', '查看游戏动态', 'Ver las novedades del juego'],
   '게임 소식을 살펴보고 있어요': ['ゲームのお知らせを見ています', 'Checking the game news', '正在查看游戏动态', 'Estoy mirando las novedades del juego'],
   '함께 놀기': ['一緒に遊ぶ', 'Play together', '一起玩', 'Jugar juntos'],

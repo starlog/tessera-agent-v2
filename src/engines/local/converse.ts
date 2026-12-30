@@ -12,7 +12,7 @@ const STEPS = 80
 const SAME = 3 // 같은 것을 이만큼 부르면 말리고, 두 배면 멈춘다
 const RESULT = 30_000 // 도구의 결과 하나에서 모델에게 줄 글자 수
 /** 살펴보기만 하는 도구. 이것만 하고 "할게요"로 끝내면 일을 하지 않은 것이다 */
-const LOOKS = new Set(['tools_open', 'help', 'look', 'items', 'placed', 'world_news', 'object_read', 'body_read', 'land_read', 'land_assets', 'script_log', 'photo_read', 'file_read', 'file_list'])
+const LOOKS = new Set(['tools_open', 'help', 'look', 'items', 'placed', 'world_news', 'discover', 'object_read', 'body_read', 'land_read', 'land_assets', 'script_log', 'photo_read', 'file_read', 'file_list'])
 
 export interface Talk {
   to: Place & { blind?: boolean }
