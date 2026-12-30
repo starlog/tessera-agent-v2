@@ -310,7 +310,7 @@ spec: { kind:"hair", color:"#3a2820" 뿌리의 색, tip_color:"#…" 끝의 색(
 단발 { kind:"hair", color:"#3a2820", bangs:{ style:"straight", length:"brow" }, side:{ length:"chin" }, back:{ length:"chin" }, ends:"in" }
 긴 생머리 { kind:"hair", color:"#2a2024", part:"center", bangs:{ style:"wispy" }, side:{ length:"chest" }, back:{ length:"waist" }, volume:.25 }
 포니테일 { kind:"hair", color:"#6a4430", tip_color:"#a8764c", bangs:{ style:"side" }, side:{ length:"chin", strand:2 }, tie:{ style:"ponytail", height:"high", length:"chest", volume:.5 } }
-- 먼저 preview:true로 앞, 옆, 뒤를 본다. 두피가 비치거나 살을 뚫으면 saved가 false이고 problems에 까닭이 온다. warnings는 만들어졌지만 살펴볼 것이다(앞머리가 눈을 가림, 어떤 자세에서 몸에 묻힘).
+- 먼저 preview:true로 앞, 옆, 뒤를 본다. 두피가 비치거나 살을 뚫으면 saved가 false이고 problems에 까닭이 온다. warnings는 만들어졌지만 살펴볼 것이다(앞머리가 눈을 가림, 어떤 자세에서 몸에 묻힘, 묶은 머리가 내린 후드에 묻힘). 묶은 머리의 hood_hidden_percent는 내린 후드와 입었을 때 뒤에서 안 보이게 되는 비율이다.
 - 고치기: replace에 그 머리카락의 item을 적고 spec은 바뀐 곳만이 아니라 전부 다시 적는다. 번호가 그대로라 입고 있으면 바로 바뀌고, 의상셋에서도 바뀐다. 내가 지은 머리카락만 된다.
 - 면이 너무 많다고 하면 strand를 키우거나 curl, length를 줄인다. avatar_make의 garments에는 넣을 수 없으니 아바타를 만든 뒤 wear로 입는다. 무늬는 칠할 수 없다.`,
   shoes: `신발: 한 켤레가 item 하나이고, 입으면 양발에 신긴다. 신는 동안 기본 신발과 전에 신던 신발은 보이지 않고, 벗으면 기본 신발이 돌아온다. 종류를 골라 간편하게 짓거나, 모양을 직접 적는다(shoes_shapes).
