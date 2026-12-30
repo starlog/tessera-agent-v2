@@ -70,6 +70,22 @@ photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진�
 - placed: 내가 세계에 놓은 것. place와 placed의 답에 있다. move, renew, take_back, scene_view에 쓴다. object: 세계에 놓인 것. object_read, use, land_assets의 답에 있고 object_edit, use, land_return, act의 sit에 쓴다. 내가 놓은 물체이면 placed와 object는 같은 번호라 어느 쪽에 적어도 된다.
 - model: 모델의 모양. model_make와 file_upload(도구 목록에 있을 때만)의 답에 있고 object_make와 object_edit의 parts에 쓴다. item과 다르다.
 - img1: image_draw가 준 image. 모델의 재질과 texture_save의 image에 쓴다. 이 대화에서만, 마지막에 그린 20장까지 남고, 비서 프로그램을 다시 켜면 사라진다. 없어졌으면 다시 그린다. image_id: 그림을 보여 주거나 저장하거나 다시 보는 번호. photo_show, photo_save, photo_read에만 쓴다. 24시간까지 남지만, 보여 주지 않은 것은 마지막 30장만 남는다. 전후를 견줄 그림은 바로 보여 준다.`,
+  perms: `권한과 다음 사용자 권한. 물체에만 있다(노트, 스크립트, 화면 게임, 텍스처, 동작에는 없다).
+copy 복사, mod 수정, trans 양도. perms는 주인이 지금 할 수 있는 일이고, next_perms는 팔거나 건네어 주인이 바뀔 때 받은 사람에게 줄 것이다. 켜진 것만 적혀 오고, 하나도 없으면 none이다.
+- 읽기: items와 object_read의 답에 물체마다 perms와 next_perms가 있고, 안에 든 물체는 object_read의 contents에 하나씩, 상자 속 상자는 그 안의 inside에 있다. buyer_gets가 있으면 내용물 때문에 받은 사람이 next_perms보다 덜 받는 것이다.
+- 바꾸기: perms_set의 set에 [{ item 또는 object, inside, next }]를 1~50개 적는다. item은 인벤토리의 것, object는 놓인 것(같은 섬, 40m 안). inside는 안에 든 물체의 이름이고, 상자 속 상자는 바깥부터 적은 목록이다. 비우면 그 물체 자신이다. next에는 바꿀 것만 적는다.
+  예: 상자 안의 두 물건을 복사는 되고 양도는 안 되게 { set:[{ item:"…", inside:"의자", next:{ copy:true, trans:false } }, { item:"…", inside:["작은 상자","컵"], next:{ copy:true, trans:false } }] }
+- 언제나 주인이 승인한다. 이름과 바꾸기 전과 후의 권한은 서버가 승인 화면에 적는다. 거절되거나, 기다리는 사이에 물건이 바뀌었거나, 하나라도 안 되면 모두 그대로다.
+- 주인에게 없는 권한은 줄 수 없다. copy와 trans가 모두 꺼지는 것도 거절된다.
+- 주인이 자기 상자에서 꺼내거나 놓은 것을 거둘 때는 권한이 줄지 않는다. 팔리면 상자와 안에 든 것 하나하나에 저마다의 next_perms가 걸린다.
+- 인벤토리의 원본을 바꿔도 이미 상자에 넣은 사본, 장터에 올린 물건, 팔린 물건은 바뀌지 않는다. 장터에 올린 것은 내렸다가 다시 올린다.
+- 새로 만드는 물체는 object_make의 spec에 next:{ copy, mod, trans }를 적는다(적지 않으면 모두 준다). replace로는 바꿀 수 없다.`,
+  market: `이용자 장터. 주인이 시킬 때만 올리고, 값은 주인에게 듣는다. 지어내지 않는다.
+- { do:"list" } 올린 것. listing 번호, 값, 팔린 수, buyer_gets(산 사람이 받는 권한)가 온다.
+- { do:"sell", item, price, name, desc, cat, next } 인벤토리의 물체를 올린다. 놓인 것은 먼저 인벤토리로 가져온다. price는 틸이고 0이면 무료다. next는 이번 판매에만 쓰는 다음 사용자 권한이고, 비우면 물체에 정해 둔 것이다. 내용물의 권한은 올리기 전에 perms_set으로 정한다.
+- { do:"price", listing, price } 값 바꾸기 · { do:"stop", listing } 판매 중지. 이미 산 사람의 것은 그대로다.
+list 말고는 언제나 주인이 이름, 값, 산 사람이 받을 권한을 보고 승인한다. 거절되면 다른 방법으로 돌아가지 않는다.
+복사할 수 있는 물체는 사본을 계속 팔고, 복사할 수 없는 것은 팔리거나 멈출 때까지 인벤토리에서 빠진다(left_inventory). 양도할 수 없는 것은 팔 수 없다. 복사할 수 없는 물건이 든 상자는 산 사람도 그것을 한 번만 꺼낼 수 있으니 미리 주인에게 알린다.`,
   items: `인벤토리 정리. 주인이 시킬 때만 지운다. 만들다 남은 것이 많으면 정리할지 말로 물어보기만 한다.
 - 찾기: items에 unused: true를 적으면 내가 만들었고 어디에서도 쓰지 않는 것만 나온다. type으로 좁힌다. 물체에 쓴 텍스처, 모델, 노트는 사본으로 들어가므로 물체가 쓰고 있어도 나온다. 지워도 그 물체는 그대로다. 다만 지운 텍스처는 그 물체를 replace로 다시 만들 때 쓸 수 없다(모델은 model로 계속 쓰고, 안에 든 노트는 그대로 남는다). made_at은 만든 때(한국 시간), made_by는 만든 이(you 나, owner 주인, other_assistant 주인의 다른 비서)다. 이름이 같으면 이것으로 구별한다. 기록이 없으면 나오지 않으니 짐작하지 말고 주인에게 묻는다.
 - 남은 자리: items와 model_make의 답에 있는 model_space가 주인의 3D 모델 저장량이다(used_mb 쓴 것, limit_mb 한도, left_mb 남은 것). 휴지통의 물체도 자리를 차지한다. 똑같은 텍스처를 쓰는 모델들은 텍스처를 한 번만 센다. 같은 것을 다시 만들면 옛 모델도 남으니, left_mb가 모자라면 만들기 전에 주인에게 알린다.
@@ -413,7 +429,7 @@ spec: { sex: female | male (꼭 적는다), face: calm 또렷한 | soft 부드�
 - 옷에 가린 살은 지워진다. 긴바지(garments의 것도), sneakers, boots로 만든 아바타(bottom과 shoes를 적지 않아도 그렇다)와 loafers로 만든 남자 아바타는 나중에 지은 신발로 갈아 신지 못한다. 신길 신발은 garments에 넣어 함께 만든다. 나중에 신길 것이면 긴바지를 빼고 shoes를 none으로 한다.
 - 지은 머리카락(garment_make의 kind hair)은 파일에 넣을 수 없다. 만든 뒤 wear로 입는다.
 - 만들 수 없는 것: 새 얼굴, 사람이 아닌 모습, 꼬리와 귀. 특정한 사람이나 캐릭터를 똑같이 만들어 달라는 부탁에는 비슷한 분위기까지만 된다고 말한다. 목걸이, 반지, 귀걸이, 안경, 벨트 같은 장신구는 garment_make(help의 jewelry)로, 모자는 garment_make(help의 hat)로, 날개와 가방은 model_make로 만들어 wear로 단다.`,
-  object: `spec: { name, desc, parts: [{ model: model_make가 준 model, at:[x,y,z] 밑면 가운데의 자리, yaw: 도(0번은 안 됨), scale, color, alpha, glow, light: 0~1(등불), variant } 또는 기본 도형 { shape, size:[x,y,z], at, rot:[x,y,z] 도, color, tex, relief, fine, alpha, glow, light, bright }], script, text: 위에 뜨는 글, textColor, seats:[자리,…](앉는 가구. 한 사람 자리도 여기에 적는다), fx: 입자 효과. 이름(none|fountain|fire|smoke|sparkle|hearts|snow|bubbles)이나 object_fx의 설정, spin: 초당 도, phantom: true면 통과, replace: 내가 만든 물체의 item이면 그것을 바꾼다 }
+  object: `spec: { name, desc, parts: [{ model: model_make가 준 model, at:[x,y,z] 밑면 가운데의 자리, yaw: 도(0번은 안 됨), scale, color, alpha, glow, light: 0~1(등불), variant } 또는 기본 도형 { shape, size:[x,y,z], at, rot:[x,y,z] 도, color, tex, relief, fine, alpha, glow, light, bright }], script, text: 위에 뜨는 글, textColor, seats:[자리,…](앉는 가구. 한 사람 자리도 여기에 적는다), fx: 입자 효과. 이름(none|fountain|fire|smoke|sparkle|hearts|snow|bubbles)이나 object_fx의 설정, spin: 초당 도, phantom: true면 통과, next: perms 주제, replace: 바꿀 내 물체의 item }
 model_make의 답에 있는 bottom을 at에 그대로 넣으면, 여러 모델을 같은 좌표로 만들었을 때 제자리에 맞는다. parts의 0번부터가 스크립트의 부품 번호다.
 기본 도형(모델과 섞어도 됨). shape: box cylinder prism sphere torus tube ring, 식물과 바위 tree pine palm bush flower rock. tex: plain wood planks stone brick marble tiles mosaic fabric knit plaid stripes dots denim leather metal grass sand roof glass water circuit clouds scales, 또는 텍스처의 item. relief: -1~1은 무늬의 요철(.5쯤, 음수면 반대. bright면 안 보임). at은 돌리기 전 밑면의 가운데이고, rot은 도형의 가운데를 축으로 돈다. 0번은 못 돌린다. 자르기, 비우기, tile, flow, 면은 object_shape, 재질(돌, 금)은 object_finish.
 벽돌 벽: parts:[{ shape:"box", size:[4,2.4,.2], tex:"brick", tile:[1,.8], relief:.5, color:"#c0694c" }]
@@ -440,14 +456,16 @@ set에는 바꿀 것만 적는다.
 - at:[x,z] raise turn: 옮기기, 위로 올리기, 더 돌리기 · sit:[x,y,z] 뒤(-z)를 본다. seats가 있으면 쓰이지 않는다 · seats:[{ p, yaw, pose }] object_read가 준 모양 그대로. p는 0번 부품의 가운데에서 잰 자리, yaw는 object_make와 같다(0이 앞면 +z). 적지 않은 자리는 없어진다. motion이 있으면 그 동작을 한다. 자세로 바꾸려면 빼고, 다른 동작은 pose에 "motion:item"을 적는다. pose를 "script"로 적으면 스크립트가 정할 때까지 서 있으니 on seats에서 setPose를 부르는 스크립트도 넣는다(help의 object). 앉기 메뉴 이름은 menu나 setSeatMenu다.
 - contents: 물체 안에 든 것(물체, 노트, 스크립트, 화면 게임, 텍스처, 동작)을 넣고 고치고 뺀다. 쓰기 전에 object_contents를 읽는다.
 통째로 새로 만들려면 읽은 parts를 object_make의 parts에 그대로 넣어 고친 뒤(at 대신 pos도 받는다. seats는 p를 at으로 바꾸고 at, yaw, pose, stand, menu만 남긴다. motion이 있으면 pose는 "motion:motion_item/읽은 pose"다. sit은 그대로 넣는다), renew에 placed: 그 object, item: 새 물체를 적는다. 있던 것은 인벤토리로 돌아간다. shop_model은 장터의 모델이라 다시 쓸 수 없다.
-can_edit가 false면 수정 권한이 없는 물체라 옮기는 것만 된다. 주인에게 알린다. 빌려준 땅의 물체도 고칠 수 없다. 인벤토리의 물체는 item으로 읽을 수만 있다.`,
-  object_contents: `놓인 주인의 물체 안에 든 것(내용물) 읽고 바꾸기.
+can_edit가 false면 수정 권한이 없는 물체라 옮기는 것만 된다. 주인에게 알린다. 빌려준 땅의 물체도 못 고친다. 인벤토리의 물체는 item으로 contents만 바꾼다.`,
+  object_contents: `주인의 물체 안에 든 것(내용물) 읽고 바꾸기. 놓인 것은 object, 인벤토리의 상자는 놓지 않고 item을 적는다(읽기, 바꾸기, undo 모두).
 읽기: object_read에 object만 적으면 contents에 이름, 종류, 글자 수가 온다. 노트, 스크립트, 화면 게임의 글은 object와 find(이름의 일부)를 함께 적어 필요한 것만 읽는다. 물체의 기본 스크립트는 contents가 아니라 script다. 고칠 때도 script_edits를 쓴다.
 바꾸기: object_edit의 set.contents에 할 일을 차례로 1~10개 적는다. 하나라도 안 되면 모두 그대로다. undo로 되돌린다. 인벤토리로 간 것은 답의 to_inventory에 item과 이름이 있다. 넣은 하나뿐인 물체를 되돌리면 원래 이름의 새 item이 된다. 꺼낸 사본과, 인벤토리로 간 하나뿐인 물체(not_put_back)는 인벤토리에 남는다.
 - { do:"add", item, name } 주인의 인벤토리에서 넣는다(노트는 note_make로도 만든다. 8,000자까지). item과 name은 items가 준 그대로. 안에서 다른 이름으로 부르려면 as.
 - { do:"new", type:"note"|"script"|"program", name, text } 새로 써 넣는다. program은 화면 게임이고 스크립트의 playScreen(id, "이름")이 연다. 쓰는 법은 script_game에 있다.
 - { do:"edit", name, rename, text 또는 edits:[{ find, put }], on } name은 지금 이름. on은 스크립트를 켜고 끈다.
 - { do:"take", name } 하나를 복사해 주인의 인벤토리에 넣는다. { do:"remove", name } 물체에서 뺀다. 복사할 수 없는 물체는 인벤토리로 간다.
+- { do:"replace", name, item, with } 안에 든 name을 인벤토리의 새것으로 바꾼다. with는 items가 준 item의 이름 그대로. 안에서의 이름과 자리, 정해 둔 다음 사용자 권한은 남고, 같은 종류끼리만 된다.
+안에 든 물체마다 perms와 next_perms가 온다. 팔기 전에 perms를 읽고 perms_set으로 정한다.
 이름은 물체 안에서 겹칠 수 없고, 스크립트가 이름으로 부른다. giveContent(id, "선물")을 쓰려면 "선물"이 들어 있어야 하니, 이름을 바꾸면 스크립트도 함께 고친다. 스크립트 함수는 script_shop에 있다.
 복사할 수 없는 물체(items와 object_read의 no_copy)를 넣으면 인벤토리에서 빠지고(답의 moved_from_inventory) 이 물체도 복사할 수 없게 되니, 넣기 전에 주인에게 말한다. 답에 sale_ended가 있으면 팔던 것이 멈춘 것이니 주인에게 알린다. 집이나 탈것은 넣을 수 없고, 동작은 꺼낼 수 없다. renew로 바꾸면 내용물은 옛 물체에 남는다.`,
   object_shape: `기본 도형의 자세한 설정. object_make의 도형 부품과 object_edit의 parts에 쓴다. 범위를 벗어나거나 그 도형에 없는 것은 쓸 수 있는 값을 알리며 거절한다. object_read는 기본값과 다른 것만 준다.
@@ -508,6 +526,7 @@ export const GROUPS = {
   clothes: { about: '옷 모자 신발 머리 장신구 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'hood', 'hat', 'layers', 'gloves', 'hair', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
   home: { about: '집에 가구 놓기, 땅 모양, 땅의 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
   see: { about: '화면 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
+  sell: { about: '다음 사용자 권한, 이용자 장터', tools: ['perms_set', 'market'], topics: ['perms', 'market'] },
   play: { about: '보물찾기 같은 놀이와 추억 일기', tools: ['play'], topics: ['play', 'play_tale', 'play_escape'] },
 };
 

@@ -81,7 +81,7 @@ test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help�
   const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
   for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
-  assert.ok(size < 14000, `도구 목록 ${size}자`)
+  assert.ok(size < 14800, `도구 목록 ${size}자`)
   for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
   for (const k of POINTS) assert.match(HELP.wear!, new RegExp(`\\b${k}\\b`), k)
   for (const k of HUD_POINTS) assert.match(HELP.hud!, new RegExp(`\\b${k}\\b`), k)
@@ -93,7 +93,9 @@ test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 
   assert.equal(new Set(names).size, names.length)
   assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier', 'workdir', 'picture'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
   for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'file_run', 'object_download']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
-  for (const t of tools.filter(t => t.rule === 'ask' && !t.local)) assert.ok(PRE.includes(t.name), `${t.name}을 PRE에 적지 않았다`)
+  const ALWAYS = ['perms_set', 'market'] // 미리 승인할 수 없고 언제나 묻는다
+  for (const k of ALWAYS) assert.ok(!PRE.includes(k), k)
+  for (const t of tools.filter(t => t.rule === 'ask' && !t.local && !ALWAYS.includes(t.name))) assert.ok(PRE.includes(t.name), `${t.name}을 PRE에 적지 않았다`)
   assert.deepEqual(tools.filter(t => t.local).map(t => t.name).toSorted(), ['file_delete', 'file_edit', 'file_list', 'file_read', 'file_run', 'file_upload', 'file_write', 'object_download'])
   assert.ok(!PRE.some(k => /^file_|^Web/.test(k)), '이 컴퓨터와 웹의 일은 게임에서 미리 승인할 수 없다')
   for (const g of Object.values(GROUPS)) for (const x of g.tools) assert.ok(names.includes(x), x)
@@ -240,6 +242,34 @@ test('휴지통: 승인 글은 서버가 쓰고, 옮길 것이 없으면 묻지 
   w.decide = null
   w.replies.items_delete = new ServerError(400, '내가 만든 것이 아닙니다')
   assert.equal(await w.say('items_delete', { items: ['c'] }), '내가 만든 것이 아닙니다')
+})
+
+test('권한과 장터: 언제나 묻고 승인 글은 서버가 쓴다. 보기만 묻지 않고, settings.json의 allow로도 건너뛰지 못한다', async t => {
+  const w = await room(t), set = [{ item: 'a', inside: '의자', next: { mod: false } }]
+  await w.say('perms_set', { set })
+  assert.deepEqual([w.asked[0]!.detail, w.asked[0]!.items, w.asked[0]!.kind], ['', { set }, 'perms_set'])
+  assert.deepEqual(w.did('perms_set'), [{ set }], '물은 것과 똑같은 입력을 보낸다')
+  await w.say('market', { do: 'list' })
+  assert.equal(w.asked.length, 1)
+  w.permissions = { allow: ['mcp__studio__market'] }
+  w.decide = false
+  for (const input of [{ do: 'sell', item: 'a', price: 10 }, { do: 'price', listing: 'l', price: 5 }, { do: 'stop', listing: 'l' }]) {
+    await w.say('market', input)
+    assert.deepEqual([w.asked.at(-1)!.items, w.asked.at(-1)!.kind], [input, 'market'])
+  }
+  assert.equal(w.asked.length, 4)
+  assert.equal(w.did('market').length, 1, '거절하면 서버에 닿지 않는다')
+})
+
+test('인벤토리의 상자: item으로 안에 든 것만 고치고, 승인 화면에 이름이 보인다', async t => {
+  const w = await room(t), set = { contents: [{ do: 'remove', name: '컵' }] }
+  w.replies.object_read = { item: 'i1', name: '소풍 상자' }
+  await w.say('object_edit', { item: 'i1', set })
+  assert.match(w.asked[0]!.detail, /인벤토리에 있는 내 물건 '소풍 상자'[^]*"컵"/)
+  assert.deepEqual(w.asked[0]!.names, [{ shown: "'소풍 상자'", item: 'i1' }])
+  assert.deepEqual(w.did('object_edit'), [{ item: 'i1', set }])
+  assert.match(await w.say('object_edit', { item: 'i1', object: 'o1', set }), /가운데 하나만/)
+  assert.match(await w.say('object_edit', { set }), /가운데 하나만/)
 })
 
 test('땅의 에셋: 승인 글은 서버가 쓰고, 목록에서 본 주인의 것만 바로 고칠 수 있다', async t => {
