@@ -6,18 +6,19 @@ export const POINTS = ['skull', 'face', 'neck', 'chest', 'back', 'pelvis', 'hand
 
 export default tool({
   name: 'wear',
-  about: '주인의 옷, 의상셋, 장신구, 아바타를 입거나 벗는다. help의 wear',
+  about: '옷, 의상셋, 장신구, 아바타를 입고 벗는다. help의 wear',
   input: obj({
     item: opt(str()),
-    off: opt(yes('이것만 벗는다')),
+    off: opt(yes()),
     reset: opt(yes()),
     save: opt(str('의상셋 이름')),
     replace: opt(str('덮어쓸 셋')),
-    point: opt(pick(POINTS, '장신구 자리')),
+    point: opt(pick(POINTS)),
     offset: opt(arr(num())),
     rot: opt(arr(num())),
     scale: opt(num()),
     hide_hair: opt(yes()),
+    hood: opt(pick(['up', 'down'] as const)),
   }),
   rule: 'allow',
   title: '옷 갈아입기',

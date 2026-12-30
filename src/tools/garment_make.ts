@@ -5,8 +5,8 @@ import { BadTool, tool } from './tool.ts'
 
 export default tool({
   name: 'garment_make',
-  about: '옷, 신발, 장신구를 짓는다. saved가 false면 problems를 고친다',
-  input: obj({ name: str(), spec: any('help의 garment, shoes, jewelry'), preview: opt(yes()) }),
+  about: '옷, 모자, 신발, 장신구를 짓는다. saved가 false면 problems를 고친다',
+  input: obj({ name: str(), spec: any('help의 garment'), preview: opt(yes()) }),
   rule: 'allow',
   title: '새 옷 짓기',
   doing: '옷을 짓고 있어요',
