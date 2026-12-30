@@ -1,7 +1,7 @@
 import { any, obj, opt, pick, str } from '../schema.ts'
 import { BadTool, plainDetail, tool } from './tool.ts'
 
-const GAMES = ['hunt', 'diary', 'escape', 'tale', 'match', 'fashion', 'trip', 'routine', 'angle', 'club'] as const // 서버의 PLAYS와 같다
+const GAMES = ['hunt', 'diary', 'escape', 'tale', 'match', 'fashion', 'trip', 'routine', 'angle', 'club', 'usergame'] as const // 서버의 PLAYS와 같다
 
 /** 밭에 물 주기는 놀이가 아니라 밭을 돌보는 일이다. farm_do와 똑같이 승인받고, 미리 승인하는 이름도 같다 */
 const waters = (i: { game: string; do: string }) => i.game === 'angle' && i.do === 'water'

@@ -292,7 +292,7 @@ test('도구 묶음: 처음에는 자주 쓰는 것만 보내고, 열거나 도�
   const names = (r: ReturnType<typeof shelf>) => r.shown().map(x => x.name), size = (L: LocalTool[]) => JSON.stringify(L.map(x => ({ name: x.name, description: x.about, input_schema: x.schema }))).length
   let r = shelf(own)
   const all = size(own), first = size(r.shown())
-  assert.ok(first < 6900 && first < all * .6, `처음 ${first}자, 모두 ${all}자`)
+  assert.ok(first < 6950 && first < all * .6, `처음 ${first}자, 모두 ${all}자`)
   for (const n of ['look', 'remind', 'land_music', 'land_decorate', 'file_read', OPEN]) assert.ok(names(r).includes(n), n)
   assert.ok(!names(r).includes('model_make'))
   assert.match(r.shown().at(-1)!.about, /model_make/)
