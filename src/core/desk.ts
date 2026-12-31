@@ -209,7 +209,7 @@ export function openDesk(o: DeskOptions) {
 
   /** 엔진에 맡기고 답을 올린다 */
   async function perform(t: Task, plan: Plan): Promise<void> {
-    const { talk, open, from, halt, engine } = t, { mode, most } = plan, to = tongueOf(t.lang), used = { input: 0, output: 0 }
+    const { talk, open, from, halt, engine } = t, { mode, most } = plan, to = tongueOf(t.lang), used: { input: number; output: number; cached?: number } = { input: 0, output: 0 }
     let ctx: Usage['context'], notes = 0, timer: NodeJS.Timeout | null = null
     let step = '', waiting = 0
     const onWait = (on: boolean) => { waiting += on ? 1 : -1; tell(step) }
@@ -242,7 +242,7 @@ export function openDesk(o: DeskOptions) {
             const text = redact(s.length > NOTE ? s.slice(0, NOTE) + '…' : s)
             inOrder(() => client.sure('note', { talk, text }))
           },
-          usage(u) { used.input += u.input; used.output += u.output; if (mode !== 'game') ctx = u.context ?? ctx },
+          usage(u) { used.input += u.input; used.output += u.output; if (u.cached !== undefined) used.cached = (used.cached ?? 0) + u.cached; if (mode !== 'game') ctx = u.context ?? ctx },
           links: o.onLinks,
           async approve(a) {
             const r = await o.gate.foreign(a, { talk, mode: outer, server: client.talk(talk), signal: halt.signal, lang: t.lang, onWait })

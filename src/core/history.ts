@@ -1,7 +1,7 @@
 // 끝난 일의 기록. 말의 내용은 적지 않는다
 import { loadJson, saveJson } from '../store.ts'
 
-export interface Done { at: number; talk: string; end: string; sec: number; tools: number; input: number; output: number; engine: string; model?: string; /** 놀이의 차례(gametalk.ts) */ game?: true }
+export interface Done { at: number; talk: string; end: string; sec: number; tools: number; input: number; output: number; engine: string; model?: string; /** input 가운데 캐시에서 읽은 것 */ cached?: number; /** 놀이의 차례(gametalk.ts) */ game?: true }
 export interface Day { at: number; jobs: number; done: number; errors: number; sec: number; input: number; output: number }
 const MOST = 10_000
 

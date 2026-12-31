@@ -142,6 +142,8 @@ export interface Result {
 
 export interface Usage {
   input: number
+  /** input 가운데 캐시에서 읽은 것. 알 수 없으면 적지 않는다 */
+  cached?: number
   output: number
   /** 지금 문맥이 찬 만큼과 그 한도 */
   context?: { used: number; max: number }

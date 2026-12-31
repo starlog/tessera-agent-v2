@@ -86,7 +86,7 @@ export function startAgent(bin: string, args: string[], { cwd, env }: { cwd: str
     } else if (m.type === 'result') {
       held = ''
       const u = m.usage ?? {}
-      ears?.onUsage({ input: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), output: u.output_tokens || 0 })
+      ears?.onUsage({ input: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), ...(Number.isFinite(u.cache_read_input_tokens) && { cached: u.cache_read_input_tokens }), output: u.output_tokens || 0 })
       if (m.is_error) {
         bad = String(m.result || m.errors?.join('\n') || m.subtype)
         p.stdin.end() // 꺼지면 settle한다
