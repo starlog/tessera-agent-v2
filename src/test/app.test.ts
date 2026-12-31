@@ -101,6 +101,13 @@ test('다시 켜도 앞의 세션을 잇고, 기억을 주고, 비밀을 가리�
   assert.ok(!s.includes(KEY))
 })
 
+test('주인의 반려동물 이름을 처음부터 알려 준다. 보내지 않는 옛 서버에서는 적지 않는다', async t => {
+  const x = await open(t), old = JSON.parse(await whole(x.w, x.w.say('살림')))
+  assert.doesNotMatch(old.prompt, /주인의 반려동물\n/)
+  x.w.owned = [{ name: '나비', kind: 'cat' }]
+  assert.match(JSON.parse(await whole(x.w, x.w.say('살림'))).prompt, /## 주인의 반려동물\n- 나비 \(cat\)\n[^]*pet_motion/)
+})
+
 test('v1에서 끝내지 못한 말은 전하고, 세션은 잇지 않는다. v1은 파일과 연결을 읽을 수 있었다', async t => {
   const talk = 'v1-talk', x = await open(t, {}, (_, dir) => {
     const old = path.join(dir, 'work/.tessera'), home = path.join(old, 'v2/engines/claude')

@@ -6,7 +6,7 @@ import { BadTool, show, tool } from './tool.ts'
 
 export default tool({
   name: 'motion_make',
-  about: '춤이나 몸짓을 만든다',
+  about: '내 아바타의 춤이나 몸짓을 만든다. 반려동물은 pet_motion',
   input: obj({ name: str(), spec: any('help의 motion'), replace: opt(str('바꿀 내 동작의 item')), preview: opt(yes()) }),
   rule: 'allow',
   title: '동작 만들기',
