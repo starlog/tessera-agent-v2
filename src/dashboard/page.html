@@ -116,6 +116,11 @@ th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);wh
 <section><h2>AI</h2>
 <p class="soft gap" id="now"></p>
 <div class="row gap mid"><p id="health" class="soft"></p><button type="button" class="check">다시 확인</button></div>
+<fieldset id="who"><legend class="soft">누구의 AI를 고를까요</legend>
+<label class="pick"><input type="radio" name="who" value="assistant" checked><span>비서</span></label>
+<label class="pick"><input type="radio" name="who" value="pet"><span>반려동물</span></label></fieldset>
+<div id="pet-box" hidden><label class="pick"><input type="checkbox" id="pet-on"><span>반려동물이 AI를 쓰게 하기</span></label>
+<p class="soft gap">게임의 활동 → 반려동물에서 말을 걸면 이 AI가 알아듣고 동작을 고릅니다. 비서의 대화, 기억, 파일은 볼 수 없습니다.</p></div>
 <form id="form">
 <fieldset id="kinds"><legend class="soft">어떤 AI를 쓸까요</legend></fieldset>
 <p class="soft gap" id="about"></p>
@@ -129,7 +134,8 @@ th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);wh
 <fieldset id="prompt-pick"><legend class="sr">비서에게 주는 지시</legend>
 <label class="pick"><input type="radio" name="prompt" value="work" checked><span>비서 창</span><small id="own-work"></small></label>
 <label class="pick"><input type="radio" name="prompt" value="chat"><span>세계의 채팅</span><small id="own-chat"></small></label>
-<label class="pick"><input type="radio" name="prompt" value="game"><span>놀이의 차례</span><small id="own-game"></small></label></fieldset>
+<label class="pick"><input type="radio" name="prompt" value="game"><span>놀이의 차례</span><small id="own-game"></small></label>
+<label class="pick"><input type="radio" name="prompt" value="pet"><span>반려동물</span><small id="own-pet"></small></label></fieldset>
 <fieldset id="prompt-lang"><legend>게임의 화면 언어</legend>
 <label class="pick"><input type="radio" name="prompt-lang" value="ko"><span>한국어일 때</span><small id="own-ko"></small></label>
 <label class="pick"><input type="radio" name="prompt-lang" value="en"><span>다른 언어일 때 (영어 지시)</span><small id="own-en"></small></label></fieldset>
@@ -221,7 +227,8 @@ function markTabs() {
 
 // ---------- AI: 칸과 단추는 엔진이 알려 준 대로 그린다 ----------
 const chosen = () => document.querySelector('[name=engine]:checked')?.value
-const kindOf = name => S.ai.kinds.find(k => k.name === name)
+const whose = () => document.querySelector('[name=who]:checked').value, aiOf = () => (whose() === 'pet' ? S.pet.ai : S.ai) // 비서와 반려동물이 같은 칸을 함께 쓴다
+const kindOf = name => aiOf().kinds.find(k => k.name === name)
 const OWN = ' ' // '직접 적기'를 골랐다. 모델 이름에는 빈칸이 없다
 const boxOf = key => $('fields').querySelector(`[data-key="${key}"]`)
 function values() {
@@ -254,7 +261,7 @@ async function loadModels() {
     aboutModel()
   }
   try {
-    const r = await api('models', { engine: name, options })
+    const r = await api('models', { who: whose(), engine: name, options })
     if (mine !== asked) return false
     models = r.models
     fill(models.length ? tr('모델을 고르세요') : tr('설치된 모델이 없습니다'))
@@ -313,28 +320,43 @@ function showFields() {
   }
   $('fields').replaceChildren(...L)
   const B = []
-  if (k) { const b = el('button', tr('저장'), 'main'); b.id = 'save'; B.push(b) }
+  if (k || whose() === 'pet') { const b = el('button', tr('저장'), 'main'); b.id = 'save'; B.push(b) }
   for (const x of k?.buttons ?? []) {
     const b = el('button', x.label)
     b.type = 'button'
-    b.onclick = () => busy(b, x.doing, async () => { const { said } = await api('press', { engine: k.name, id: x.id, options: values() }); if (chosen() === k.name) await loadModels(); return said })
+    b.onclick = () => busy(b, x.doing, async () => { const { said } = await api('press', { who: whose(), engine: k.name, id: x.id, options: values() }); if (chosen() === k.name) await loadModels(); return said })
     B.push(b)
   }
   $('buttons').replaceChildren(...B)
   if (k?.listed) loadModels()
 }
 function showKinds() {
-  $('kinds').append(...S.ai.kinds.map(k => {
+  const pet = whose() === 'pet', now = pet && S.pet.same ? '' : aiOf().engine
+  for (const x of $('kinds').querySelectorAll('label')) x.remove()
+  $('kinds').append(...[...(pet ? [{ name: '', title: tr('비서와 같은 AI') }] : []), ...aiOf().kinds].map(k => {
     const l = el('label', undefined, 'pick'), i = el('input')
-    Object.assign(i, { type: 'radio', name: 'engine', value: k.name, checked: k.name === S.ai.engine, onchange: showFields })
+    Object.assign(i, { type: 'radio', name: 'engine', value: k.name, checked: k.name === now && (pet || !!now), onchange: showFields })
     l.append(i, k.title)
     return l
   }))
   showFields()
 }
+for (const x of document.querySelectorAll('[name=who]')) x.onchange = () => { showKinds(); showNow() }
+$('pet-on').onchange = async e => { const box = e.target; box.disabled = true; try { await api('pet', { on: box.checked }); await tick() } catch (x) { say(x.message, true) } box.disabled = false; showNow() }
+function showNow() { // 고른 쪽(비서나 반려동물)이 지금 쓰는 AI와 그 상태
+  const pet = whose() === 'pet', same = pet && S.pet.same, a = same ? S.ai : aiOf(), h = pet && !same ? S.pet.health : S.health
+  $('pet-box').hidden = !pet
+  if (!$('pet-on').disabled) $('pet-on').checked = S.pet.on
+  const name = a.engine ? `${a.kinds.find(k => k.name === a.engine)?.title}, ${a.model || tr('기본 모델')}` : ''
+  $('now').textContent = same ? tr('지금: 비서와 같은 AI를 씁니다.') + (name ? ` (${name})` : '') : pet ? tr('지금: {0}. 비서와 따로 씁니다.', name) : name ? tr('지금: {0}. 바꾸면 다음에 시작하는 일부터 쓰고, 하던 대화는 이어집니다.', name) : tr('아직 고르지 않았습니다. 고르고 저장하면 게임에 연결합니다.')
+  const fault = pet && S.pet.fault
+  $('health').textContent = fault ? fault : h ? h.why || tr('쓸 준비가 됐습니다.') : a.engine ? tr('확인하고 있습니다') : ''
+  $('health').className = fault || (h && !h.ok) ? 'err' : 'soft'
+}
 $('form').onsubmit = e => {
   e.preventDefault()
-  const name = chosen()
+  const name = chosen(), who = whose()
+  if (who === 'pet') return void busy($('save'), tr('저장하고 있습니다'), async () => { await api('save', { who, engine: name, ...(name && { options: values() }) }); await tick(); if (whose() === who && chosen() === name) showFields(); return name ? tr('저장했습니다. 반려동물이 쓸 AI: {0}, {1}', kindOf(name)?.title ?? name, S.pet.ai.model || tr('기본 모델')) : tr('저장했습니다. 반려동물도 비서와 같은 AI를 씁니다.') })
   if (name) busy($('save'), tr('저장하고 있습니다'), async () => { await api('save', { engine: name, options: values() }); await tick(); if (chosen() === name) showFields(); return tr('저장했습니다. 다음 일부터 쓸 AI: {0}, {1}', kindOf(name).title, S.ai.model || tr('기본 모델')) })
 }
 
@@ -348,20 +370,20 @@ function showPrompt() {
   const k = promptName(), p = prompts?.[k], text = drafts[k] ?? p?.text ?? '', dirty = drafts[k] !== undefined
   if ($('prompt').value !== text) $('prompt').value = text
   $('prompt').disabled = !p
-  $('prompt').setAttribute('aria-label', { work: tr('비서 창'), chat: tr('세계의 채팅'), game: tr('놀이의 차례') }[promptKind()])
+  $('prompt').setAttribute('aria-label', { work: tr('비서 창'), chat: tr('세계의 채팅'), game: tr('놀이의 차례'), pet: tr('반려동물') }[promptKind()])
   $('prompt').lang = promptLang()
   $('prompt-save').disabled = $('prompt-undo').disabled = !dirty
   $('prompt-reset').disabled = !p || text === p.base
   $('prompt-old').hidden = !p?.old
   // 한국어는 한 글자가, 영어는 서너 글자가 토큰 하나에 가깝다. 도구 목록과 대화, 답도 같은 문맥에 들어간다
-  const context = Number(S?.ai.kinds.find(x => x.name === S.ai.engine)?.fields.find(f => f.key === 'context')?.value) || 0, long = !!p && context > 0 && text.length > Math.max(context / 4 * (promptLang() === 'en' ? 3 : 1), p.base.length)
+  const by = promptKind() === 'pet' && S && !S.pet.same ? S.pet.ai : S?.ai, context = Number(by?.kinds.find(x => x.name === by.engine)?.fields.find(f => f.key === 'context')?.value) || 0, long = !!p && context > 0 && text.length > Math.max(context / 4 * (promptLang() === 'en' ? 3 : 1), p.base.length)
   $('prompt-long').hidden = !long
   $('prompt-long').textContent = long ? tr('로컬 모델의 문맥({0} 토큰)에 비해 지시가 깁니다({1}자). 대화를 일찍 잊거나 답하지 못할 수 있습니다.', context.toLocaleString(), text.length.toLocaleString()) : ''
   $('prompt-added').textContent = prompts?.added[promptLang()] ?? ''
   $('prompt-more').hidden = promptKind() !== 'work'
   // 종류 옆에는 두 언어를 합친 것을, 언어 옆에는 지금 종류의 것을 보인다
   const mark = (id, names) => { $('own-' + id).textContent = names.some(x => drafts[x] !== undefined) ? tr('저장 안 됨') : names.some(x => prompts?.[x].own) ? tr('고침') : '' }
-  for (const x of ['work', 'chat', 'game']) mark(x, [nameOf(x, 'ko'), nameOf(x, 'en')])
+  for (const x of ['work', 'chat', 'game', 'pet']) mark(x, [nameOf(x, 'ko'), nameOf(x, 'en')])
   for (const x of ['ko', 'en']) mark(x, [nameOf(promptKind(), x)])
   if (S) markTabs()
 }
@@ -597,7 +619,7 @@ function draw() {
   const L = S.link
   $('link').textContent = L.on ? tr('{0}에 연결됨 · 켠 지 {1}', S.origin, dur(S.uptime)) : L.error || tr('연결하고 있습니다')
   $('link').className = L.on || !L.error ? 'soft' : 'err'
-  $('now').textContent = S.ai.engine ? tr('지금: {0}. 바꾸면 다음에 시작하는 일부터 쓰고, 하던 대화는 이어집니다.', `${kindOf(S.ai.engine)?.title}, ${S.ai.model || tr('기본 모델')}`) : tr('아직 고르지 않았습니다. 고르고 저장하면 게임에 연결합니다.')
+  showNow()
   const today = S.days.at(-1)
   $('stats').replaceChildren(...[
     [tr('오늘 끝낸 일'), tr('{0}개', today.done)], [tr('오늘 오류'), tr('{0}개', today.errors)], [tr('평균 걸린 시간, 오늘'), today.jobs ? dur(today.sec / today.jobs) : tr('없음')],
@@ -610,9 +632,6 @@ function draw() {
     li.append(d, b)
     return li
   }) : [el('li', tr('맡은 일이 없습니다.'), 'soft')]))
-  const h = S.health
-  $('health').textContent = h ? h.why || tr('쓸 준비가 됐습니다.') : S.ai.engine ? tr('확인하고 있습니다') : ''
-  $('health').className = h && !h.ok ? 'err' : 'soft'
   const key = JSON.stringify([S.history.at(-1), S.days])
   if (key !== drawn) { // 바뀌었을 때만 다시 그려, 보고 있던 것이 사라지지 않게 한다
     drawn = key
@@ -620,7 +639,7 @@ function draw() {
     $('none').hidden = S.history.length > 0
     $('history').replaceChildren(...S.history.toReversed().map(x => {
       const r = el('tr')
-      for (const v of [new Date(x.at).toLocaleString(LOCALE, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.game ? `${x.talk} · ${tr('놀이')}` : x.talk, END[x.end] || x.end, dur(x.sec), tr('{0}번', x.tools), x.input && x.cached !== undefined ? tr('{0} (캐시 {1}%)', n(x.input), Math.round(x.cached / x.input * 100)) : n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
+      for (const v of [new Date(x.at).toLocaleString(LOCALE, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.pet ? tr('반려동물') : x.game ? `${x.talk} · ${tr('놀이')}` : x.talk, END[x.end] || x.end, dur(x.sec), tr('{0}번', x.tools), x.input && x.cached !== undefined ? tr('{0} (캐시 {1}%)', n(x.input), Math.round(x.cached / x.input * 100)) : n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
       if (x.end === 'error') r.children[2].className = 'err'
       return r
     }))

@@ -589,4 +589,13 @@ export const EN: Record<string, string> = {
   '동작이 너무 깁니다': 'The motion is too long',
   '{0}: 옷의 background에는 none을 쓸 수 없습니다. 바탕이 될 색을 적으세요': '{0*}: background cannot be none on clothes. Give the base color',
   'front에 무늬를 적어 주세요. help의 clothes를 보세요': 'Give a pattern in front. See help\'s clothes',
+  // ---------- 반려동물 ----------
+  '반려동물이 할 일을 정한다. now, teach, cannot 가운데 하나만 적는다': 'Decides what the pet does. Give only one of now, teach, cannot',
+  'now, teach, cannot 가운데 하나만 적으세요': 'Give only one of now, teach, cannot',
+  '반려동물: {0*}. 타고난 재주: {1}. 더 배울 수 있는 재주: {2}개.\n주인이 한 말: {3}': 'Pet: {0*}. Trick it was born with: {1}. Tricks it can still learn: {2}.\nWhat the owner said: {3}',
+  '고양이': 'cat',
+  '강아지': 'dog',
+  '토끼': 'rabbit',
+  '새': 'bird',
+  '아기 용': 'baby dragon',
 }

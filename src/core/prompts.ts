@@ -7,8 +7,8 @@ import type { Tongue } from '../aiwords.ts'
 import { BadAccess } from '../policy/access.ts'
 import { loadJson, saveJson } from '../store.ts'
 
-/** work: 비서 창, chat: 세계의 채팅, game: 놀이의 차례(gametalk.ts) */
-export type PromptKind = 'work' | 'chat' | 'game'
+/** work: 비서 창, chat: 세계의 채팅, game: 놀이의 차례(gametalk.ts), pet: 반려동물에게 한 말(petdesk.ts) */
+export type PromptKind = 'work' | 'chat' | 'game' | 'pet'
 /** 화면과 파일에 쓰는 이름. 한국어는 전과 같이 종류의 이름 그대로다 */
 export type PromptName = PromptKind | `${PromptKind}.en`
 export interface PromptView {
@@ -19,7 +19,7 @@ export interface PromptView {
   /** 고친 뒤에 기본값이 새로 바뀌었는가 */
   old: boolean
 }
-const NAMES: PromptName[] = ['work', 'chat', 'game', 'work.en', 'chat.en', 'game.en'], MOST = 40_000
+const NAMES: PromptName[] = ['work', 'chat', 'game', 'pet', 'work.en', 'chat.en', 'game.en', 'pet.en'], MOST = 40_000
 export const promptName = (k: PromptKind, tongue: Tongue): PromptName => (tongue === 'en' ? `${k}.en` : k)
 const markOf = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16)
 

@@ -66,6 +66,8 @@ interface Definition<I extends object, P> {
   chat?: 'too' | 'only'
   /** 놀이의 차례만 두는 세션에서도 쓴다. 차례마다 읽으므로 꼭 필요한 것에만 적는다 */
   game?: boolean
+  /** 반려동물의 말을 듣는 세션(petdesk.ts)에서만 쓴다. 다른 곳에는 보이지 않는다 */
+  pet?: true
   /** 주인이 폴더에 이것을 허락했을 때만 보인다 */
   needs?: Power
   /** 파일을 스스로 읽지 못하는 AI에게만 보인다 */
@@ -114,6 +116,7 @@ export interface Tool {
   destroys: boolean
   chat?: 'too' | 'only'
   game?: boolean
+  pet?: true
   needs?: Power
   bare: boolean
   /** 세계 밖(이 컴퓨터의 파일)에 닿는다 */
@@ -140,7 +143,7 @@ export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool
   return {
     name: d.name, about: d.about, schema: d.input.json, rule: d.rule, title: d.title, doing: d.doing,
     named: d.named ?? false, reads: d.reads ?? false, destroys: d.destroys ?? false, bare: d.bare ?? false, local,
-    ...(d.chat && { chat: d.chat }), ...(d.game && { game: true }), ...(d.needs && { needs: d.needs }),
+    ...(d.chat && { chat: d.chat }), ...(d.game && { game: true }), ...(d.pet && { pet: true as const }), ...(d.needs && { needs: d.needs }),
     async open(raw, ctx) {
       const input = d.input.read(raw ?? {})
       if (d.named && !String((input as { name?: unknown }).name ?? '').trim()) throw new BadTool('name에 이름을 적으세요')

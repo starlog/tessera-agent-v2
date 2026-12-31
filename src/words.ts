@@ -12,6 +12,11 @@ export const CLIPPED = '(답이 길어 여기서 끊겼습니다)'
 
 type Row = readonly [ja: string, en: string, zh: string, es: string]
 export const WORDS: Record<string, Row> = {
+  '반려동물에게 시키기': ['ペットに指示する', 'Tell the pet what to do', '吩咐宠物', 'Pedir algo a la mascota'],
+  '반려동물의 말을 듣고 있어요': ['ペットへの言葉を聞いています', 'Listening for the pet', '正在听你对宠物说的话', 'Estoy escuchando lo que le dices a la mascota'],
+  '반려동물에게 쓸 수 없는 AI입니다. 다른 AI를 고르세요': ['ペットには使えないAIです。別のAIを選んでください', 'This AI can’t be used for the pet. Choose another AI', '该 AI 不能用于宠物。请选择其他 AI', 'Esta IA no se puede usar con la mascota. Elige otra'],
+  '모델이 반려동물의 도구를 쓰지 않았습니다. 도구를 쓸 줄 아는 모델을 고르세요': ['モデルがペットのツールを使いませんでした。ツールを使えるモデルを選んでください', 'The model didn’t use the pet’s tool. Choose a model that can use tools', '模型没有使用宠物的工具。请选择会使用工具的模型', 'El modelo no usó la herramienta de la mascota. Elige un modelo que sepa usar herramientas'],
+  '올바르지 않습니다': ['正しくありません', 'That isn’t valid', '无效', 'No es válido'],
   // ---------- 접근 수준 ----------
   '이미 끝난 요청입니다': ['すでに終わったリクエストです', 'That request has already ended', '该请求已结束', 'Esa solicitud ya ha terminado'],
   '답한 뒤 Claude Code 켜 두기': ['答えた後もClaude Codeを起動しておく', 'Keep Claude Code running after a reply', '回答后让 Claude Code 保持运行', 'Mantener Claude Code abierto tras responder'],
@@ -314,6 +319,16 @@ export const WORDS: Record<string, Row> = {
 
 /** 대시보드 화면(dashboard/page.html)에만 쓰는 글 */
 export const SCREEN: Record<string, Row> = {
+  '누구의 AI를 고를까요': ['だれのAIを選びますか', 'Whose AI are you choosing?', '要为谁选择 AI', '¿Para quién eliges la IA?'],
+  '비서': ['アシスタント', 'Assistant', '助理', 'Asistente'],
+  '반려동물': ['ペット', 'Pet', '宠物', 'Mascota'],
+  '반려동물이 AI를 쓰게 하기': ['ペットにAIを使わせる', 'Let the pet use AI', '允许宠物使用 AI', 'Permitir que la mascota use la IA'],
+  '게임의 활동 → 반려동물에서 말을 걸면 이 AI가 알아듣고 동작을 고릅니다. 비서의 대화, 기억, 파일은 볼 수 없습니다.': ['ゲームの「アクティビティ → ペット」で話しかけると、このAIが聞き取って動作を選びます。アシスタントの会話、記憶、ファイルは見られません。', 'When you talk to your pet in the game under Activities → Pets, this AI works out what you mean and picks the actions. It can’t see the assistant’s conversations, memories or files.', '在游戏的“活动 → 宠物”中说话时，由此 AI 理解并选择动作。它看不到助理的对话、记忆和文件。', 'Cuando le hablas a tu mascota en el juego, en Actividades → Mascotas, esta IA entiende lo que dices y elige las acciones. No puede ver las conversaciones, los recuerdos ni los archivos del asistente.'],
+  '비서와 같은 AI': ['アシスタントと同じAI', 'Same AI as the assistant', '与助理相同的 AI', 'La misma IA que el asistente'],
+  '지금: 비서와 같은 AI를 씁니다.': ['現在: アシスタントと同じAIを使います。', 'Now: using the same AI as the assistant.', '当前：使用与助理相同的 AI。', 'Ahora: usa la misma IA que el asistente.'],
+  '지금: {0}. 비서와 따로 씁니다.': ['現在: {0}。アシスタントとは別に使います。', 'Now: {0}. Separate from the assistant.', '当前：{0}。与助理分开使用。', 'Ahora: {0}. Independiente del asistente.'],
+  '저장했습니다. 반려동물이 쓸 AI: {0}, {1}': ['保存しました。ペットが使うAI: {0}, {1}', 'Saved. The pet will use: {0}, {1}', '已保存。宠物使用的 AI：{0}，{1}', 'Guardado. La mascota usará: {0}, {1}'],
+  '저장했습니다. 반려동물도 비서와 같은 AI를 씁니다.': ['保存しました。ペットもアシスタントと同じAIを使います。', 'Saved. The pet uses the same AI as the assistant.', '已保存。宠物也使用与助理相同的 AI。', 'Guardado. La mascota usa la misma IA que el asistente.'],
   '암호화하지 않고 다른 컴퓨터에 연결합니다. 대화와 API 토큰을 네트워크에서 남이 엿볼 수 있습니다. 믿을 수 있는 내부망에서만 쓰고, 아니면 https 주소를 쓰세요.': ['暗号化せずに別のコンピューターへ接続します。会話とAPIトークンをネットワーク上で盗み見られるおそれがあります。信頼できる内部ネットワークでのみ使い、それ以外ではhttpsのアドレスを使ってください。', 'This connects to another computer without encryption. Others on the network could read your conversations and API token. Use it only on an internal network you trust; otherwise use an https address.', '将以未加密方式连接到另一台计算机。网络上的其他人可能会窥视对话和 API 令牌。请仅在可信的内部网络中使用，否则请使用 https 地址。', 'Se conecta a otro ordenador sin cifrado. Otras personas de la red podrían ver tus conversaciones y el token de API. Úsalo solo en una red interna de confianza; si no, usa una dirección https.'],
   '이 컴퓨터, 웹, 연결한 도구': ['このパソコン、ウェブ、接続済みのツール', 'This computer, the web, and connected tools', '这台电脑、网页和已连接的工具', 'Este ordenador, la web y las herramientas conectadas'],
   '‘허용’한 일은 게임 서버가 요청을 꾸며도 묻지 않고 실행될 수 있습니다. ‘묻고 허용’은 이 화면에서 허락을 누를 때까지 하지 않습니다.': ['「許可」したことは、ゲームサーバーが依頼を偽っても確認なしで実行されることがあります。「確認して許可」は、この画面で許可を押すまで行いません。', 'Anything set to “Allow” could run without asking even if the game server faked a request. “Ask first” does nothing until you allow it on this page.', '设为“允许”的操作，即使游戏服务器伪造请求，也可能不经询问就执行。“询问后允许”在你于此页面点击允许之前不会执行。', 'Lo que esté en «Permitir» podría ejecutarse sin preguntar aunque el servidor del juego falsificara una petición. «Preguntar antes» no hace nada hasta que lo permitas en esta página.'],

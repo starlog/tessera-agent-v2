@@ -63,6 +63,7 @@ import file_edit from './file_edit.ts'
 import file_delete from './file_delete.ts'
 import file_run from './file_run.ts'
 import hand_over from './hand_over.ts'
+import pet_order from './pet_order.ts'
 import type { Tool } from './tool.ts'
 
 export const tools: Tool[] = [
@@ -72,7 +73,7 @@ export const tools: Tool[] = [
   note_make, place, placed, hud, scene_view, screenshot, photo_read, photo_show, photo_save, move, renew, take_back,
   script_log, room_plan, room_furnish, land_decorate, land_read, land_shape, land_assets, land_return, farm_do, land_music,
   remind, remember, forget, world_news, discover, play, file_list, file_read, file_upload, file_write, file_edit,
-  file_delete, file_run, hand_over,
+  file_delete, file_run, hand_over, pet_order,
 ]
 
 /** 일하는 동안 보일 말 */
