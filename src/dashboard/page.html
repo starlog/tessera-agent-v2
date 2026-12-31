@@ -620,7 +620,7 @@ function draw() {
     $('none').hidden = S.history.length > 0
     $('history').replaceChildren(...S.history.toReversed().map(x => {
       const r = el('tr')
-      for (const v of [new Date(x.at).toLocaleString(LOCALE, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.game ? `${x.talk} · ${tr('놀이')}` : x.talk, END[x.end] || x.end, dur(x.sec), tr('{0}번', x.tools), n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
+      for (const v of [new Date(x.at).toLocaleString(LOCALE, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.game ? `${x.talk} · ${tr('놀이')}` : x.talk, END[x.end] || x.end, dur(x.sec), tr('{0}번', x.tools), x.input && x.cached !== undefined ? tr('{0} (캐시 {1}%)', n(x.input), Math.round(x.cached / x.input * 100)) : n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
       if (x.end === 'error') r.children[2].className = 'err'
       return r
     }))

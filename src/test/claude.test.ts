@@ -53,7 +53,7 @@ test('하는 일을 사람이 말하듯 알리고, 끝난 답은 한 번만 주�
   assert.equal(r.text, '다 됐어요.')
   assert.deepEqual(d.log.notes, ['벽부터 쌓아 볼게요.', '이제 찾아볼게요.'])
   assert.deepEqual([...new Set(d.log.steps)], ['말하는 중', '생각하고 있어요', 'Slack에서 일을 보고 있어요', '파일을 읽고 있어요'])
-  assert.deepEqual(d.log.usage, [{ input: 15, output: 3 }, { input: 0, output: 0, context: { used: 30_000, max: 200_000 } }])
+  assert.deepEqual(d.log.usage, [{ input: 15, cached: 5, output: 3 }, { input: 0, output: 0, context: { used: 30_000, max: 200_000 } }])
 })
 
 test('토큰과 지시문과 기억은 명령줄에 적지 않고, 주인만 읽는 파일에 두었다가 지운다. 게임의 열쇠는 주지 않는다', async t => {

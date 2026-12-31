@@ -519,7 +519,7 @@ test('놀이의 차례: 대시보드의 하는 일과 끝난 일에 놀이라고
   await end(a, /^했습니다: 놀자$/)
   w.say('차례', a, { event: 'turn', object: 'o1', name: '탁자' })
   await until(() => w.said(a)[1], '차례')
-  assert.deepEqual((await state()).history.map((h: any) => h.game), [undefined, true])
+  assert.deepEqual((await state()).history.map((h: any) => [h.game, h.input, h.cached]), [[undefined, 15, 5], [true, 15, 5]])
   fakeClaude(dir, { FAKE_SCENE: 'hang' })
   w.say('차례', a, { event: 'turn', object: 'o1', name: '탁자' })
   await until(() => w.all('step', a).length > 2, '두는 중')
