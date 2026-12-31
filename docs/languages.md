@@ -9,7 +9,7 @@
 
   | 글 | 한국어 | 영어 |
   | --- | --- | --- |
-  | 비서의 지시 | `src/prompts/work.md`, `chat.md` | `src/prompts/work.en.md`, `chat.en.md` |
+  | 비서의 지시 | `src/prompts/work.md`, `chat.md`, `game.md` | `src/prompts/work.en.md`, `chat.en.md`, `game.en.md` |
   | 도움말(`help`) | `src/tools/crafthelp.mjs` | `src/tools/crafthelp.en.mjs` |
   | 도구의 설명, 알림, 오류와 거절한 까닭 | 코드에 적힌 글 | `src/prompts/en.ts` |
 

@@ -11,6 +11,9 @@ const EVENTS = {
 
 const TURN = '(알림: 네가 눌러서 함께 놀던 물건에서 네 차례가 되었습니다. object: {0}, 이름: {1}. use에 이 object를 적어 누르고, 답의 choices에서 골라 차례를 마치세요.)'
 
+/** 차례를 알리는 말이면 그 물건 */
+export const turnOf = (m: Message): string | undefined => (m.event === 'turn' && typeof m.object === 'string' ? m.object : undefined)
+
 /** 모르는 알림이면 null */
 export function wordsOf(m: Message): string | null {
   const tongue = tongueOf(langOf(m.lang))

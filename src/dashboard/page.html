@@ -128,7 +128,8 @@ th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);wh
 <form id="prompt-form">
 <fieldset id="prompt-pick"><legend class="sr">비서에게 주는 지시</legend>
 <label class="pick"><input type="radio" name="prompt" value="work" checked><span>비서 창</span><small id="own-work"></small></label>
-<label class="pick"><input type="radio" name="prompt" value="chat"><span>세계의 채팅</span><small id="own-chat"></small></label></fieldset>
+<label class="pick"><input type="radio" name="prompt" value="chat"><span>세계의 채팅</span><small id="own-chat"></small></label>
+<label class="pick"><input type="radio" name="prompt" value="game"><span>놀이의 차례</span><small id="own-game"></small></label></fieldset>
 <fieldset id="prompt-lang"><legend>게임의 화면 언어</legend>
 <label class="pick"><input type="radio" name="prompt-lang" value="ko"><span>한국어일 때</span><small id="own-ko"></small></label>
 <label class="pick"><input type="radio" name="prompt-lang" value="en"><span>다른 언어일 때 (영어 지시)</span><small id="own-en"></small></label></fieldset>
@@ -347,7 +348,7 @@ function showPrompt() {
   const k = promptName(), p = prompts?.[k], text = drafts[k] ?? p?.text ?? '', dirty = drafts[k] !== undefined
   if ($('prompt').value !== text) $('prompt').value = text
   $('prompt').disabled = !p
-  $('prompt').setAttribute('aria-label', promptKind() === 'work' ? tr('비서 창') : tr('세계의 채팅'))
+  $('prompt').setAttribute('aria-label', { work: tr('비서 창'), chat: tr('세계의 채팅'), game: tr('놀이의 차례') }[promptKind()])
   $('prompt').lang = promptLang()
   $('prompt-save').disabled = $('prompt-undo').disabled = !dirty
   $('prompt-reset').disabled = !p || text === p.base
@@ -360,7 +361,7 @@ function showPrompt() {
   $('prompt-more').hidden = promptKind() !== 'work'
   // 종류 옆에는 두 언어를 합친 것을, 언어 옆에는 지금 종류의 것을 보인다
   const mark = (id, names) => { $('own-' + id).textContent = names.some(x => drafts[x] !== undefined) ? tr('저장 안 됨') : names.some(x => prompts?.[x].own) ? tr('고침') : '' }
-  for (const x of ['work', 'chat']) mark(x, [nameOf(x, 'ko'), nameOf(x, 'en')])
+  for (const x of ['work', 'chat', 'game']) mark(x, [nameOf(x, 'ko'), nameOf(x, 'en')])
   for (const x of ['ko', 'en']) mark(x, [nameOf(promptKind(), x)])
   if (S) markTabs()
 }

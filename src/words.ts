@@ -363,6 +363,7 @@ export const SCREEN: Record<string, Row> = {
   '게임의 화면 언어': ['ゲームの表示言語', 'Game display language', '游戏显示语言', 'Idioma del juego'],
   '한국어일 때': ['韓国語のとき', 'When it is Korean', '韩语时', 'Cuando es coreano'],
   '다른 언어일 때 (영어 지시)': ['その他の言語のとき（英語の指示）', 'When it is another language (instructions in English)', '其他语言时（英文指示）', 'Cuando es otro idioma (instrucciones en inglés)'],
+  '놀이의 차례': ['遊びの順番', 'Game turns', '游戏回合', 'Turnos de juego'],
   '세계의 채팅': ['ワールドのチャット', 'World chat', '世界聊天', 'Chat del mundo'],
   '이 글을 고친 뒤에 기본값이 새로 바뀌었습니다. 고친 글은 그대로 씁니다.': ['この文章を変更した後に既定値が新しくなりました。変更した文章はそのまま使います。', 'The default has been updated since you edited this. Your version is still in use.', '你修改之后，默认内容已更新。仍会使用你修改的内容。', 'El texto predeterminado ha cambiado desde que lo editaste. Se sigue usando tu versión.'],
   '고친 것 취소': ['変更を取り消す', 'Discard changes', '取消修改', 'Descartar cambios'],

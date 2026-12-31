@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { openApp } from '../app.ts'
 import { BadConfig, readConfig } from '../config.ts'
 import { cut } from '../core/events.ts'
+import { GAME_TURNS } from '../core/gametalk.ts'
 import { openTalks } from '../core/talks.ts'
 import { BASIC, tellAccess, type Access } from '../policy/access.ts'
 import { fakeClaude, ownerOnly, tempDir } from './fake-program.ts'
@@ -411,4 +412,104 @@ test('다른 엔진이 나눈 이야기는 한 번만 알리고, 긴 답은 줄�
   assert.throws(() => x.get('../밖'), /올바르지 않은/)
   const long = `${'가'.repeat(8000)}\n${'나'.repeat(8000)}`, parts = cut(long)
   assert.deepEqual([parts.length, parts.join('') === long], [2, true])
+})
+
+test('놀이의 차례: 본 대화와 다른 짧은 세션에서 두고, 서로 한 말의 요점만 알며, 달라지면 새로 시작한다', async t => {
+  const { w, end, data } = await open(t), read = (a: string) => JSON.parse(fs.readFileSync(path.join(data, 'talks', `${a}.json`), 'utf8'))
+  const turn = async (a: string, more: object = {}) => { const n = w.said(a).length; w.say('탁자: 비서 차례', a, { event: 'turn', object: 'o1', name: '탁자', ...more }); return until(() => w.said(a)[n], '차례') }
+  const saved = (a: string, f: (r: any) => unknown) => until(() => { const r = read(a); return f(r) ? r : null }, '적음')
+  const a = w.say('살살 하자')
+  await end(a, /^했습니다: 살살 하자$/)
+  const main = (await saved(a, r => r.turns.length)).sessions.claude
+
+  const one = await turn(a), last = w.all('say', a).at(-1)
+  assert.match(one, /다른 대화에서 나눈 말[^]*주인: 살살 하자\n비서: 했습니다[^]*네 차례가 되었습니다\. object: o1, 이름: "탁자"/)
+  assert.deepEqual([last.end, last.ctx], [true, undefined], '놀이 세션의 문맥을 대화의 문맥으로 보이지 않는다')
+  const r1 = await saved(a, r => r.game?.n === 1)
+  assert.equal(r1.sessions.claude, main)
+  assert.notEqual(r1.game.session, main)
+  assert.equal(r1.left, undefined)
+  assert.equal(r1.turns.length, 1, '차례가 나눈 이야기를 밀어내지 않는다')
+  assert.match(await turn(a), /^했습니다: \(알림: 네가 눌러서/, '이어 두는 동안에는 알림만 보낸다')
+  assert.equal((await saved(a, r => r.game?.n === 2)).game.session, r1.game.session)
+
+  // 주인의 말은 본 세션으로 가고, 거기에는 놀이를 한 번만 알린다
+  w.say('재밌다', a)
+  await end(a, /^했습니다: \(알림: 그동안 함께 놀던 물건에서 네가 차례를 2번 두었습니다[^]*\n\n재밌다$/)
+  assert.equal((await saved(a, r => !r.played)).sessions.claude, main)
+  w.say('또 하자', a)
+  await end(a, /^했습니다: 또 하자$/)
+  const back = await turn(a)
+  assert.match(back, /따르세요\.\n주인: 재밌다\n[^]*\n\n주인: 또 하자\n/, '이미 전한 말은 되풀이하지 않는다')
+
+  // 언어나 물건이 바뀌거나 여러 차례 두면 새로 시작한다. 새 세션은 마지막 몇 마디를 다시 듣는다
+  const en = await turn(a, { lang: 'ja' }), r2 = await saved(a, r => r.game?.lang === 'ja')
+  assert.match(en, /This is what you and the owner said[^]*또 하자[^]*It is your turn/)
+  assert.notEqual(r2.game.session, r1.game.session)
+  await turn(a, { object: 'o2', lang: 'ja' })
+  const r3 = await saved(a, r => r.game?.object === 'o2')
+  assert.deepEqual([r3.game.n, r3.game.session === r2.game.session], [1, false])
+  for (let i = 1; i < GAME_TURNS; i++) await turn(a, { object: 'o2', lang: 'ja' })
+  assert.equal((await saved(a, r => r.game.n === GAME_TURNS)).game.session, r3.game.session)
+  await turn(a, { object: 'o2', lang: 'ja' })
+  assert.equal((await saved(a, r => r.game.n === 1)).game.session === r3.game.session, false)
+
+  w.drops.push(a)
+  await until(() => !fs.existsSync(path.join(data, 'talks', `${a}.json`)), '지움')
+})
+
+test('놀이의 차례: 두는 동안 온 주인의 말은 본 세션이 이어서 듣고, 일하는 중에 온 차례는 하던 일이 둔다', async t => {
+  const { w, dir, end } = await open(t)
+  fakeClaude(dir, { FAKE_SCENE: 'echo' }) // 그 세션이 들은 말을 모두 답한다
+  const a = w.say('놀자')
+  await end(a, /^놀자$/)
+  const turn = () => w.say('차례', a, { event: 'turn', object: 'o1', name: '탁자' })
+  turn()
+  await until(() => w.all('step', a).length > 1, '차례를 둠')
+  w.say('잘해', a)
+  await end(a, /^놀자 \/ [^]*잘해$/)
+  const [, game] = w.said(a)
+  assert.match(game!, /네 차례가 되었습니다/)
+  assert.doesNotMatch(game!, /잘해/)
+
+  // 일하는 중이면 그 일이 둔다. 다 끝나기를 기다리면 차례를 놓친다
+  const n = w.said(a).length, steps = w.all('step', a).length
+  w.say('더 하자', a)
+  await until(() => w.all('step', a).length > steps, '시작')
+  turn()
+  await until(() => w.said(a).length > n && !w.msgs.length, '답')
+  await pause(300)
+  assert.match(w.said(a).join(), /더 하자[^]*네 차례가 되었습니다/)
+})
+
+test('놀이의 차례: 접근 수준이 좁아지면 넓은 수준에서 나눈 말을 전하지 않는다', async t => {
+  const { w, end, dir } = await open(t, {}, (_, dir) => allow(dir, { search: 'allow' })), a = w.say('찾아봐')
+  await end(a, /^했습니다: 찾아봐$/)
+  allow(dir)
+  w.say('차례', a, { event: 'turn', object: 'o1', name: '탁자' })
+  await end(a, /^했습니다: \(알림: 네가 눌러서/)
+})
+
+test('놀이의 차례: 먼저 눌러 메뉴를 함께 주고, 누르지 못했거나 AI가 지난 차례에 두지 않았으면 알림만 준다', async t => {
+  const { w, end, data } = await open(t), a = w.say('놀자'), uses = () => w.all('make', a).filter(m => m.do === 'use').length
+  await end(a, /^했습니다: 놀자$/)
+  const file = path.join(data, 'talks', `${a}.json`), idle = () => JSON.parse(fs.readFileSync(file, 'utf8')).idle
+  const turn = async (more: object = {}) => { const n = w.said(a).length; w.say('차례', a, { event: 'turn', object: 'o1', name: '탁자', ...more }); return until(() => w.said(a)[n], '차례') }
+  assert.match(await turn(), /이미 눌러 두었습니다[^]*"do":"use","args":\{"object":"o1"\}/)
+  assert.equal(uses(), 1)
+  await until(idle, '두지 않음') // 가짜 AI는 도구를 쓰지 않는다
+  for (let i = 0; i < 2; i++) assert.doesNotMatch(await turn(), /이미 눌러/)
+  assert.equal(uses(), 1, 'AI가 두지 않으면 대신 누르지 않아 서버가 알리기를 그친다')
+  // 본 대화의 메뉴는 AI가 스스로 눌러 본다
+  w.say('또', a)
+  await end(a, /다른|또$/)
+  assert.doesNotMatch(w.said(a).at(-1)!, /"do":"use"/)
+
+  const b = w.say('놀자')
+  await end(b, /^했습니다: 놀자$/)
+  w.before = m => (m.op === 'make' && m.do === 'use' ? [422, { error: '물건 가까이 가지 못했습니다' }] : undefined)
+  w.say('차례', b, { event: 'turn', object: 'o1', name: '탁자', lang: 'en' })
+  const said = await until(() => w.said(b)[1], '차례')
+  assert.match(said, /It is your turn/)
+  assert.doesNotMatch(said, /already been pressed/)
 })

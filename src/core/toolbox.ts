@@ -16,7 +16,8 @@ import { t, type Lang } from '../words.ts'
 import type { Bridge } from './bridge.ts'
 
 export interface ToolJob {
-  mode: 'work' | 'chat'
+  /** game: 놀이의 차례만 둔다 */
+  mode: 'work' | 'chat' | 'game'
   signal: AbortSignal
   /** 모델이 그림을 볼 수 있는가 */
   images: boolean
@@ -73,6 +74,7 @@ export function openToolbox(o: ToolboxOptions) {
   function shown(): Tool[] {
     if (!job) return []
     const { mode, files } = job
+    if (mode === 'game') return tools.filter(t => t.game)
     if (mode === 'chat') return tools.filter(t => t.chat)
     const local = o.access().files !== 'off'
     const can = new Set(files ? o.powers().folders.flatMap(f => f.can) : [])
@@ -91,7 +93,7 @@ export function openToolbox(o: ToolboxOptions) {
       await o.before?.()
       const lang = now.lang?.() ?? 'ko'
       const ctx: ToolContext = { server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, tr: (key, ...v) => t(lang, key, ...v), tongue: tongueOf(lang), ai: (key, ...v) => ai(tongueOf(lang), key, ...v), handedOver: () => { handed = true } }
-      const to: Asker = { talk: o.talk, mode: now.mode, server: o.server, signal, lang, onWait: now.onWait }
+      const to: Asker = { talk: o.talk, mode: now.mode === 'chat' ? 'chat' : 'work', server: o.server, signal, lang, onWait: now.onWait }
       const ready = await tool.open(input, ctx)
       try { await o.gate.pass(tool, ready, to) } catch (e) {
         if (e instanceof BadTool) return say(e.message, true)

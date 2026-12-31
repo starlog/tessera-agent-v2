@@ -105,7 +105,7 @@ test('도움말: 주제와 숫자, 값의 이름이 한국어판과 같다', () 
 })
 
 test('지시: 두 언어의 짜임이 같고, 지시가 가리키는 알림의 글이 실제 알림과 같다', () => {
-  for (const k of ['work', 'chat']) {
+  for (const k of ['work', 'chat', 'game']) {
     const ko = read(`prompts/${k}.md`), en = read(`prompts/${k}.en.md`), lines = (s: string, re: RegExp) => s.match(re)?.length ?? 0
     assert.doesNotMatch(en, HANGUL)
     for (const re of [/^#+ /gm, /^- /gm]) assert.equal(lines(en, re), lines(ko, re), `${k}: ${re}`)
@@ -117,7 +117,7 @@ test('지시: 두 언어의 짜임이 같고, 지시가 가리키는 알림의 �
     assert.ok(text.includes(quote) && work.includes(quote), quote)
     assert.doesNotMatch(text, HANGUL)
   }
-  assert.ok(chat.includes("(Notice: The owner pressed 'Call over'") && chat.includes('(Notice: It is your turn at the object'))
+  assert.ok(chat.includes("(Notice: The owner pressed 'Call over'") && [chat, read('prompts/game.en.md')].every(s => s.includes('(Notice: It is your turn at the object')))
   assert.equal(wordsOf({ talk: 'a', n: 1, text: '', event: 'turn' }), null)
 })
 
