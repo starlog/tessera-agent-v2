@@ -9,5 +9,6 @@ export default tool({
   title: '물건 쓰기',
   doing: '물건을 써 보고 있어요',
   chat: 'too',
+  game: true,
   ms: 60_000,
 })

@@ -1,6 +1,6 @@
 // 맡은 일을 줄 세우고 엔진에 맡긴다. 대화 하나는 한 번에 한 가지 일만 한다
 import { ai, aiSay, changed, tongue, tongueOf, type Tongue } from '../aiwords.ts'
-import type { Engine, Events, Job, ServerSpec, Usage } from '../engines/types.ts'
+import type { Engine, Events, Job, Result, ServerSpec, Toolbox, Usage } from '../engines/types.ts'
 import type { openFiles, Powers } from '../files.ts'
 import { BASIC, covers, linked, tellAccess, type Access } from '../policy/access.ts'
 import type { Approvals } from '../policy/approvals.ts'
@@ -14,9 +14,10 @@ import { CLIPPED, langOf, say, type Lang } from '../words.ts'
 import type { Brain } from './brain.ts'
 import type { Bridge } from './bridge.ts'
 import { promptName, type Prompts } from './prompts.ts'
-import { cut, wordsOf } from './events.ts'
+import { cut, turnOf, wordsOf } from './events.ts'
+import { GAME_TURNS, gameOf, heardOf, played, playedOf, pressedOf } from './gametalk.ts'
 import type { History } from './history.ts'
-import type { Talks } from './talks.ts'
+import { sessionsOf, type Talks } from './talks.ts'
 import { openToolbox } from './toolbox.ts'
 
 const CHAT_REST = 60 * 60_000 // 채팅은 한 시간 쉬면 새 세션으로 시작해 지난 말을 모두 다시 읽지 않는다
@@ -28,6 +29,8 @@ type Why = 'stop' | 'drop' | 'time' | 'exit'
 interface Task {
   talk: string
   open: boolean
+  /** 놀이의 차례만 두는 일이면 그 물건. 본 세션을 쓰지 않는다 */
+  game?: string
   from: number
   halt: AbortController
   why?: Why
@@ -41,6 +44,22 @@ interface Task {
   model: string
   /** 엔진이 일하는 중에 온 말을 받는 함수 */
   add?: (text: string) => void
+}
+
+/** 엔진에 맡길 일 하나. 본 세션의 일과 놀이의 차례가 다른 것만 적는다 */
+interface Plan {
+  mode: 'work' | 'chat' | 'game'
+  most: number
+  text: string
+  /** AI를 부르기 전에 본체가 도구로 알아볼 것. text 뒤에 붙인다 */
+  first?(tools: Toolbox): Promise<string>
+  system: string
+  session?: string
+  /** 맡길 수 없는 까닭 */
+  refuse: string
+  more: Pick<Job, 'servers' | 'reach'>
+  /** 끝난 뒤 세션과 한 일을 적는다. good: 답을 받았다 */
+  keep(r: Result, good: boolean): void
 }
 
 export interface DeskOptions {
@@ -73,7 +92,7 @@ export interface DeskOptions {
 export function openDesk(o: DeskOptions) {
   const { client, brain, talks, log } = o
   const tasks = new Map<string, Task>(), running = new Set<Promise<void>>(), boxes = new Map<string, ReturnType<typeof openToolbox>>()
-  const queue: { talk: string; text: string; open: boolean; lang: Lang }[] = []
+  const queue: { talk: string; text: string; open: boolean; lang: Lang; game?: string }[] = []
   let closed = false
 
   // ---------- 서버에 올리기 ----------
@@ -100,8 +119,8 @@ export function openDesk(o: DeskOptions) {
 
   // ---------- 일 하나 ----------
   async function work(t: Task, asked: string): Promise<void> {
-    const { talk, open, from, halt, engine } = t, to = tongueOf(t.lang), rec = talks.get(talk), used = { input: 0, output: 0 }
-    let ctx: Usage['context'], notes = 0, timer: NodeJS.Timeout | null = null
+    if (t.game) return play(t, t.game, asked)
+    const { talk, open, from, engine } = t, to = tongueOf(t.lang), rec = talks.get(talk)
     if (open) {
       if (from - rec.at > CHAT_REST) rec.sessions = {}
       delete rec.left
@@ -110,12 +129,12 @@ export function openDesk(o: DeskOptions) {
     let level = ''
     if (!open) { // 넓은 수준에서 읽은 것이 좁은 수준의 대화에 남지 않게 한다
       if ((Object.keys(rec.sessions).length || rec.turns.length) && !covers(access, rec.access)) {
-        for (const [name, session] of Object.entries(talks.renew(talk))) await brain.of(name)?.forget?.(session)
+        for (const [name, session] of talks.renew(talk)) await brain.of(name)?.forget?.(session)
         level = ai(to, '(알림: 주인이 정한 접근 수준이 바뀌어 이 대화를 새로 시작합니다. 앞에서 나눈 말은 볼 수 없습니다. 필요하면 주인에게 물으세요.)\n\n')
       } else if (rec.sessions[engine.name] && JSON.stringify(rec.access) !== JSON.stringify(access)) level = ai(to, '(알림: 주인이 접근 수준을 바꾸었습니다. 앞에 적힌 것 대신 이것을 봅니다.){0}\n\n## 주인의 말\n', tellAccess(access, to))
       rec.access = access
     }
-    const before = rec.left, news = talks.missed(talk, engine.name, to)
+    const before = rec.left, news = talks.missed(talk, engine.name, to) + playedOf(rec, to), turns = rec.played?.n ?? 0
     // 이어 쓰는 세션은 처음 받은 지시를 그대로 볼 수 있어, 언어가 바뀌면 말로도 알린다
     const knew = rec.langs?.[engine.name] ?? 'ko', turned = rec.sessions[engine.name] && knew !== t.lang ? changed(t.lang) : ''
     // 지시를 고친 것도 말로 전한다. 전했는지 모르면(도중에 끝나면) 다음에 다시 전한다
@@ -132,6 +151,66 @@ export function openDesk(o: DeskOptions) {
     talks.leave(talk, asked) // 세션에 적히기 전에 꺼져도 잃지 않는다
     talks.save(talk)
 
+    const { servers, account } = o.links(), allowed = Object.fromEntries(Object.entries(servers).filter(([k]) => linked(access, k)))
+    await perform(t, {
+      mode: open ? 'chat' : 'work', most: open ? Math.min(CHAT_TIME, o.time) : o.time, session: rec.sessions[engine.name],
+      text: `${before ? ai(to, '(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n{0})\n\n', before) : ''}${news}${fixed}${level}${turned}${asked}`,
+      system: main + (open ? '' : tellAccess(access, to)) + tongue(t.lang),
+      refuse: open && !engine.can.chat ? `${engine.name}은 채팅에서 쓸 수 없는 AI입니다. 비서 창에서 말을 걸어 주세요`
+        : access.level === 'basic' && !engine.can.chat ? `${engine.name}은 기본 접근 수준에서 쓸 수 없는 AI입니다. 대시보드에서 맞춤으로 바꾸거나 다른 AI를 고르세요` : '',
+      more: access.level === 'custom' ? { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' ? { ask: 'all' as const } : o.powers().folders.some(f => f.ask.includes('read')) && { ask: 'some' as const }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } } : {},
+      keep(r, good) {
+        if (r.session) rec.sessions[engine.name] = r.session
+        if (good) {
+          talks.done(talk, engine.name, rec.left ?? asked, r.text)
+          tells(mark)
+          if (turns) delete rec.played // 같은 대화의 일은 하나씩 하므로 그사이 늘지 않는다
+        }
+        if (t.lang !== 'ko' || knew !== 'ko') {
+          const { [engine.name]: _, ...langs } = rec.langs ?? {}
+          if (!good) langs[engine.name] = '?'
+          else if (t.lang !== 'ko') langs[engine.name] = t.lang
+          rec.langs = langs
+        }
+      },
+    })
+  }
+
+  /** 놀이의 차례. 짧은 세션에서 use만으로 둔다. 도중에 꺼지면 물건이 대신 두므로 끝내지 못한 말로 남기지 않는다 */
+  async function play(t: Task, object: string, asked: string): Promise<void> {
+    const { talk, engine } = t, to = tongueOf(t.lang), rec = talks.get(talk), kind = promptName('game', to)
+    const now = { by: engine.name, object, lang: t.lang, mark: o.prompts.mark(kind), at: t.from }, old = rec.game
+    const safe = t.open || covers(o.access(), rec.access), g = safe ? gameOf(rec, now) : null // 수준이 좁아졌으면 넓은 수준에서 나눈 말을 전하지 않는다
+    speaks(talk, t.lang)
+    if (!g && old) {
+      delete rec.game
+      await brain.of(old.by)?.forget?.(old.session)
+    }
+    talks.save(talk)
+    let ours = 0 // 본체가 부른 도구의 수
+    await perform(t, {
+      mode: 'game', most: Math.min(CHAT_TIME, o.time), session: g?.session, more: {}, refuse: '',
+      text: (safe ? heardOf(rec, g, to) : '') + asked, system: o.prompts.text(kind) + tongue(t.lang),
+      // 먼저 눌러 메뉴까지 알려 주면 AI를 한 번 덜 부른다. 서버는 다시 누르지 않는 비서에게 그만 알리므로, AI가 지난 차례에 아무것도 하지 않았으면 누르지 않는다
+      async first(tools) {
+        if (rec.idle) return ''
+        const r = await tools.call('use', { object })
+        ours = t.tools
+        return pressedOf(r, to)
+      },
+      keep(r, good) {
+        if (t.tools > ours) delete rec.idle
+        else rec.idle = true
+        if (good) played(rec, now, g, r.session, r.text)
+        else if (r.session) rec.game = { ...now, session: r.session, n: GAME_TURNS, seen: rec.n } // 어디까지 적혔는지 모르므로 다음에는 새로 시작한다
+      },
+    })
+  }
+
+  /** 엔진에 맡기고 답을 올린다 */
+  async function perform(t: Task, plan: Plan): Promise<void> {
+    const { talk, open, from, halt, engine } = t, { mode, most } = plan, to = tongueOf(t.lang), used = { input: 0, output: 0 }
+    let ctx: Usage['context'], notes = 0, timer: NodeJS.Timeout | null = null
     let step = '', waiting = 0
     const onWait = (on: boolean) => { waiting += on ? 1 : -1; tell(step) }
     function tell(next: string): void {
@@ -140,36 +219,33 @@ export function openDesk(o: DeskOptions) {
       timer ??= setTimeout(() => { timer = null; if (tasks.get(talk) === t) stepTo(talk, t.lang, t.step) }, STEP)
     }
     inOrder(() => client.sure('step', { talk, step: say(t.lang, '맡긴 일을 읽고 있어요') })) // 서버는 이 신호로 일이 진행 중임을 안다
-    const most = open ? Math.min(CHAT_TIME, o.time) : o.time, limit = setTimeout(() => end(t, 'time'), most)
-    const memo = open ? '' : await memories(talk, to), box = boxOf(talk), { servers, account } = o.links()
-    const allowed = Object.fromEntries(Object.entries(servers).filter(([k]) => linked(access, k)))
+    const limit = setTimeout(() => end(t, 'time'), most)
+    const memo = mode === 'work' ? await memories(talk, to) : '', box = boxOf(talk)
     let handed = false, r: Awaited<ReturnType<Engine['run']>> = { text: '' }
 
-    if (!t.why && open && !engine.can.chat) r = { text: '', error: `${engine.name}은 채팅에서 쓸 수 없는 AI입니다. 비서 창에서 말을 걸어 주세요` }
-    else if (!t.why && access.level === 'basic' && !engine.can.chat) r = { text: '', error: `${engine.name}은 기본 접근 수준에서 쓸 수 없는 AI입니다. 대시보드에서 맞춤으로 바꾸거나 다른 AI를 고르세요` }
+    if (!t.why && plan.refuse) r = { text: '', error: plan.refuse }
     else if (!t.why) {
-      const mode = open ? 'chat' : 'work'
+      const outer = mode === 'work' ? 'work' : 'chat' // 엔진에는 둘 다 도구 상자만 쓰는 짧은 대화다
       box.begin({ mode, signal: halt.signal, images: engine.can.images, files: engine.can.files === true, lang: () => t.lang, onWait, onCall(tool, input) { t.tools++; tell(speak(tool, input)) } })
+      const first = await plan.first?.(box.tools) ?? ''
       const job: Job = {
-        text: `${before ? ai(to, '(앞서 맡긴 일이 끝나기 전에 멈췄습니다. 그때 한 말은 이렇습니다.\n{0})\n\n', before) : ''}${news}${fixed}${level}${turned}${asked}`,
-        system: main + (open ? '' : tellAccess(access, to)) + tongue(t.lang), lang: to, cwd: o.cwd, mode, tools: box.tools, signal: halt.signal,
-        ...(rec.sessions[engine.name] && { session: rec.sessions[engine.name] }),
-        ...(!open && { memo }),
-        ...(access.level === 'custom' && { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' ? { ask: 'all' as const } : o.powers().folders.some(f => f.ask.includes('read')) && { ask: 'some' as const }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } }),
+        text: plan.text + first, system: plan.system, lang: to, cwd: o.cwd, mode: outer, tools: box.tools, signal: halt.signal, ...plan.more,
+        ...(plan.session && { session: plan.session }),
+        ...(mode === 'work' && { memo }),
         onMore(take) { if (engine.can.steer) t.add = take },
       }
       try {
-        r = await engine.run(job, {
+        if (!t.why) r = await engine.run(job, {
           step: tell,
           note(s) {
-            if (open || !s.trim() || notes++ >= NOTES || t.why) return // 채팅에서는 마지막 답만 말한다
+            if (mode !== 'work' || !s.trim() || notes++ >= NOTES || t.why) return // 채팅과 놀이에서는 마지막 답만 말한다
             const text = redact(s.length > NOTE ? s.slice(0, NOTE) + '…' : s)
             inOrder(() => client.sure('note', { talk, text }))
           },
-          usage(u) { used.input += u.input; used.output += u.output; ctx = u.context ?? ctx },
+          usage(u) { used.input += u.input; used.output += u.output; if (mode !== 'game') ctx = u.context ?? ctx },
           links: o.onLinks,
           async approve(a) {
-            const r = await o.gate.foreign(a, { talk, mode, server: client.talk(talk), signal: halt.signal, lang: t.lang, onWait })
+            const r = await o.gate.foreign(a, { talk, mode: outer, server: client.talk(talk), signal: halt.signal, lang: t.lang, onWait })
             return r.why ? { ...r, why: aiSay(tongueOf(t.lang), r.why) } : r
           },
         })
@@ -185,19 +261,8 @@ export function openDesk(o: DeskOptions) {
     const sec = Math.round((Date.now() - from) / 1000), ended = t.why ?? (r.error ? 'error' : 'done')
     log(`대화 ${talk.slice(0, 8)}: ${ended} · ${sec}초 · 도구 ${t.tools}번`)
     o.history.add({ at: from, talk: talk.slice(0, 8), end: ended, sec, tools: t.tools, ...used, engine: engine.name, ...(t.model && { model: t.model }) })
-    if (t.why === 'drop') return erase(talk, { [engine.name]: r.session })
-    if (r.session) rec.sessions[engine.name] = r.session
-    const good = !t.why && !r.error
-    if (good) {
-      talks.done(talk, engine.name, rec.left ?? asked, r.text)
-      tells(mark)
-    }
-    if (t.lang !== 'ko' || knew !== 'ko') {
-      const { [engine.name]: _, ...langs } = rec.langs ?? {}
-      if (!good) langs[engine.name] = '?'
-      else if (t.lang !== 'ko') langs[engine.name] = t.lang
-      rec.langs = langs
-    }
+    if (t.why === 'drop') return erase(talk, r.session && [engine.name, r.session])
+    plan.keep(r, !t.why && !r.error)
     talks.save(talk)
     if (t.why === 'exit') return
     o.onDone()
@@ -218,23 +283,25 @@ export function openDesk(o: DeskOptions) {
     if (lang === 'ko') delete rec.lang
     else rec.lang = lang
   }
-  async function erase(talk: string, more: Record<string, string | undefined> = {}): Promise<void> {
-    const { sessions } = talks.get(talk)
+  async function erase(talk: string, more?: [string, string] | ''): Promise<void> {
+    const gone = [...sessionsOf(talks.get(talk)), ...(more ? [more] : [])]
     boxes.get(talk)?.close()
     boxes.delete(talk)
     talks.drop(talk)
-    for (const [name, session] of Object.entries({ ...sessions, ...more })) if (session) await brain.of(name)?.forget?.(session)
+    for (const [name, session] of gone) await brain.of(name)?.forget?.(session)
   }
 
   // ---------- 줄 ----------
-  const full = () => [...tasks.values()].filter(t => !t.open).length >= o.most // 채팅은 자리를 차지하지 않는다. 긴 일을 하는 동안에도 부르면 답한다
+  const full = () => [...tasks.values()].filter(t => !t.open && !t.game).length >= o.most // 채팅과 놀이의 차례는 자리를 차지하지 않는다. 긴 일을 하는 동안에도 부르면 답한다
+  /** 도구 상자만 쓰게 할 수 없는 AI는 전처럼 본 세션에서 둔다 */
+  const playable = (game: string | undefined, engine: Engine) => !!game && engine.can.chat
   function next(): void {
     while (!closed) {
       const { engine } = brain
       if (!engine) return
-      const i = queue.findIndex(q => !tasks.has(q.talk) && (q.open || !full()))
+      const i = queue.findIndex(q => !tasks.has(q.talk) && (q.open || playable(q.game, engine) || !full()))
       if (i < 0) return
-      const [q] = queue.splice(i, 1), t: Task = { talk: q!.talk, open: q!.open, from: Date.now(), halt: new AbortController(), lang: q!.lang, step: '', tools: 0, engine, model: brain.model() }
+      const [q] = queue.splice(i, 1), t: Task = { talk: q!.talk, open: q!.open, from: Date.now(), halt: new AbortController(), lang: q!.lang, step: '', tools: 0, engine, model: brain.model(), ...(playable(q!.game, engine) && { game: q!.game }) }
       tasks.set(t.talk, t)
       const job = work(t, q!.text).catch(e => {
         log('오류:', e)
@@ -255,30 +322,31 @@ export function openDesk(o: DeskOptions) {
     take(m: Message): void {
       const text = wordsOf(m)
       if (text === null || closed) return
-      const t = tasks.get(m.talk), lang = langOf(m.lang)
-      if (t?.add && !t.why) { // 하는 일에 덧붙인다
+      const t = tasks.get(m.talk), lang = langOf(m.lang), game = turnOf(m)
+      if (t?.add && !t.why && (!t.game || t.game === game)) { // 하는 일에 덧붙인다. 주인의 말은 놀이의 세션에 넣지 않는다
         t.add((t.lang === lang ? '' : changed(lang)) + text)
         t.lang = lang
         speaks(m.talk, lang)
-        talks.leave(m.talk, text)
+        if (!t.game) talks.leave(m.talk, text)
         talks.save(m.talk)
         return void stepTo(m.talk, lang, m.event ? '생각하고 있어요' : '방금 한 말도 읽고 있어요')
       }
-      const q = queue.find(x => x.talk === m.talk)
+      const q = queue.find(x => x.talk === m.talk && x.game === game)
       if (q) { q.text += '\n\n' + text; q.lang = lang }
+      else if (game) queue.unshift({ talk: m.talk, text, open: m.open === true, lang, game }) // 기다려 주는 시간이 짧다
       else queue.push({ talk: m.talk, text, open: m.open === true, lang })
       next()
       if (queue.some(x => x.talk === m.talk)) stepTo(m.talk, lang, '앞의 일을 마치고 바로 할게요')
     },
     stop(talk: string, why: 'stop' | 'drop'): void {
-      const i = queue.findIndex(q => q.talk === talk), t = tasks.get(talk), lang = queue[i]?.lang
-      if (i >= 0) queue.splice(i, 1)
+      const t = tasks.get(talk), lang = queue.findLast(q => q.talk === talk)?.lang
+      for (let i = queue.length; i--;) if (queue[i]!.talk === talk) queue.splice(i, 1)
       if (t) { if (why === 'drop') t.why = why; end(t, why) } // 멈추는 중에 지워도 지운다
       else if (why === 'stop') notice(talk, lang ?? talks.get(talk).lang ?? 'ko', '멈췄습니다.')
       else erase(talk).catch(e => log('대화를 지우지 못했습니다:', e))
     },
-    /** 접근 수준이 좁아졌다. 하던 일은 앞의 수준으로 켜져 있으므로 멈춘다. 채팅은 언제나 세계의 도구뿐이라 그대로 둔다 */
-    stopWork(): void { for (const t of tasks.values()) if (!t.open) end(t, 'stop') },
+    /** 접근 수준이 좁아졌다. 하던 일은 앞의 수준으로 켜져 있으므로 멈춘다. 채팅과 놀이는 언제나 세계의 도구뿐이라 그대로 둔다 */
+    stopWork(): void { for (const t of tasks.values()) if (!t.open && !t.game) end(t, 'stop') },
     /** 연결이 새로 맺어져 하던 일을 그만둔다. 서버도 그렇게 알고 있다 */
     async stopAll(): Promise<void> {
       queue.length = 0

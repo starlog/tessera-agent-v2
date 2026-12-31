@@ -5,6 +5,7 @@ import { ai, type Tongue } from '../aiwords.ts'
 import type { Access } from '../policy/access.ts'
 import { loadJson, saveJson } from '../store.ts'
 import type { Lang } from '../words.ts'
+import type { GameSession } from './gametalk.ts'
 
 const TURNS = 30, LONG = 4000, LEFT = 20_000, NEWS = 12_000
 
@@ -27,7 +28,16 @@ export interface TalkRecord {
   langs?: Record<string, Lang | '?'>
   /** 엔진의 이름 → 그 엔진의 세션이 아는 지시(Prompts.mark). 기본값이면 적지 않는다 */
   told?: Record<string, string>
+  /** 놀이의 차례만 맡는 세션(gametalk.ts) */
+  game?: GameSession
+  /** 그 세션이 둔 차례 가운데 본 대화가 아직 모르는 것 */
+  played?: { n: number; said: string[] }
+  /** AI가 지난 차례에 도구를 하나도 쓰지 않았다 */
+  idle?: boolean
 }
+
+/** 이 대화가 쓰는 세션 모두. [엔진의 이름, 세션 번호] */
+export const sessionsOf = (t: TalkRecord): [string, string][] => [...Object.entries(t.sessions), ...(t.game ? [[t.game.by, t.game.session] as [string, string]] : [])]
 
 export function openTalks(dir: string) {
   const all = new Map<string, TalkRecord>()
@@ -53,13 +63,16 @@ export function openTalks(dir: string) {
       t.seen[by] = t.n
       delete t.left
     },
-    /** 나눈 이야기와 세션을 잊는다. 끝내지 못한 말은 주인이 한 말이므로 남긴다. 잊은 세션을 돌려준다 */
-    renew(talk: string): Record<string, string> {
-      const t = get(talk), { sessions } = t
+    /** 나눈 이야기와 세션을 잊는다. 끝내지 못한 말은 주인이 한 말이므로 남긴다. 잊은 세션을 [엔진, 번호]로 돌려준다 */
+    renew(talk: string): [string, string][] {
+      const t = get(talk), gone = sessionsOf(t)
       Object.assign(t, { sessions: {}, turns: [], seen: {} })
       delete t.langs
       delete t.told
-      return sessions
+      delete t.game
+      delete t.played
+      delete t.idle
+      return gone
     },
     /** 다른 엔진이 나눈 이야기 가운데 이 엔진이 모르는 것 */
     missed(talk: string, by: string, tongue?: Tongue): string {

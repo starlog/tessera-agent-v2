@@ -98,7 +98,7 @@ export interface Job {
   session?: string
   /** 일하는 폴더 */
   cwd: string
-  /** chat: 세계의 채팅. tools 말고는 쓰지 않는다 */
+  /** chat: 세계의 채팅과 놀이의 차례. tools 말고는 쓰지 않는다 */
   mode: 'work' | 'chat'
   tools: Toolbox
   /** 주인이 대시보드에서 허락한 것. 없으면(기본 수준과 채팅) tools 말고는 아무것도 쓰지 못하게 한다. 에이전트에 내장된 도구도 여기 적힌 것만 켠다 */

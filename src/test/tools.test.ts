@@ -831,6 +831,14 @@ test('채팅: 몸을 움직이는 도구와 넘기기만 있고, 묻는 일은 �
   assert.match(await w.say('hand_over'), /여기서는 쓸 수 없는/)
 })
 
+test('놀이의 차례: use만 있고, 주인이 묻게 한 것은 비서 창에서처럼 묻는다', async t => {
+  const w = await room(t, { mode: 'game' })
+  assert.deepEqual(w.box.tools.list().map(x => x.name), ['use'])
+  for (const x of ['look', 'say', 'hand_over', 'remember']) assert.match(await w.say(x, {}), /여기서는 쓸 수 없는/, x)
+  await w.say('use', { object: 'o1' })
+  assert.equal(w.made.length, 1)
+})
+
 test('그림을 못 보는 모델에는 그림을 빼고 알리고, 뜻밖의 오류는 기록한다', async t => {
   const w = await room(t, { images: false }), r = await w.box.tools.call('image_draw', { spec: {} })
   assert.ok(r.content.every(c => c.type === 'text'))
