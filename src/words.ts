@@ -470,6 +470,7 @@ export const SCREEN: Record<string, Row> = {
   '결과': ['結果', 'Result', '结果', 'Resultado'],
   '걸린 시간': ['所要時間', 'Duration', '用时', 'Duración'],
   '도구': ['ツール', 'Tools', '工具', 'Herramientas'],
+  '캐시 {0}%': ['キャッシュ {0}%', '{0}% cached', '缓存 {0}%', '{0} % en caché'],
   '{0} (캐시 {1}%)': ['{0}（キャッシュ {1}%）', '{0} ({1}% cached)', '{0}（缓存 {1}%）', '{0} ({1} % en caché)'],
   '읽은 토큰': ['読んだトークン', 'Tokens read', '读取的令牌', 'Tokens leídos'],
   '쓴 토큰': ['書いたトークン', 'Tokens written', '写出的令牌', 'Tokens escritos'],
