@@ -78,7 +78,7 @@ photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진�
 - make: pet에는 pets가 준 번호나 이름, 또는 종류(cat, dog, bunny, bird, dragon)를 적는다. 고칠 때는 새로 만들지 말고 replace에 그 item을 적는다. read는 저장한 spec을 준다.
 - teach: cue는 word(정한 말, 12자까지), sit, dance, wave, pat(주인이 앉거나, 춤추거나, 손을 흔들거나, 쓰다듬으면). 주인이 가르쳐 달라고 할 때만 한다. 물건을 주거나 팔아 없어지면 그 재주는 못 한다.
 팔기: 만든 이의 권한은 모두 있고, 받은 사람은 처음에는 쓰기만 한다(복사, 수정, 양도 안 됨). perms_set으로 바꾸고 market으로 올린다. 둘 다 주인이 시킬 때만 한다. 남에게 주는 일은 주인이 한다.`,
-  pet_motion: `spec: { from:"stand"|"sit"|"lie", keys:[자세,…], repeat: 전체를 몇 번, mirror: true면 왼쪽과 오른쪽을 바꾼 것을 이어 붙임 }. 되풀이까지 더해 0.4~12초, 자세는 2~40개.
+  pet_motion: `spec: { from:"stand"|"sit"|"lie", keys:[자세,…], repeat: 전체를 몇 번, mirror: true면 왼쪽과 오른쪽을 바꾼 것을 이어 붙임 }. 되풀이까지 더해 0.4~30초, 자세는 2~40개.
 자세: { t: 초(첫 자세는 0), 관절들 }. 적지 않은 관절은 앞 자세를 이어 가고, null은 평소 자세로 돌아간다. 첫 자세는 { t:0 }만 적고, 끝에서 쓴 관절을 모두 null로 되돌리면 자연스럽다. 각도는 도이고 0이 평소 자세다. left는 동물의 왼쪽이다.
 - body: [up, left, tilt] 몸통. up +는 가슴을 들고 -는 숙인다(-60~80). 발은 땅에 붙은 채 다리가 저절로 굽는다. back: [arch, left] +는 등을 둥글게
 - neck: [up, left] · head: [up, left, tilt] · tail: [up, left, curl] · eyes: 0~100 감은 정도

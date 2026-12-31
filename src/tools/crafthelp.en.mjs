@@ -75,7 +75,7 @@ Steps: { do:"pets" } to see the owner's pets and their kind → { do:"make", pet
 - make: pet takes the number or name from pets, or a kind (cat, dog, bunny, bird, dragon). To fix one, do not make a new one; put its item in replace. read gives back the saved spec.
 - teach: cue is word (a set word, up to 12 characters), sit, dance, wave or pat (when the owner sits, dances, waves or pets it). Only when the owner asks for it. If the item is given away or sold, the pet can no longer do that trick.
 Selling: the maker has every permission, and whoever receives it can at first only use it (no copy, modify or transfer). Change that with perms_set and list it with market, both only when the owner tells you to. Giving it to someone is done by the owner.`,
-  pet_motion: `spec: { from:"stand"|"sit"|"lie", keys:[pose,…], repeat: how many times for the whole, mirror: true appends the same with left and right swapped }. 0.4~12 seconds including repeats, 2~40 poses.
+  pet_motion: `spec: { from:"stand"|"sit"|"lie", keys:[pose,…], repeat: how many times for the whole, mirror: true appends the same with left and right swapped }. 0.4~30 seconds including repeats, 2~40 poses.
 Pose: { t: seconds (0 for the first), joints }. A joint you leave out carries on from the pose before, and null goes back to the usual pose. Write just { t:0 } first, and set every joint you used to null at the end to look natural. Angles are in degrees and 0 is the usual pose. left is the animal's own left.
 - body: [up, left, tilt] the trunk. up + lifts the chest, - lowers it (-60~80). The feet stay on the ground and the legs bend by themselves. back: [arch, left] + rounds the back
 - neck: [up, left] · head: [up, left, tilt] · tail: [up, left, curl] · eyes: 0~100, how far shut
