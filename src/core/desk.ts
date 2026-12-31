@@ -260,7 +260,7 @@ export function openDesk(o: DeskOptions) {
 
     const sec = Math.round((Date.now() - from) / 1000), ended = t.why ?? (r.error ? 'error' : 'done')
     log(`대화 ${talk.slice(0, 8)}: ${ended} · ${sec}초 · 도구 ${t.tools}번`)
-    o.history.add({ at: from, talk: talk.slice(0, 8), end: ended, sec, tools: t.tools, ...used, engine: engine.name, ...(t.model && { model: t.model }) })
+    o.history.add({ at: from, talk: talk.slice(0, 8), end: ended, sec, tools: t.tools, ...used, engine: engine.name, ...(t.model && { model: t.model }), ...(t.game && { game: true }) })
     if (t.why === 'drop') return erase(talk, r.session && [engine.name, r.session])
     plan.keep(r, !t.why && !r.error)
     talks.save(talk)
@@ -358,7 +358,7 @@ export function openDesk(o: DeskOptions) {
       await this.stopAll()
       for (const b of boxes.values()) b.close()
     },
-    state: () => ({ queued: queue.length, tasks: [...tasks.values()].map(t => ({ talk: t.talk, open: t.open, step: t.step, sec: (Date.now() - t.from) / 1000, tools: t.tools, engine: t.engine.name, model: t.model, asking: o.approvals.asking(t.talk) || o.asks.asking(t.talk) })) }),
+    state: () => ({ queued: queue.length, tasks: [...tasks.values()].map(t => ({ talk: t.talk, open: t.open, game: !!t.game, step: t.step, sec: (Date.now() - t.from) / 1000, tools: t.tools, engine: t.engine.name, model: t.model, asking: o.approvals.asking(t.talk) || o.asks.asking(t.talk) })) }),
   }
 }
 export type Desk = ReturnType<typeof openDesk>

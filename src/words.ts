@@ -446,6 +446,7 @@ export const SCREEN: Record<string, Row> = {
   '멈추기': ['停止', 'Stop', '停止', 'Detener'],
   '주인의 승인을 기다리고 있어요': ['承認を待っています', 'Waiting for your approval', '正在等待你的批准', 'Esperando tu aprobación'],
   '시작하고 있어요': ['始めています', 'Starting', '正在开始', 'Empezando'],
+  '놀이': ['遊び', 'Game', '游戏', 'Juego'],
   '채팅': ['チャット', 'Chat', '聊天', 'Chat'],
   '대화 {0}': ['会話 {0}', 'Conversation {0}', '对话 {0}', 'Conversación {0}'],
   '도구 {0}번': ['ツール{0}回', 'tool calls: {0}', '工具 {0} 次', 'usos de herramientas: {0}'],

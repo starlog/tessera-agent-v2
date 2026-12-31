@@ -513,3 +513,15 @@ test('놀이의 차례: 먼저 눌러 메뉴를 함께 주고, 누르지 못했�
   assert.match(said, /It is your turn/)
   assert.doesNotMatch(said, /already been pressed/)
 })
+
+test('놀이의 차례: 대시보드의 하는 일과 끝난 일에 놀이라고 적는다', async t => {
+  const { w, dir, end, app } = await open(t, {}, undefined, true), a = w.say('놀자'), state = async () => (await (await fetch(`http://127.0.0.1:${app.port}/api/state`)).json() as any)
+  await end(a, /^했습니다: 놀자$/)
+  w.say('차례', a, { event: 'turn', object: 'o1', name: '탁자' })
+  await until(() => w.said(a)[1], '차례')
+  assert.deepEqual((await state()).history.map((h: any) => h.game), [undefined, true])
+  fakeClaude(dir, { FAKE_SCENE: 'hang' })
+  w.say('차례', a, { event: 'turn', object: 'o1', name: '탁자' })
+  await until(() => w.all('step', a).length > 2, '두는 중')
+  assert.equal((await state()).tasks[0].game, true)
+})
