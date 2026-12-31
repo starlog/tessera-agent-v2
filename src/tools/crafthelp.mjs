@@ -73,7 +73,22 @@ photo_save: 주인이 저장해 달라고 할 때만 부른다. name은 사진�
 - placed: 내가 세계에 놓은 것. place와 placed의 답에 있다. move, renew, take_back, scene_view에 쓴다. object: 세계에 놓인 것. object_read, use, land_assets의 답에 있고 object_edit, use, land_return, act의 sit에 쓴다. 내가 놓은 물체이면 placed와 object는 같은 번호라 어느 쪽에 적어도 된다.
 - model: 모델의 모양. model_make와 file_upload(도구 목록에 있을 때만)의 답에 있고 object_make와 object_edit의 parts에 쓴다. item과 다르다.
 - img1: image_draw가 준 image. 모델의 재질과 texture_save의 image에 쓴다. 이 대화에서만, 마지막에 그린 20장까지 남고, 비서 프로그램을 다시 켜면 사라진다. 없어졌으면 다시 그린다. image_id: 그림을 보여 주거나 저장하거나 다시 보는 번호. photo_show, photo_save, photo_read에만 쓴다. 24시간까지 남지만, 보여 주지 않은 것은 마지막 30장만 남는다. 전후를 견줄 그림은 바로 보여 준다.`,
-  perms: `권한과 다음 사용자 권한. 물체에만 있다(노트, 스크립트, 화면 게임, 텍스처, 동작에는 없다).
+  pet: `주인의 반려동물이 할 새 동작. 만들면 주인의 인벤토리에 아이템(type petmotion)으로 들어가고, 한 종류의 동물만 할 수 있다. 만들기 전에 help의 pet_motion에서 spec을 읽는다.
+순서: { do:"pets" }로 주인의 동물과 kind를 본다 → { do:"make", pet, name, spec, preview:true }로 그림을 보고 고친다 → preview를 빼고 저장한다 → { do:"show", item }으로 불러낸 동물이 해 보인다 → 주인이 원하면 { do:"teach", pet, item, word:"인사" }로 가르친다. 그 뒤로는 주인이 "인사"라고 하면 한다.
+- make: pet에는 pets가 준 번호나 이름, 또는 종류(cat, dog, bunny, bird, dragon)를 적는다. 고칠 때는 새로 만들지 말고 replace에 그 item을 적는다. read는 저장한 spec을 준다.
+- teach: cue는 word(정한 말, 12자까지), sit, dance, wave, pat(주인이 앉거나, 춤추거나, 손을 흔들거나, 쓰다듬으면). 주인이 가르쳐 달라고 할 때만 한다. 물건을 주거나 팔아 없어지면 그 재주는 못 한다.
+팔기: 만든 이의 권한은 모두 있고, 받은 사람은 처음에는 쓰기만 한다(복사, 수정, 양도 안 됨). perms_set으로 바꾸고 market으로 올린다. 둘 다 주인이 시킬 때만 한다. 남에게 주는 일은 주인이 한다.`,
+  pet_motion: `spec: { from:"stand"|"sit"|"lie", keys:[자세,…], repeat: 전체를 몇 번, mirror: true면 왼쪽과 오른쪽을 바꾼 것을 이어 붙임 }. 되풀이까지 더해 0.4~12초, 자세는 2~40개.
+자세: { t: 초(첫 자세는 0), 관절들 }. 적지 않은 관절은 앞 자세를 이어 가고, null은 평소 자세로 돌아간다. 첫 자세는 { t:0 }만 적고, 끝에서 쓴 관절을 모두 null로 되돌리면 자연스럽다. 각도는 도이고 0이 평소 자세다. left는 동물의 왼쪽이다.
+- body: [up, left, tilt] 몸통. up +는 가슴을 들고 -는 숙인다(-60~80). 발은 땅에 붙은 채 다리가 저절로 굽는다. back: [arch, left] +는 등을 둥글게
+- neck: [up, left] · head: [up, left, tilt] · tail: [up, left, curl] · eyes: 0~100 감은 정도
+- frontL, frontR, backL, backR: [forward, up, out] 발을 땅에서 떼어 옮긴 만큼. 다리 길이가 100이다. 적지 않거나 null이면 발은 땅에 붙어 있다. 인사는 frontR:[60,80,5]쯤. 새에게는 back만 있다
+- earL, earR: [back, out](새에게는 없다) · wingL, wingR: [open 0~100, up] 새와 용만. 날갯짓은 open 100에서 up을 40과 -30으로 오간다
+- move: [forward, up, left] 발은 둔 채 몸만 옮긴다. 움츠리기는 [0,-35,0] · jump: 0~300 뛰는 높이(내려오는 자세에 0을 적는다) · spin: [up, left, roll] 발까지 온몸을 돌린다. 끝에 null을 적으면 가까운 바퀴에서 멈춘다. 공중제비는 spin [360,0,0]에 jump 200, 구르기는 roll 360
+요령: 큰 움직임 앞에 반대로 살짝 움츠리고, 자세 사이는 0.15초보다 길게 둔다. 두 발로 서려면 from sit에 body:[45,0,0]과 두 앞발을 [45,45,0]으로 든다. 머리, 귀, 꼬리를 조금씩 함께 움직이면 살아 보인다.
+그림: 위 줄은 왼쪽 옆, 아래 줄은 비스듬한 앞에서 본 것이고 시간은 왼쪽에서 오른쪽이다(shown_at). 왼쪽 다리는 주황, 오른쪽 다리는 파랑이다.
+예: { keys:[{t:0},{t:0.4,frontR:[60,70,5],head:[8,-15,12]},{t:0.65,frontR:[60,95,15]},{t:0.9,frontR:[60,70,-5]},{t:1.15,frontR:[60,95,15]},{t:1.6,frontR:null,head:null}] }`,
+  perms: `권한과 다음 사용자 권한. 물체와 반려동물 동작(petmotion)에만 있다(노트, 스크립트, 화면 게임, 텍스처, 아바타의 동작에는 없다).
 copy 복사, mod 수정, trans 양도. perms는 주인이 지금 할 수 있는 일이고, next_perms는 팔거나 건네어 주인이 바뀔 때 받은 사람에게 줄 것이다. 켜진 것만 적혀 오고, 하나도 없으면 none이다.
 - 읽기: items와 object_read의 답에 물체마다 perms와 next_perms가 있고, 안에 든 물체는 object_read의 contents에 하나씩, 상자 속 상자는 그 안의 inside에 있다. buyer_gets가 있으면 내용물 때문에 받은 사람이 next_perms보다 덜 받는 것이다.
 - 바꾸기: perms_set의 set에 [{ item 또는 object, inside, next }]를 1~50개 적는다. item은 인벤토리의 것, object는 놓인 것(같은 섬, 40m 안). inside는 안에 든 물체의 이름이고, 상자 속 상자는 바깥부터 적은 목록이다. 비우면 그 물체 자신이다. next에는 바꿀 것만 적는다.
@@ -85,7 +100,7 @@ copy 복사, mod 수정, trans 양도. perms는 주인이 지금 할 수 있는 
 - 새로 만드는 물체는 object_make의 spec에 next:{ copy, mod, trans }를 적는다(적지 않으면 모두 준다). replace로는 바꿀 수 없다.`,
   market: `이용자 장터. 주인이 시킬 때만 올리고, 값은 주인에게 듣는다. 지어내지 않는다.
 - { do:"list" } 올린 것. listing 번호, 값, 팔린 수, buyer_gets(산 사람이 받는 권한)가 온다.
-- { do:"sell", item, price, name, desc, cat, next } 인벤토리의 물체를 올린다. 놓인 것은 먼저 인벤토리로 가져온다. price는 틸이고 0이면 무료다. next는 이번 판매에만 쓰는 다음 사용자 권한이고, 비우면 물체에 정해 둔 것이다. 내용물의 권한은 올리기 전에 perms_set으로 정한다.
+- { do:"sell", item, price, name, desc, cat, next } 인벤토리의 물체나 반려동물 동작(petmotion)을 올린다. 놓인 것은 먼저 인벤토리로 가져온다. price는 틸이고 0이면 무료다. next는 이번 판매에만 쓰는 다음 사용자 권한이고, 비우면 물체에 정해 둔 것이다. 내용물의 권한은 올리기 전에 perms_set으로 정한다.
 - { do:"price", listing, price } 값 바꾸기 · { do:"stop", listing } 판매 중지. 이미 산 사람의 것은 그대로다.
 list 말고는 언제나 주인이 이름, 값, 산 사람이 받을 권한을 보고 승인한다. 거절되면 다른 방법으로 돌아가지 않는다.
 복사할 수 있는 물체는 사본을 계속 팔고, 복사할 수 없는 것은 팔리거나 멈출 때까지 인벤토리에서 빠진다(left_inventory). 양도할 수 없는 것은 팔 수 없다. 복사할 수 없는 물건이 든 상자는 산 사람도 그것을 한 번만 꺼낼 수 있으니 미리 주인에게 알린다.`,
@@ -538,7 +553,7 @@ export const LISTS = ['furnish', 'decorate', 'music'];
 export const GROUPS = {
   tidy: { about: '인벤토리 폴더 정리, 내가 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
   object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_action', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
-  motion: { about: '춤과 몸짓을 만들고 해 보이기', tools: ['motion_make', 'perform'], topics: ['motion', 'object_motion'] },
+  motion: { about: '춤과 몸짓, 반려동물의 새 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
   clothes: { about: '옷 모자 신발 머리 장신구 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'hood', 'hat', 'layers', 'gloves', 'hair', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
   home: { about: '집에 가구 놓기, 땅 모양, 땅의 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
   see: { about: '화면 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },

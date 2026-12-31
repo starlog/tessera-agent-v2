@@ -10,7 +10,7 @@ export async function fakeServer() {
     url: '', run: '', hellos: 0, waits: 0,
     got: [] as any[], files: [] as { kind: unknown; name: string; talk: unknown; run: unknown; bytes: Buffer }[],
     msgs: [] as any[], answers: [] as any[], stops: [] as string[], drops: [] as string[], check: false, link: null as any, pets: [] as any[],
-    memories: [] as any[], asked: null as any,
+    memories: [] as any[], owned: undefined as any, asked: null as any,
     /** 요청을 먼저 볼 함수. [상태, 답]을 돌려주면 그것을 보낸다 */
     before: null as ((m: any) => [number, object] | 'cut' | undefined) | null,
     n: 0,
@@ -28,7 +28,7 @@ export async function fakeServer() {
     if (m.op === 'hello') { w.hellos++; w.run = `run${w.hellos}`; return [200, { run: w.run, name: '달래', link: { off: [], warm: 5, n: 0 } }] }
     if (m.run !== w.run) return [409, { error: '다른 연결 프로그램이 이 키로 켜졌습니다', other: true }]
     if (m.op === 'ask') { w.asked = { id: crypto.randomUUID(), ...m }; return [200, { id: w.asked.id }] }
-    if (m.op === 'make') return [200, { result: m.do === 'memories' ? { memories: w.memories } : { ok: true, do: m.do, args: m.args } }]
+    if (m.op === 'make') return [200, { result: m.do === 'memories' ? { memories: w.memories, pets: w.owned } : { ok: true, do: m.do, args: m.args } }]
     if (m.op !== 'wait') return [200, {}]
     const a = m.ack ?? {}
     w.waits++

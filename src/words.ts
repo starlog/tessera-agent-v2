@@ -75,6 +75,8 @@ export const WORDS: Record<string, Row> = {
   '물건을 고치려는 참이에요': ['物を直そうとしています', 'About to edit an object', '正准备修改物品', 'Estoy a punto de editar un objeto'],
   '스크립트 돌려 보기': ['スクリプトを試す', 'Test a script', '试运行脚本', 'Probar un script'],
   '제대로 움직이는지 미리 돌려 보고 있어요': ['きちんと動くか試しています', 'Testing that it works first', '正在预先试运行', 'Estoy probando antes que funcione'],
+  '반려동물 동작': ['ペットのモーション', 'Pet motion', '宠物动作', 'Animación de mascota'],
+  '반려동물의 동작을 짜고 있어요': ['ペットのモーションを作っています', 'Working out a motion for the pet', '正在编排宠物的动作', 'Estoy creando la animación de la mascota'],
   '동작 만들기': ['モーションを作る', 'Make a motion', '制作动作', 'Crear una animación'],
   '동작을 짜고 있어요': ['モーションを作っています', 'Working out the motion', '正在编排动作', 'Estoy creando la animación'],
   '‘{0}’ 동작을 짜고 있어요': ['「{0}」のモーションを作っています', 'Working out the motion “{0}”', '正在编排动作“{0}”', 'Estoy creando la animación «{0}»'],
