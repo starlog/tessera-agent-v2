@@ -359,7 +359,7 @@ export const EN: Record<string, string> = {
   '옷, 의상셋, 장신구, 아바타 착용. help의 wear': 'Put on or take off clothes, outfits, accessories, avatars. help wear',
   '의상셋 이름': 'name to save as an outfit',
   '덮어쓸 셋': 'outfit to overwrite',
-  '한국과 세계의 시각, 날씨, 축제, 과제, 텃밭': 'Time in Korea and in the world, weather, festivals, quests, garden',
+  '한국과 세계의 시각, 날씨, 축제, 과제, 텃밭, 주인의 행사': "Time in Korea and in the world, weather, festivals, quests, garden, the owner's events",
 
   // ---------- 도구가 돌려보낸 까닭과 답 ----------
   '없는 동작입니다: {0}. 쓸 수 있는 것: {1}': 'No such action: {0}. You can use: {1}',
