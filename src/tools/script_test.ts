@@ -10,6 +10,7 @@ export default tool({
     steps: opt(arr(any(), 'help의 test')),
     users: opt(arr(free())),
     parts: opt(num()),
+    huds: opt(arr(free())),
     worn: opt(pick(['hud', 'body'] as const)),
     detail: opt(yes()),
   }),
