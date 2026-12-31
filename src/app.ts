@@ -119,7 +119,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       await Promise.race([brain.picked, new Promise(ok => leaving.signal.addEventListener('abort', ok, { once: true }))])
     }
     // link: 옛 서버는 켜 둘 시간을 보내고 받았다고 할 때까지 되풀이한다. 받았다고만 하고 쓰지 않는다
-    const can = ['chat', 'pre', 'event', 'cue', 'link', 'access', 'pics'], seen = new Set<string>() // 채팅에서 쓸 수 없는 AI면 desk가 까닭을 답한다. AI는 도중에 바뀔 수 있다
+    const can = ['chat', 'pre', 'event', 'cue', 'link', 'access', 'pics', 'turn'], seen = new Set<string>() // 채팅에서 쓸 수 없는 AI면 desk가 까닭을 답한다. AI는 도중에 바뀔 수 있다
     let on = false, ack: object = {}, wait = slow
     while (!leaving.signal.aborted) try {
       if (!on) {

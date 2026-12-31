@@ -9,11 +9,16 @@ const EVENTS = {
   stay: "(알림: 주인이 '돌려보내기'를 눌렀습니다. 네 아바타는 아직 세계에 있고, 네가 답을 마치면 나갑니다. 길어도 30초 뒤에는 나갑니다.)",
 }
 
+const TURN = '(알림: 네가 눌러서 함께 놀던 물건에서 네 차례가 되었습니다. object: {0}, 이름: {1}. use에 이 object를 적어 누르고, 답의 choices에서 골라 차례를 마치세요.)'
+
 /** 모르는 알림이면 null */
 export function wordsOf(m: Message): string | null {
   const tongue = tongueOf(langOf(m.lang))
   let text = m.text
-  if (m.event) {
+  if (m.event === 'turn') {
+    if (typeof m.object !== 'string') return null
+    text = ai(tongue, TURN, m.object, JSON.stringify(m.name ?? ''))
+  } else if (m.event) {
     if (m.event !== 'come' && m.event !== 'out') return null
     text = ai(tongue, EVENTS[m.event === 'out' && m.stay ? 'stay' : m.event]) + (m.how ? ai(tongue, '\n주인이 이때 이렇게 하라고 적어 두었습니다: {0}', JSON.stringify(m.how)) : '')
   }

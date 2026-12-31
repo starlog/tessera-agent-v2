@@ -240,11 +240,12 @@ test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르�
   assert.equal((await post(port, 'save', { engine: 'claude', options: { model: 'opus' } })).status, 200)
   await until(async () => (await state(port)).link.on, '연결')
   await until(() => w.all('tools').some(m => m.model === 'claude, opus'), '모델 알림')
-  const a = w.say('살림'), first = JSON.parse(await until(() => w.said(a)[0], '첫 답'))
+  const whole = (talk: string, from = 0): Promise<string> => until(() => { const s = w.said(talk).slice(from).join(''); try { JSON.parse(s); return s } catch { return null } }, '긴 답') // 긴 답은 나뉘어 온다
+  const a = w.say('살림'), first = JSON.parse(await whole(a)), parts = w.said(a).length
   assert.equal(first.argv[first.argv.indexOf('--model') + 1], 'opus')
   await post(port, 'save', { engine: 'claude', options: { model: 'haiku' } })
   w.say('살림', a)
-  const second = JSON.parse(await until(() => w.said(a)[1], '둘째 답'))
+  const second = JSON.parse(await whole(a, parts))
   assert.equal(second.argv[second.argv.indexOf('--model') + 1], 'haiku')
   assert.notEqual(second.pid, first.pid) // 켜 두었던 앞의 모델이 답하지 않는다
   assert.equal(second.resume, true)
@@ -259,7 +260,7 @@ test('AI를 고르기 전에는 연결하지 않고, 대시보드에서 고르�
   await post(port, 'stop', { talk: b })
   await until(() => w.said(b).includes('멈췄습니다.'), '멈춤')
   w.say('이어서해줘', a, { lang: 'ja' })
-  assert.equal(await until(() => w.said(a)[2], '로컬의 답'), '로컬이 답했어요')
+  await until(() => w.said(a).at(-1) === '로컬이 답했어요', '로컬의 답')
   const asked = heard.findLast(x => x.url === '/v1/messages')
   assert.equal(asked.auth, 'Bearer local-sekret')
   assert.match(asked.body.system, /The owner's screen language is Japanese/) // 어느 엔진이든 같은 지시를 받는다

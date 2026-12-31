@@ -37,7 +37,7 @@ async function asked(port: number): Promise<any> {
 }
 const answer = async (port: number, id: string, ok: unknown) => (await fetch(`http://127.0.0.1:${port}/api/answer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ok }) })).status
 /** 여러 번에 나누어 온 긴 JSON 답 */
-const whole = (w: Awaited<ReturnType<typeof fakeServer>>, talk: string): Promise<string> => until(() => { const s = w.said(talk).join(''); try { JSON.parse(s); return s } catch { return null } }, '긴 답')
+const whole = (w: Awaited<ReturnType<typeof fakeServer>>, talk: string, from = 0): Promise<string> => until(() => { const s = w.said(talk).slice(from).join(''); try { JSON.parse(s); return s } catch { return null } }, '긴 답')
 /** 길어서 나뉘어 온 답(core/events.ts의 cut)을 하나로 이은 목록 */
 const joined = (L: string[]) => L.reduce<string[]>((all, s) => { const last = all.at(-1); let open = false; if (last?.startsWith('{')) try { JSON.parse(last) } catch { open = true } if (open) all[all.length - 1] = last + s; else all.push(s); return all }, [])
 async function open(t: TestContext, more: Record<string, string> = {}, ready?: (w: Awaited<ReturnType<typeof fakeServer>>, dir: string) => void, board = false) {
@@ -86,13 +86,13 @@ test('같은 말을 두 번 받아도 한 번만 한다', async t => {
 
 test('다시 켜도 앞의 세션을 잇고, 기억을 주고, 비밀을 가리고, 게임의 열쇠는 넘기지 않는다', async t => {
   const x = await open(t), a = x.w.say('살림')
-  const first = JSON.parse(await x.end(a, /^\{/))
+  const first = JSON.parse(await whole(x.w, a)), parts = x.w.said(a).length
   assert.equal(first.resume, false)
   await x.app.close()
   assert.equal(x.w.got.at(-1).op, 'bye')
   x.w.memories = [{ id: 'm1', text: '파란색을 좋아함' }]
   await x.start()
-  const b = x.w.say('살림', a), second = JSON.parse((await until(() => x.w.said(b)[1], '두 번째 답')))
+  const b = x.w.say('살림', a), second = JSON.parse(await whole(x.w, b, parts))
   assert.equal(second.resume, true)
   assert.equal(second.key, null)
   x.w.say(`비밀은 ${KEY}`, a)
@@ -186,7 +186,7 @@ test('일하는 중에 한 말은 하는 일에 덧붙인다', async t => {
 
 test('부르기와 돌려보내기와 채팅에서 넘어온 말을 알아듣게 전하고, 모르는 알림은 흘려보낸다', async t => {
   const { w, end } = await open(t)
-  assert.deepEqual(w.all('hello')[0].can, ['chat', 'pre', 'event', 'cue', 'link', 'access', 'pics'])
+  assert.deepEqual(w.all('hello')[0].can, ['chat', 'pre', 'event', 'cue', 'link', 'access', 'pics', 'turn'])
   const a = w.say('불렀습니다', undefined, { event: 'come' })
   await end(a, /곁으로 부르기/)
   w.say('보냈습니다', a, { event: 'out', stay: true, how: '손을 "흔들어" 줘' })
@@ -344,7 +344,7 @@ test('기본 수준: 서버가 무엇을 보내도 세계의 도구만 켜고, �
   const { w, end, dir, data } = await open(t, {}, (_, dir) => fs.writeFileSync(path.join(dir, 'mcp.json'), JSON.stringify({ mcpServers: { mine: { command: 'true' } } })))
   w.link = { off: [], warm: 5, n: 9, level: 'custom', access: { level: 'custom', files: true } }
   await until(() => w.all('wait').some(m => m.ack?.link === 9), '받음')
-  const r = JSON.parse(await end(w.say('살림', undefined, { access: 'custom', level: 'custom', reach: { files: true }, mode: 'custom', trust: true }), /^\{/))
+  const k = w.say('살림', undefined, { access: 'custom', level: 'custom', reach: { files: true }, mode: 'custom', trust: true }), r = JSON.parse(await whole(w, k))
   assert.deepEqual([Object.keys(r.config), r.argv[r.argv.indexOf('--tools') + 1], r.argv.includes('--strict-mcp-config')], [['studio'], 'ToolSearch', true])
   assert.ok(r.prompt.endsWith(tellAccess(BASIC)))
   const a = w.say('묻기 ' + JSON.stringify(['Bash', { command: 'ls' }]))

@@ -19,6 +19,7 @@ export const EN: Record<string, string> = {
   '(이 대화에서 다른 모델이 비서로서 나눈 말입니다. 이어서 답하세요.\n{0})\n\n': '(This is what another model said as the assistant in this conversation. Continue from it.\n{0})\n\n',
   '주인: {0}\n비서: {1}': 'Owner: {0}\nAssistant: {1}',
   "(알림: 주인이 '곁으로 부르기'를 눌렀습니다. 네 아바타가 주인 곁으로 옮겨져 주인을 따라가고 있습니다. 하던 걷기는 멈췄습니다.)": "(Notice: The owner pressed 'Call over'. Your avatar has been moved to the owner's side and is following them. Any walking you were doing has stopped.)",
+  '(알림: 네가 눌러서 함께 놀던 물건에서 네 차례가 되었습니다. object: {0}, 이름: {1}. use에 이 object를 적어 누르고, 답의 choices에서 골라 차례를 마치세요.)': '(Notice: It is your turn at the object you were playing with. object: {0}, name: {1}. Call use with this object, then pick from choices in the answer until your turn is done.)',
   "(알림: 주인이 '돌려보내기'를 눌렀습니다. 네 아바타는 세계에서 나왔습니다. 주인이 다시 부르거나 말을 걸 때까지 몸을 쓰는 도구는 쓸 수 없습니다. 맡은 일은 이어집니다.)": "(Notice: The owner pressed 'Send away'. Your avatar has left the world. You cannot use tools that need your body until the owner calls you or talks to you again. The work you were given continues.)",
   "(알림: 주인이 '돌려보내기'를 눌렀습니다. 네 아바타는 아직 세계에 있고, 네가 답을 마치면 나갑니다. 길어도 30초 뒤에는 나갑니다.)": "(Notice: The owner pressed 'Send away'. Your avatar is still in the world and leaves when you finish your reply. It leaves after 30 seconds at the latest.)",
   '\n주인이 이때 이렇게 하라고 적어 두었습니다: {0}': '\nThe owner left a note to do this at this moment: {0}',
