@@ -60,6 +60,8 @@ test('며칠의 합계는 일이 많아도 빠짐없이 센다', () => {
   const now = new Date(2026, 0, 3, 12), row = (d: number, h: number, end = 'done') => ({ at: new Date(2026, 0, d, h).getTime(), talk: 'a', end, sec: 2, tools: 0, input: 3, output: 1, engine: 'claude' })
   const days = daysOf([row(1, 23), row(2, 0), row(2, 23, 'error'), ...Array.from({ length: 1500 }, () => row(3, 9))], 2, now)
   assert.deepEqual(days.map(d => [d.jobs, d.done, d.errors, d.sec, d.input, d.output]), [[2, 1, 1, 4, 6, 2], [1500, 1500, 0, 3000, 4500, 1500]])
+  assert.equal('cached' in days[1]!, false, '캐시를 모르면 0%라고 하지 않는다')
+  assert.equal(daysOf([row(3, 9), { ...row(3, 9), input: 100, cached: 90 }, { ...row(3, 9), input: 100, cached: 0 }], 1, now)[0]!.cached, 0.45, '아는 일만 센다')
 })
 
 test('도중에 꺼졌으면 이어서 옮기고, 기록이 두 번 쌓이지 않는다', t => {

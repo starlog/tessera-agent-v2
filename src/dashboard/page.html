@@ -601,8 +601,8 @@ function draw() {
   const today = S.days.at(-1)
   $('stats').replaceChildren(...[
     [tr('오늘 끝낸 일'), tr('{0}개', today.done)], [tr('오늘 오류'), tr('{0}개', today.errors)], [tr('평균 걸린 시간, 오늘'), today.jobs ? dur(today.sec / today.jobs) : tr('없음')],
-    [tr('읽은 토큰, 오늘'), short(today.input)], [tr('쓴 토큰, 오늘'), short(today.output)], [tr('하는 일 + 기다리는 일'), `${S.tasks.length} + ${S.queued}`],
-  ].map(([t, v]) => { const d = el('div'); d.append(el('b', v), el('span', t, 'soft')); return d }))
+    [tr('읽은 토큰, 오늘'), short(today.input), today.cached !== undefined && tr('캐시 {0}%', Math.round(today.cached * 100))], [tr('쓴 토큰, 오늘'), short(today.output)], [tr('하는 일 + 기다리는 일'), `${S.tasks.length} + ${S.queued}`],
+  ].map(([t, v, more]) => { const d = el('div'); d.append(el('b', v), el('span', t, 'soft')); if (more) d.append(el('br'), el('span', more, 'soft')); return d }))
   if (!document.activeElement?.closest('#tasks')) $('tasks').replaceChildren(...(S.tasks.length ? S.tasks.map(t => {
     const li = el('li'), d = el('div'), b = el('button', tr('멈추기'))
     d.append(el('div', t.asking ? tr('주인의 승인을 기다리고 있어요') : t.step || tr('시작하고 있어요')), el('div', `${t.open ? tr('채팅') : tr('대화 {0}', t.talk.slice(0, 8))} · ${t.game ? tr('놀이') + ' · ' : ''}${dur(t.sec)} · ${tr('도구 {0}번', t.tools)} · ${kindOf(t.engine)?.title ?? t.engine} ${t.model}`, 'soft'))
