@@ -483,7 +483,7 @@ can_edit가 false면 수정 권한이 없는 물체라 옮기는 것만 된다. 
 - { do:"replace", name, item, with } 안에 든 name을 인벤토리의 새것으로 바꾼다. with는 items가 준 item의 이름 그대로. 안에서의 이름과 자리, 정해 둔 다음 사용자 권한은 남고, 같은 종류끼리만 된다.
 안에 든 물체마다 perms와 next_perms가 온다. 팔기 전에 perms를 읽고 perms_set으로 정한다.
 이름은 물체 안에서 겹칠 수 없고, 스크립트가 이름으로 부른다. giveContent(id, "선물")을 쓰려면 "선물"이 들어 있어야 하니, 이름을 바꾸면 스크립트도 함께 고친다. 스크립트 함수는 script_shop에 있다.
-복사할 수 없는 물체(items와 object_read의 no_copy)를 넣으면 인벤토리에서 빠지고(답의 moved_from_inventory) 이 물체도 복사할 수 없게 되니, 넣기 전에 주인에게 말한다. 답에 sale_ended가 있으면 팔던 것이 멈춘 것이니 주인에게 알린다. 집이나 탈것은 넣을 수 없고, 동작은 꺼낼 수 없다. renew로 바꾸면 내용물은 옛 물체에 남는다.`,
+복사할 수 없는 물체(items와 object_read의 no_copy)를 넣으면 인벤토리에서 빠지고(답의 moved_from_inventory) 이 물체도 복사할 수 없게 되니, 넣기 전에 주인에게 말한다. 답에 sale_ended가 있으면 팔던 것이 멈춘 것이니 주인에게 알린다. 집이나 탈것은 넣을 수 없다. 동작도 take로 꺼내지만, 주인의 인벤토리에 이미 있는 동작이면 거절된다. renew로 바꾸면 내용물은 옛 물체에 남는다.`,
   object_shape: `기본 도형의 자세한 설정. object_make의 도형 부품과 object_edit의 parts에 쓴다. 범위를 벗어나거나 그 도형에 없는 것은 쓸 수 있는 값을 알리며 거절한다. object_read는 기본값과 다른 것만 준다.
 모양: box cylinder prism(삼각기둥)은 y로 서 있고(지붕으로 눕히려면 rot:[90,0,0], size:[너비, 용마루 길이, 높이]), torus tube ring은 구멍이 z를 본다(모델의 torus는 y. 도넛은 size:[1,1,.3]). 크기는 .01~64m.
 - cut:[시작,끝] 0~1 둘레의 일부만 남긴다. 예: 아치 tube에 [0,.5], 반원 기둥 [0,.5] · hollow: 0~.95 속을 비운다. 예: 파이프 cylinder에 .8, 속 빈 공 sphere에 .9, 위가 열린 그릇 sphere에 hollow:.9, cut:[0,.5], rot:[-90,0,0]
