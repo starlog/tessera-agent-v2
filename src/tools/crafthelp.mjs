@@ -303,7 +303,7 @@ front만 적으면 되풀이되는 무늬(stripes, checks, dots, noise, gradient
 자리: 세로 0이 옷의 맨 위(목), 1이 맨 아래. 가로 .5가 몸의 가운데이고 그림의 너비는 옷의 길이와 같다. 몸통은 바지, 원피스, 긴 외투면 .3~.7, 엉덩이 길이 상의와 원피스의 밑단은 .2~.8, 크롭과 치마는 0~1의 거의 전부다. 무릎 길이나 그보다 짧은 치마, 퍼지는 치마는 0~1보다 넓다. 앞면을 다 덮으려면 0~1을 채우고, 이런 치마에는 box:[-.5,y,2,h]처럼 넓게 적는다. 가슴 그림은 상의면 [.5, .3], 무릎 길이 원피스면 [.5, .17] 둘레이고, 옷이 길수록 더 위에 둔다. 후드의 그림(hood)은 뒤에서 본 모습이다. 가로 .5가 뒤통수의 가운데, 세로 0이 정수리, 1이 목이고 앞자락은 가로 0과 1 쪽이다. 뒤통수의 그림은 box:[.35,.35,.3,.3] 둘레에 둔다. 적지 않으면 front의 바탕과 되풀이되는 무늬가 들어가고, 안감과 끈의 색은 그대로다.
 모양은 본으로 쓴 옷 그대로이고, 원래의 무늬와 주름 그림은 새 무늬로 덮인다. 만든 옷은 주인의 인벤토리에 들어간다. 내 아바타가 입으려면 돌려받은 item으로 wear를 부른다. 주인은 인벤토리에서 옷을 눌러 '입기'로 입는다.
 목걸이, 초커, 팔찌, 발찌, 암밴드, 반지, 벨트, 귀걸이, 안경은 garment_make(kind: accessory)로, 모자와 왕관, 투구, 동물 귀 머리띠는 garment_make(kind: hat)로 짓는다. 날개, 가방, 뿔 같은 장신구는 옷이 아니라 model_make로 만든다. 내 아바타에는 wear에 item과 point(다는 자리)를 적어 달고(위치, 방향, 크기 맞추기는 help의 wear_point), 주인은 인벤토리에서 '착용…'으로 단다.`,
-  garment: `새 모양의 옷. 점프수트와 멜빵바지는 suit, 망토와 판초는 cape, 갑옷은 armor, 넥타이와 목도리는 neckwear, 속옷은 underwear, 수영복은 swimwear, 앞치마, 벨트, 가면, 날개, 가방은 gear, 모자는 hat, 신발은 shoes, 장신구는 jewelry, 머리카락은 hair, 장갑(kind:"gloves")은 gloves를 읽는다. 양말은 맨 아래에 있다. 값의 목록은 body_read의 part "garment"에 있다. 적지 않은 것은 종류에 맞게 정해진다.
+  garment: `새 모양의 옷. 점프수트와 멜빵바지는 suit, 망토와 판초는 cape, 갑옷은 armor, 넥타이와 목도리는 neckwear, 속옷은 underwear, 수영복은 swimwear, 앞치마, 벨트, 가면, 날개, 가방은 gear, 문신과 화장은 skin, 모자는 hat, 신발은 shoes, 장신구는 jewelry, 머리카락은 hair, 장갑은 gloves를 읽는다. 양말은 맨 아래에 있다. 값의 목록은 body_read의 part "garment"에 있다. 적지 않으면 종류에 맞게 정해진다.
 spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants 바지 (꼭 적는다),
   length: 밑단이 오는 곳(crop waist hip thigh knee calf ankle, 또는 바닥에서 잰 높이 m. 상의는 10 이상이면 어깨목에서 잰 cm), ease: 품(tight regular loose oversize, 또는 cm),
   sleeve: { length: none cap short elbow long 또는 0~2(1은 팔꿈치, 2는 손목), ease: cm, flare: 끝이 벌어지는 cm, curve: 아래쪽이 처지는 배래 0~1 }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt hanbok, height: cm }, open: 앞이 트임(겉옷), waist: 허리를 조이는 정도 0~1, waistline: natural high low(원피스), 치마는 natural chest(가슴 위에서 시작),
@@ -396,6 +396,22 @@ bag: { kind:"bag", type: backpack 배낭 | crossbody 크로스백, size: .7~1.4,
 예: 용의 날개와 꼬리 { kind:"wings", type:"dragon", tail:true, color:"#5a2430" }
 예: 가죽 배낭 { kind:"bag", type:"backpack", color:"#7a4f30", fabric:"leather" }
 - 얼굴 장식의 미리보기는 앞, 비스듬히, 옆, 뒤 / 입 벌리기, 웃기, 화내기, 고개 숙이기다. hidden_eyes_percent는 가려진 눈의 넓이다.`,
+  skin: `피부에 그리는 것: 문신, 네일, 화장. garment_make에 kind "skin"을 적고 tattoos, nails, makeup 가운데 쓸 것만 적는다. 옷이 아니라서 옷차림은 바뀌지 않는다. 값과 기본값, 자리마다의 크기는 body_read의 part "skin"에 있다.
+spec: { kind:"skin", tattoos: [여섯 개까지], nails: { … }, makeup: { … } }
+tattoos: { motif: rose butterfly dragon snake swallow lotus feather anchor star moon heart tribal, 띠 tribal_band vine_band wave_band chain_band,
+  place: shoulder upper_arm forearm(바깥쪽) inner_forearm wrist hand(손등) neck(목 옆) nape(뒷목) back(등 위쪽) thigh calf ankle, side: left right both(nape와 back에는 적지 않는다), size: cm, angle: 도, shift: -1~1(+가 위쪽), color: 선, fill: 채우는 색(적지 않으면 선만), strength }. 띠는 upper_arm forearm wrist thigh calf ankle에만 두른다
+nails: { color, colors: 엄지부터 다섯 색, tip: 끝만 칠하는 색(프렌치), finish: gloss matte glitter, toes: 발톱 색(여성의 몸만) }
+makeup: { shadow: { color, outer: 눈꼬리 쪽 색, style: soft smoky halo, shimmer, strength }, liner: { style: natural cat puppy bold, length: 꼬리 0~1, under: 눈 아래에도, color }, lashes: { volume, color }, blush: { color, place: cheeks apples under_eye nose, strength },
+  lips: { color, finish: matte gloss, blend: full gradient line, strength }, freckles: { color, strength }, glitter: 눈 밑 반짝이 { color, strength }, moles: [{ place: under_eye cheek nose lip chin forehead, side: left right }] 네 개까지, art: { design: hearts stars stripes dots whiskers butterfly, color, side } }. {}만 적어도 기본값으로 그린다
+예: { kind:"skin", tattoos:[{ motif:"rose", place:"upper_arm", fill:"#b03040" }, { motif:"tribal_band", place:"forearm", side:"right" }] }
+예: { kind:"skin", nails:{ color:"#f2c8c0", tip:"#ffffff", toes:"#c02040" } }
+예: { kind:"skin", makeup:{ shadow:{ color:"#a0605a", outer:"#4a2030", style:"smoky" }, liner:{ style:"cat" }, lashes:{}, blush:{ strength:.3 }, lips:{ color:"#b23a48", finish:"gloss", blend:"gradient" }, moles:[{ place:"lip", side:"left" }] } }
+- 지으면 주인의 인벤토리에 의상(type outfit, items에서 skin: true)으로 들어간다. 내 몸에는 wear에 그 item을 적어 그리고, off를 더하면 전의 피부로 돌아간다. 주인의 얼굴과 몸에는 내가 그릴 수 없다. 주인이 인벤토리에서 눌러 입거나 외형 편집의 화장·문신 탭에서 고른다고 알린다.
+- 입으면 전의 피부 그림이 통째로 바뀐다. 문신에 화장을 더하려면 한 spec에 모두 적는다. 고칠 때는 replace에 내가 만든 그 item을 적고 spec 전체를 다시 적는다.
+- 미리보기는 적은 것만 그린다. 화장은 앞, 양옆, 눈 감기. 네일은 두 손과 발. 문신은 온몸 네 쪽과 하나씩 가까이. warnings에 속옷에 가린 문신이 나온다. back은 등이 트인 옷에서, 팔과 다리는 짧은 옷에서 보인다.
+- 아이라인 natural은 거의 티 나지 않는다. 뚜렷하게 해 달라면 cat이나 bold에 lashes를 함께 쓴다. 어두운 피부에는 밝은 fill이나 진한 color가 잘 보인다.
+- 그림 파일, 글자, 이름, 로고를 새기는 문신은 만들 수 없다. 남에게 보이는 그림은 검토가 필요해서 정해진 문양만 된다. 가슴, 골반, 엉덩이에는 자리가 없다.
+- VRM 아바타를 입은 동안에는 그릴 수 없다. 새 VRM 아바타에 넣으려면 avatar_make의 paint에 { tattoos, nails, makeup }을 적는다(파일에 굳어 나중에 지우지 못한다).`,
   trims: `garment의 spec에 더 적는 값. 여러 겹(layers)의 안에서는 pockets, zipper, lapel을 쓰지 못한다.
 - sleeve: { length, puff: 0~1 } 어깨 밑이 둥글게 부푼 퍼프 소매. 나팔 소매는 flare다.
 - collar: "lapel" 재킷의 접힌 앞깃. 앞이 트인 outer만. 목은 저절로 v가 된다.
@@ -520,6 +536,7 @@ spec: { sex: female | male (꼭 적는다), face: calm 또렷한 | soft 부드�
   skin, eye, lip, hairColor, browColor: "#rrggbb", beard: none stubble goatee full(male만), beardColor,
   shape: { 이름: 0~1 } .5가 보통. 체형 height fat muscle torso legs arms shoulders chest waist belly armThick hand neckLen neckThick hips legThick foot, 얼굴 head faceWidth faceLen jaw chin cheek ear, 눈 eyeSize eyeGap eyeY eyeTilt eyeOpen browY browThick browTilt, 코와 입 noseLen noseWidth noseOut mouthWidth mouthY lips smile,
   top: none tee tank crop long turtle(이름과 달리 후드티) dress, outer: none jacket vest coat robe, bottom: none pants shorts wide skirt longskirt, shoes: none sneakers boots loafers, 색은 topColor outerColor bottomColor shoesColor. turtle은 겉옷(outer나 지은 겉옷) 없이만 입고, vest는 셔츠와 한 벌이라 top을 빼고(셔츠 색은 topColor. dress 위에는 못 입는다), dress면 bottom을 뺀다. dress 위의 겉옷은 jacket만 맞는다. coat, robe와 긴 지은 겉옷은 치마가 앞으로 뚫고 나오니 dress 대신 long에 skirt를 입힌다,
+  paint: { tattoos, nails, makeup } 문신, 네일, 화장(help의 skin),
   garments: [garment의 spec 또는 garment_make로 지은 옷의 item] 네 벌까지. 같은 자리의 기본 옷은 벗겨진다. 상의나 원피스를 넣으면 기본 겉옷(outer)도 벗겨지니 겉옷도 kind:"outer"로 지어 넣는다,
   info: { title: 적지 않으면 name, author: 적지 않으면 주인의 이름, version, contact, use: author 만든 사람만 | licensed 허락받은 사람만 | everyone 누구나, profit, share, modify, credit } }
 예: { sex:"female", face:"soft", hair:"long", hairColor:"#4a2c5a", browColor:"#3a2048", eye:"#5a9a6a", skin:"#f6d3bd", shape:{ height:.6, eyeSize:.6 }, garments:[{ kind:"dress", collar:"shirt", pleats:16, color:"#2f4a6a" }], shoes:"loafers" }
@@ -609,10 +626,10 @@ faces: { 면 번호: { color tex rep tile trot flow frames relief fine alpha glo
 };
 
 // body_read의 답은 한꺼번에 주면 만 자가 넘는다. part가 없으면 치수만, 있으면 그 일에 쓰는 것만 준다
-const SIZE = ['units', 'hem_heights_m', 'trunk', 'leg', 'arm', 'lengths_cm'], PARTS = { garment: [...SIZE, 'garment'], costume: [...SIZE, 'costume'], gear: [...SIZE, 'gear'], hair: ['hair'], shoes: ['units', 'shoes'], foot: ['units', 'foot'], accessory: ['units', 'skeleton', 'accessory'], avatar: ['avatar'], skeleton: ['units', 'skeleton', 'fingers'] }, HEAVY = new Set(Object.values(PARTS).flat().filter(k => !SIZE.includes(k)));
+const SIZE = ['units', 'hem_heights_m', 'trunk', 'leg', 'arm', 'lengths_cm'], PARTS = { garment: [...SIZE, 'garment'], costume: [...SIZE, 'costume'], gear: [...SIZE, 'gear'], hair: ['hair'], shoes: ['units', 'shoes'], foot: ['units', 'foot'], accessory: ['units', 'skeleton', 'accessory'], avatar: ['avatar'], skin: ['skin'], skeleton: ['units', 'skeleton', 'fingers'] }, HEAVY = new Set(Object.values(PARTS).flat().filter(k => !SIZE.includes(k)));
 export const BODY_PARTS = Object.keys(PARTS);
 export function bodyPart(info, part, lang) {
-  if (part === undefined || part === '') return { ...Object.fromEntries(Object.entries(info).filter(([k]) => !HEAVY.has(k))), more: lang === 'en' ? EN.BODY_MORE : 'part로 더 읽는다: garment 옷에 적을 값, costume 한 벌 옷, 망토, 갑옷, 넥웨어, 속옷, 수영복에 적을 값, gear 걸침, 허리, 얼굴, 날개, 가방에 적을 값, hair 머리카락에 적을 값, shoes 신발의 종류와 값, foot 발의 윤곽, accessory 장신구의 자리와 둘레, avatar 고를 수 있는 얼굴과 머리, 옷, skeleton 관절의 자리' };
+  if (part === undefined || part === '') return { ...Object.fromEntries(Object.entries(info).filter(([k]) => !HEAVY.has(k))), more: lang === 'en' ? EN.BODY_MORE : 'part로 더 읽는다: garment 옷에 적을 값, costume 한 벌 옷, 망토, 갑옷, 넥웨어, 속옷, 수영복에 적을 값, gear 걸침, 허리, 얼굴, 날개, 가방에 적을 값, hair 머리카락에 적을 값, shoes 신발의 종류와 값, foot 발의 윤곽, accessory 장신구의 자리와 둘레, avatar 고를 수 있는 얼굴과 머리, 옷, skin 문신, 네일, 화장에 적을 값, skeleton 관절의 자리' };
   return Object.hasOwn(PARTS, part) ? Object.fromEntries(PARTS[part].filter(k => info[k] !== undefined).map(k => [k, info[k]])) : null;
 }
 
@@ -624,10 +641,10 @@ export const LISTS = ['furnish', 'decorate', 'music'];
 export const GROUPS = {
   tidy: { about: '인벤토리 정리, 내가 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
   object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_action', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
-  motion: { about: '춤과 몸짓, 반려동물의 새 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
-  clothes: { about: '옷 모자 신발 머리 장신구 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'suit', 'cape', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'trims', 'hood', 'hat', 'layers', 'gloves', 'hair', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
-  home: { about: '가구 놓기, 땅 모양, 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
-  see: { about: '화면 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
+  motion: { about: '춤, 몸짓, 반려동물의 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
+  clothes: { about: '옷 모자 신발 머리 장신구 문신 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'suit', 'cape', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'skin', 'trims', 'hood', 'hat', 'layers', 'gloves', 'hair', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
+  home: { about: '가구, 땅 모양, 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
+  see: { about: '화면 찍기, 그림 보기와 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
   sell: { about: '다음 사용자 권한, 이용자 장터', tools: ['perms_set', 'market'], topics: ['perms', 'market'] },
   play: { about: '보물찾기 같은 놀이, 추억 일기, 갈 곳과 게임 찾기', tools: ['play', 'discover'], topics: ['play', 'play_tale', 'play_escape', 'play_usergame', 'discover'] },
 };
