@@ -6,7 +6,7 @@ export const POINTS = ['skull', 'face', 'neck', 'chest', 'back', 'pelvis', 'hand
 
 export default tool({
   name: 'wear',
-  about: '옷, 장신구, 아바타 착용. help의 wear',
+  about: '옷, 의상셋, 장신구, 아바타 착용. help의 wear',
   input: obj({
     item: opt(str()),
     off: opt(yes()),

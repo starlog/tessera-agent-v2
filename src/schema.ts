@@ -52,6 +52,9 @@ export const pick = <const V extends string>(values: readonly V[], text?: string
   read: (v, at = '') => values.find(x => x === v) ?? bad(at, `${values.join(', ')} 가운데 하나여야 합니다`),
 })
 
+/** 이름이 아주 많을 때의 pick. 검사는 똑같이 하고, 목록은 따옴표 없는 한 줄로 적어 도구 목록을 짧게 한다 */
+export const word = <const V extends string>(values: readonly V[]): Schema<V> => ({ ...pick(values), json: { type: 'string', description: values.join(' ') } })
+
 /** 속을 여기서 검사하지 않는 객체. 만드는 쪽이나 서버가 따로 검사하는 것에만 쓴다 */
 export const any = (text?: string): Schema<Record<string, unknown>> => ({
   json: { type: 'object', ...about(text) },

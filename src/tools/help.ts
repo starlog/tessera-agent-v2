@@ -1,4 +1,4 @@
-import { obj, opt, pick, str } from '../schema.ts'
+import { obj, opt, str, word } from '../schema.ts'
 import { HELP, helpOf, LISTS, SCRIPT_TOPICS, scriptPart } from './crafthelp.mjs'
 import { BadTool, tool } from './tool.ts'
 
@@ -7,7 +7,7 @@ const TOPICS = [...Object.keys(HELP), ...SCRIPT_TOPICS]
 export default tool({
   name: 'help',
   about: '주제별 쓰는 법',
-  input: obj({ topic: pick(TOPICS), find: opt(str('찾을 함수')) }),
+  input: obj({ topic: word(TOPICS), find: opt(str('찾을 함수')) }),
   rule: 'allow',
   title: '만드는 법 읽기',
   doing: '어떻게 만들지 살펴보고 있어요',
