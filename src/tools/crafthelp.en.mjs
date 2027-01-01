@@ -300,15 +300,16 @@ With only front, repeating patterns (layers with stripes, checks, dots, noise, g
 Places: vertical 0 is the very top of the garment (neck) and 1 the very bottom. Horizontal .5 is the center of the body, and the picture is as wide as the garment is long: the torso is .3~.7 on pants, dresses and long coats, .2~.8 on hip-length tops and the hem of dresses, and nearly all of 0~1 on crop tops and skirts. Skirts of knee length or shorter and flared skirts are wider than 0~1. To cover the whole front, fill 0~1, and for those skirts write it wide, like box:[-.5,y,2,h]. Put a chest picture around [.5, .3] on a top and [.5, .17] on a knee-length dress; the longer the garment, the higher. The hood picture (hood) is seen from behind: horizontal .5 is the middle of the back of the head, vertical 0 the crown and 1 the neck, and the front edge is toward horizontal 0 and 1. Put a picture for the back of the head around box:[.35,.35,.3,.3]. Without it the background and repeating patterns of front are used, and the lining and cord keep their colors.
 The shape is that of the garment used as the pattern, and the original pattern and wrinkle picture are covered by the new pattern. The finished clothes go into the owner's inventory. For my avatar to wear them, call wear with the item you get back. The owner wears them by pressing the clothes in the inventory and choosing "Wear".
 Necklaces, chokers, bracelets, anklets, armbands, rings, belts, earrings and glasses are made with garment_make (kind: accessory), and hats, crowns, helmets and animal-ear headbands with garment_make (kind: hat). Accessories such as wings, bags and horns are not clothes and are made with model_make. Attach them to my avatar by giving wear the item and point (where to attach; adjusting position, direction and size is in help's wear_point), and the owner attaches them from the inventory with "Attach…".`,
-  garment: `Clothes in a new shape. For jumpsuits and overalls read suit, for capes and ponchos read cape, for armor read armor, for ties and mufflers read neckwear, for underwear read underwear, for swimwear read swimwear, for aprons, belts, masks, wings and bags read gear, for leg warmers, gaiters and knee pads read legwear, for hats read hat, for shoes read shoes, for accessories that fit the body read jewelry, for hair read hair, and for gloves (kind:"gloves") read gloves. Socks are at the bottom. The full list of measurements and values is in body_read's part "garment". What you do not give is set to suit the kind.
+  garment: `Clothes in a new shape. For jumpsuits and overalls read suit, for capes and ponchos read cape, for armor read armor, for ties and mufflers read neckwear, for underwear read underwear, for swimwear read swimwear, for aprons, belts, masks, wings and bags read gear, for leg warmers, gaiters and knee pads read legwear, for hats read hat, for shoes read shoes, for accessories that fit the body read jewelry, for hair read hair, and for gloves (kind:"gloves") read gloves. For socks read socks. The full list of measurements and values is in body_read's part "garment". What you do not give is set to suit the kind.
 spec: { kind: top | outer outerwear | dress | skirt | pants (required),
   length: where the hem falls (crop waist hip thigh knee calf ankle, or the height from the floor in m; for tops 10 or more is cm from where the neck meets the shoulder), ease: looseness (tight regular loose oversize, or cm),
   sleeve: { length: none cap short elbow long or 0~2 (1 is the elbow, 2 the wrist), ease: cm, flare: cm the end widens, curve: how much the lower edge sags (baerae) 0~1 }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt hanbok, height: cm }, open: open at the front (outerwear), waist: how much the waist is taken in 0~1, waistline: natural high low (dress), natural chest (skirt, chest starts above the bust),
   pleats: just the number of pleats or { count: 0~40, depth: cm, shape: knife box soft } (skirt, dress), flare: how much it widens toward the bottom 0~1,
-  color, pattern: { kind: plain stripes pinstripe check dots gradient, color, size: cm (not used with gradient) }, trim: color of the collar, cuffs and hem, collar_color, buttons: button color, belt: belt color,
-  fabric: knit | denim | leather | satin | velvet | tweed (also for socks, gloves, the upper of shoes and cloth hats. Laid over the color and pattern),
+  color, pattern: { kind: plain stripes pinstripe check dots gradient floral argyle houndstooth camouflage, color, size: width of one repeat or motif in cm (not used with gradient) }, trim: color of the collar, cuffs and hem, collar_color, buttons: button color, belt: belt color,
+  fabric: knit | denim | leather | satin | velvet | tweed | padding | quilted | fur | fleece | corduroy | lace (not see-through) | sequin (also for socks, gloves, the upper of shoes and cloth hats. Laid over the color and pattern),
   hood: a hood (top, outer, dress only). Read hood for how to write it }
 For pockets, zippers, jacket lapels, puff sleeves and tiered skirts, read trims.
+For halter and sweetheart necklines, sailor and round collars, double-breasted buttons, mermaid and balloon skirts, peplums, ruffles and joggers, read cuts.
 For different left and right, off-the-shoulder clothes, slits, several layers (layers), wrapped fronts with ties, and hanbok, read layers.
 Example: pleated skirt { kind:"skirt", length:"knee", pleats:{ count:24, shape:"knife" }, color:"#28324a", belt:"#c9a86a" }
 Example: shirt { kind:"top", sleeve:"long", collar:"shirt", ease:"loose", color:"#dfe8f2", buttons:"#ffffff" }
@@ -318,10 +319,7 @@ Example: long coat { kind:"outer", length:"calf", collar:"shirt", ease:"loose", 
 - crush_percent of dresses and skirts is the area where cloth is squashed (squashed), stretched (stretched) or turned over (folded). kneel also has the area buried under the floor (under_floor) and the number of shins that pierced the cloth (legs_through). If it is too much, warnings tells you, but it is still saved. When sitting, squashed up to 50 is normal.
 - To keep the knees covered even when kneeling, set length to .45 or less (about calf). A long hem spreads on the floor.
 - If the sleeve ends are wide, they touch the knees when sitting. To keep the legs from showing when sitting, make the skirt longer than knee.
-- For a picture with a set place, such as a chest picture, use the item of the added clothes as clothes_make's base and paint it. The original colors and buttons are covered.
-- Socks and stockings { kind:"socks", length: ankle crew calf knee thigh tights (one piece up to the waist), side: both left right, toe: closed open (toes show) stirrup (toes and heel show), thickness: mm 0.3~4, opacity: 0.2~1 (see-through below 1), cuff: { height: cm, color, style: plain ribbed folded lace }, color, heel_color, toe_color, pattern }. They go with shoes and bottoms. In the preview the top row is front, side, back, soles, foot, and the bottom row whole body, walking, sitting, kneeling, on tiptoe.
-Example: striped socks { kind:"socks", length:"crew", color:"#ffffff", pattern:{ kind:"stripes", color:"#28324a", size:1.5 }, cuff:{ height:3, style:"ribbed" } }
-Example: sheer tights { kind:"socks", length:"tights", color:"#111111", opacity:.5, thickness:.3 }`,
+- For a picture with a set place, such as a chest picture, use the item of the added clothes as clothes_make's base and paint it. The original colors and buttons are covered.`,
   hood: `Hood. Write it with a top, outer or dress in garment_make. For the other values read garment.
 hood: { state: down (default) | up, fit: regular loose deep (comes far over the face), lining: lining color, drawstring: cord color, ears: none cat bear bunny }
 Example: cat-ear hoodie { kind:"top", length:"hip", sleeve:"long", ease:"loose", color:"#2b2b33", hood:{ state:"up", fit:"loose", lining:"#d8a0b0", drawstring:"#ffffff", ears:"cat" } }
@@ -342,9 +340,13 @@ Example: straw color { kind:"hat", type:"brimmed", color:"#d8b878", band:"#4a2a2
 Example: witch hat { kind:"hat", type:"witch", color:"#2a2233", band:"#7a4fa3" }
 Example: fox ears { kind:"hat", type:"ears", ears:"fox", color:"#c0632c" }
 - crown and ears do not hide hair. Shapes not listed here, such as horns, are made with model_make and attached to wear's point "skull".`,
+  socks: `Socks and stockings, made with garment_make. fabric is the same as in garment.
+Socks and stockings { kind:"socks", length: ankle crew calf knee thigh tights (one piece up to the waist), side: both left right, toe: closed open (toes show) stirrup (toes and heel show), thickness: mm 0.3~4, opacity: 0.2~1 (see-through below 1), cuff: { height: cm, color, style: plain ribbed folded lace }, color, heel_color, toe_color, pattern }. They go with shoes and bottoms. In the preview the top row is front, side, back, soles, foot, and the bottom row whole body, walking, sitting, kneeling, on tiptoe.
+Example: striped socks { kind:"socks", length:"crew", color:"#ffffff", pattern:{ kind:"stripes", color:"#28324a", size:1.5 }, cuff:{ height:3, style:"ribbed" } }
+Example: sheer tights { kind:"socks", length:"tights", color:"#111111", opacity:.5, thickness:.3 }`,
   suit: `One-piece suits joined top to bottom. Write kind "suit" in garment_make. They are worn in the dress place.
 spec: { kind:"suit", type: jumpsuit | overalls | romper (short sleeves and shorts) | bodysuit (close to the body) (required),
-  length: trouser hem (thigh knee calf ankle or a height in m), ease: looseness, flare: how much the trousers widen 0~1, color, pattern, trim, belt, buttons, fabric: same as garment,
+  length: trouser hem (thigh knee calf ankle or a height in m), ease: looseness, flare: how much the trousers widen 0~1, color, pattern, trim, belt, buttons, fabric: same as garment, cuff: gathered ankles (cuts),
   sleeve, neck, collar, collar_color, waist: same as a top (not for overalls),
   bib_width: cm 12~26, strap_width: cm 2~6, buckle_color (these three for overalls only; overalls take no buttons) }
 Example: jumpsuit { kind:"suit", type:"jumpsuit", color:"#4a5a48", belt:"#2b2118", buttons:"#d8c9a0" }
@@ -370,7 +372,7 @@ Example: samurai { kind:"armor", type:"samurai", color:"#7a1f24", trim:"#d6ad55"
   underwear: `Underwear. Write kind "underwear" in garment_make. For a matching set, make the two separately.
 spec: { kind:"underwear", type: bra | camisole (top slot) | briefs | boxers (bottom slot) (required),
   strap_width strap width in cm (1-4; bra, camisole), length: crop | waist | hip (camisole), rise: low | regular | high (briefs, boxers), leg leg length in cm (3-14; boxers),
-  color, trim edge color, pattern, fabric }
+  color, trim edge color, pattern, fabric (not lace) }
 Example: bra { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
 Example: checked boxers { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 It uses the top or bottom slot, so it cannot be worn with other clothes in the same slot; putting it on replaces them. Outerwear (outer) can go over it. It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.`,
@@ -401,6 +403,19 @@ Example: leather backpack { kind:"bag", type:"backpack", color:"#7a4f30", fabric
 - tiers: 2~5 tiered skirt (skirt, dress). Not with pleats.
 Example: jacket { kind:"outer", length:"hip", collar:"lapel", pockets:{ place:"hip", flap:true }, color:"#33384a", buttons:"#1c1c22" }
 Example: puff-sleeve dress { kind:"dress", length:"knee", sleeve:{ length:"short", puff:.8 }, tiers:3, flare:.5, color:"#e8b8c4" }`,
+  cuts: `Necklines, collars, buttons and the shape of skirts and pants. Add these to the spec in garment.
+- neck: "halter" hangs from the neck (depth 0~8) | "sweetheart" heart-shaped (depth 1.5~4.5 is the dip in the middle). Only top, dress and suit. There are no shoulders, so do not add sleeve, collar, closure, hood or zipper. The height that covers the chest is fixed and cannot go lower.
+- collar: { shape:"sailor", height: length on the back 8~20, stripe: color of the lines } (the neck is v) | { shape:"round", height: 3~8 } a Peter Pan collar (the neck is round). The color is collar_color. Not inside layers.
+- buttons: { color, rows:2, spread: cm between the rows 6~14 } a double-breasted front. Outerwear closes by itself, and collar "lapel" works with it.
+- silhouette (skirt, dress): mermaid close to the knee, then wide (length calf, ankle) | balloon puffed and gathered at the hem (length thigh~knee). flare sets how much it widens or puffs. Not with pleats or tiers.
+- peplum (top, dress): a short flounce at the waist. Length in cm 10~28 or { length, flare, color }. On a top it is the hem, so leave out length.
+- ruffle: "hem" (skirt, dress) | "sleeve" | "both" or { at, width: cm 3~14, color }. Sleeve ruffles do not work inside layers.
+- cuff (pants, suit): "jogger" gathers the ankles, or { shape:"jogger", height: cm 3~10, color }. Not with flare.
+- Left and right: neckline, collar, buttons, silhouette, peplum, ruffle and cuff are not written in left or right; they apply to both sides. Color, pattern and length may differ per side.
+Example: sailor top { kind:"top", length:"hip", collar:{ shape:"sailor", stripe:"#ffffff" }, collar_color:"#22304f", color:"#f5f2ea" }
+Example: double-breasted coat { kind:"outer", length:"calf", collar:"lapel", buttons:{ color:"#3a2a1c", rows:2 }, belt:"#8a6a48", color:"#b8986a" }
+Example: mermaid dress { kind:"dress", neck:"sweetheart", silhouette:"mermaid", length:"ankle", flare:.6, color:"#8a2f4a", fabric:"sequin" }
+Example: joggers { kind:"pants", ease:"loose", cuff:{ shape:"jogger", height:6 }, color:"#8a8f98", fabric:"fleece" }`,
   neckwear: `Neckties, bow ties, scarves, mufflers and kerchiefs. Write kind "neckwear" in garment_make. They are worn together with tops and outerwear.
 spec: { kind:"neckwear", type: necktie | bowtie | scarf | muffler | kerchief (triangular) (required),
   length: hanging length in cm (necktie 20~50, scarf 8~60, muffler 8~65, kerchief 8~24), width: cm (necktie 3~11, bowtie 7~16, scarf 4~14, muffler 8~20), tails: ends hanging in front 0 1 2 (scarf, muffler),
