@@ -320,7 +320,7 @@ export const EN: Record<string, string> = {
   '물건을 받은 사람의 권한을 정한다. 주인이 시킬 때만. help의 perms': 'Sets what the next owner may do after a sale or gift. Only when the owner tells you to. help perms',
   'object와 item 가운데 하나만 적으세요': 'Write only one of object and item',
   '이용자 장터에 올리기, 값 바꾸기, 내리기. 주인이 시킬 때만. help의 market': 'List on the player market, change a price, stop selling. Only when the owner tells you to. help market',
-  '도형과 모델로 물체를 만든다. name과 replace도 spec에 적는다': 'Make an object from basic shapes and models. name and replace also go in spec',
+  '도형과 모델로 물체를 만든다. name, replace도 spec에': 'Make an object from basic shapes and models. name and replace also go in spec',
   'help의 object': 'help object',
   '주인의 물체를 읽는다. 비우면 40m 안의 목록': 'Read the owner\'s object. Empty: list those within 40 m',
   '인벤토리의 것': 'one in the inventory',
@@ -362,8 +362,7 @@ export const EN: Record<string, string> = {
   '걸어간다. place, who, x와 z 중 하나만': 'Walk. Give only one of place, who, or x and z',
   'look의 places': 'places from look',
   '옷, 의상셋, 장신구, 아바타 착용. help의 wear': 'Put on or take off clothes, outfits, accessories, avatars. help wear',
-  '의상셋 이름': 'name to save as an outfit',
-  '덮어쓸 셋': 'outfit to overwrite',
+  '셋 이름': 'name to save as an outfit',
   '한국과 세계의 시각, 날씨, 축제, 과제, 텃밭, 행사': "Time in Korea and in the world, weather, festivals, quests, garden, the owner's events",
 
   // ---------- 도구가 돌려보낸 까닭과 답 ----------
