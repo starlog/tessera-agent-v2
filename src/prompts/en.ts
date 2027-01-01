@@ -242,7 +242,7 @@ export const EN: Record<string, string> = {
   // ---------- 도구의 설명 ----------
   '거둔다. 산 값은 안 돌아온다': 'take it back. The price is not returned',
   '비우면 모두': 'empty: all',
-  '몸짓, 표정, 춤. do: sit stand follow stop wave nod clap bow, dance 단체 춤, hug는 상대가 받아야 한다. help의 act': 'Gestures, expressions, dances. Common do: sit stand follow stop wave nod clap bow, dance a group dance, hug if they accept. The rest: help act',
+  '몸짓, 표정, 춤. do: sit stand follow stop wave nod clap bow, dance 단체 춤, hug는 상대가 받아야. help의 act': 'Gestures, expressions, dances. Common do: sit stand follow stop wave nod clap bow, dance a group dance, hug if they accept. The rest: help act',
   'owner나 P1': 'owner or P1',
   'sit할 가구': 'furniture to sit on',
   'VRM 아바타를 만든다': 'Make a VRM avatar',
@@ -361,7 +361,7 @@ export const EN: Record<string, string> = {
   '문, 등을 누른다. 비우면 목록, open만이면 가까운 문. help의 act': 'Press objects like doors and lamps. Empty: list; only open: the nearest door. help act',
   '걸어간다. place, who, x와 z 중 하나만': 'Walk. Give only one of place, who, or x and z',
   'look의 places': 'places from look',
-  '옷, 의상셋, 장신구, 아바타 착용. help의 wear': 'Put on or take off clothes, outfits, accessories, avatars. help wear',
+  '옷, 장신구, 아바타 착용. help의 wear': 'Put on or take off clothes, outfits, accessories, avatars. help wear',
   '셋 이름': 'name to save as an outfit',
   '한국과 세계의 시각, 날씨, 축제, 과제, 텃밭, 행사': "Time in Korea and in the world, weather, festivals, quests, garden, the owner's events",
 
