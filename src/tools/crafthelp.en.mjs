@@ -299,7 +299,7 @@ With only front, repeating patterns (layers with stripes, checks, dots, noise, g
 Places: vertical 0 is the very top of the garment (neck) and 1 the very bottom. Horizontal .5 is the center of the body, and the picture is as wide as the garment is long: the torso is .3~.7 on pants, dresses and long coats, .2~.8 on hip-length tops and the hem of dresses, and nearly all of 0~1 on crop tops and skirts. Skirts of knee length or shorter and flared skirts are wider than 0~1. To cover the whole front, fill 0~1, and for those skirts write it wide, like box:[-.5,y,2,h]. Put a chest picture around [.5, .3] on a top and [.5, .17] on a knee-length dress; the longer the garment, the higher. The hood picture (hood) is seen from behind: horizontal .5 is the middle of the back of the head, vertical 0 the crown and 1 the neck, and the front edge is toward horizontal 0 and 1. Put a picture for the back of the head around box:[.35,.35,.3,.3]. Without it the background and repeating patterns of front are used, and the lining and cord keep their colors.
 The shape is that of the garment used as the pattern, and the original pattern and wrinkle picture are covered by the new pattern. The finished clothes go into the owner's inventory. For my avatar to wear them, call wear with the item you get back. The owner wears them by pressing the clothes in the inventory and choosing "Wear".
 Necklaces, chokers, bracelets, anklets, armbands, rings, belts, earrings and glasses are made with garment_make (kind: accessory), and hats, crowns, helmets and animal-ear headbands with garment_make (kind: hat). Accessories such as wings, bags and horns are not clothes and are made with model_make. Attach them to my avatar by giving wear the item and point (where to attach; adjusting position, direction and size is in help's wear_point), and the owner attaches them from the inventory with "Attach…".`,
-  garment: `Clothes in a new shape. For jumpsuits and overalls read suit, for capes and ponchos read cape, for armor read armor, for ties and mufflers read neckwear, for underwear read underwear, for hats read hat, for shoes read shoes, for accessories that fit the body read jewelry, for hair read hair, and for gloves (kind:"gloves") read gloves. Socks are at the bottom. The full list of measurements and values is in body_read's part "garment". What you do not give is set to suit the kind.
+  garment: `Clothes in a new shape. For jumpsuits and overalls read suit, for capes and ponchos read cape, for armor read armor, for ties and mufflers read neckwear, for underwear read underwear, for swimwear read swimwear, for aprons, belts, masks, wings and bags read gear, for hats read hat, for shoes read shoes, for accessories that fit the body read jewelry, for hair read hair, and for gloves (kind:"gloves") read gloves. Socks are at the bottom. The full list of measurements and values is in body_read's part "garment". What you do not give is set to suit the kind.
 spec: { kind: top | outer outerwear | dress | skirt | pants (required),
   length: where the hem falls (crop waist hip thigh knee calf ankle, or the height from the floor in m; for tops 10 or more is cm from where the neck meets the shoulder), ease: looseness (tight regular loose oversize, or cm),
   sleeve: { length: none cap short elbow long or 0~2 (1 is the elbow, 2 the wrist), ease: cm, flare: cm the end widens, curve: how much the lower edge sags (baerae) 0~1 }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt hanbok, height: cm }, open: open at the front (outerwear), waist: how much the waist is taken in 0~1, waistline: natural high low (dress), natural chest (skirt, chest starts above the bust),
@@ -307,6 +307,7 @@ spec: { kind: top | outer outerwear | dress | skirt | pants (required),
   color, pattern: { kind: plain stripes pinstripe check dots gradient, color, size: cm (not used with gradient) }, trim: color of the collar, cuffs and hem, collar_color, buttons: button color, belt: belt color,
   fabric: knit | denim | leather | satin | velvet | tweed (also for socks, gloves, the upper of shoes and cloth hats. Laid over the color and pattern),
   hood: a hood (top, outer, dress only). Read hood for how to write it }
+For pockets, zippers, jacket lapels, puff sleeves and tiered skirts, read trims.
 For different left and right, off-the-shoulder clothes, slits, several layers (layers), wrapped fronts with ties, and hanbok, read layers.
 Example: pleated skirt { kind:"skirt", length:"knee", pleats:{ count:24, shape:"knife" }, color:"#28324a", belt:"#c9a86a" }
 Example: shirt { kind:"top", sleeve:"long", collar:"shirt", ease:"loose", color:"#dfe8f2", buttons:"#ffffff" }
@@ -370,6 +371,33 @@ spec: { kind:"underwear", type: bra | camisole (top slot) | briefs | boxers (bot
 Example: bra { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
 Example: checked boxers { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 It uses the top or bottom slot, so it cannot be worn with other clothes in the same slot; putting it on replaces them. Outerwear (outer) can go over it. It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.`,
+  swimwear: `Swimwear. Write kind "swimwear" in garment_make.
+spec: { kind:"swimwear", type: onepiece (one-piece swimsuit, dress slot) | rashguard (top slot) | trunks (bottom slot) (required),
+  leg: leg length in cm (onepiece 0-12, trunks 6-28), neck: neckline (onepiece), sleeve: sleeves (rashguard), collar: none | stand | high (rashguard), color, trim, pattern }
+Example: one-piece swimsuit { kind:"swimwear", type:"onepiece", color:"#1f3a5a", trim:"#ffffff" }
+Example: rash guard { kind:"swimwear", type:"rashguard", color:"#2b2f3a", trim:"#3fb0c9" }
+It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.`,
+  gear: `Things worn over clothes: aprons and vests (over), waist (waist), face (mask), wings and tails (wings), bags (bag). Make them with garment_make and put them on with wear. They do not use the slots of clothes, so they go with tops, bottoms, outerwear and hats, and sit on the outside of whatever is worn by themselves. wings and bag share one slot, so only one of them fits. All values are in body_read's part "gear".
+over: { kind:"over", type: apron | vest | harness (leather straps) | tactical (tactical vest), length: thigh knee calf (apron), waist hip (vest), bib: false makes a waist apron, pocket, width: strap cm (harness), pouches: 0~4 (tactical), buttons (vest), strap_color, trim }
+waist: { kind:"waist", type: belt | obi | corset | tools (tool belt), width: cm (belt 2~9, obi 8~18, corset 12~24, tools 3~7), height: cm above the waistline (-8~8), buckle: color of the buckle or cord, bow: bow flat none (obi), lacing: front back (corset), pouches: 0~4 (belt, tools), trim }
+mask: { kind:"mask", type: cloth (face mask) | half (around the eyes) | full (whole face) | fox | patch (eye patch) | veil (covers the mouth), side: left right (patch), length: cm 6~18 (veil), marks: color of the markings (full, fox), strap_color, trim }
+wings: { kind:"wings", type: angel | dragon | butterfly | "cat tail" | "fox tail" | "dragon tail", size: .5~1.5, spread: how far open 0~1, tail: true adds a tail (dragon), tip_color }. They flap and sway by themselves. They have nothing to do with the ability to fly
+bag: { kind:"bag", type: backpack | crossbody, size: .7~1.4, side: left right (crossbody), pocket (backpack), strap_color }. Only for looks; it does not hold items
+All take color, and all but wings also take pattern and fabric.
+Example: apron { kind:"over", type:"apron", color:"#c9574a", trim:"#ffffff" }
+Example: obi { kind:"waist", type:"obi", color:"#a3303f", buckle:"#e0c060" }
+Example: fox mask { kind:"mask", type:"fox" }
+Example: dragon wings and tail { kind:"wings", type:"dragon", tail:true, color:"#5a2430" }
+Example: leather backpack { kind:"bag", type:"backpack", color:"#7a4f30", fabric:"leather" }
+- The preview of face pieces is front, three-quarter, side, back / mouth open, smiling, angry, nodding. hidden_eyes_percent is how much of the eyes is covered.`,
+  trims: `More values for the spec in garment. Inside several layers (layers), pockets, zipper and lapel cannot be used.
+- sleeve: { length, puff: 0~1 } a puff sleeve, round and full below the shoulder. For a bell sleeve use flare.
+- collar: "lapel" the folded front of a jacket. Only an open outer. The neck becomes v by itself.
+- pockets: chest | hip | both | cargo (side of the thigh on pants) or { place, flap: true }. Tops and outerwear chest, hip, both; dresses and skirts hip; pants hip, cargo.
+- zipper: zipper color. Tops, dresses, and outer with open: false. Not with buttons.
+- tiers: 2~5 tiered skirt (skirt, dress). Not with pleats.
+Example: jacket { kind:"outer", length:"hip", collar:"lapel", pockets:{ place:"hip", flap:true }, color:"#33384a", buttons:"#1c1c22" }
+Example: puff-sleeve dress { kind:"dress", length:"knee", sleeve:{ length:"short", puff:.8 }, tiers:3, flare:.5, color:"#e8b8c4" }`,
   neckwear: `Neckties, bow ties, scarves, mufflers and kerchiefs. Write kind "neckwear" in garment_make. They are worn together with tops and outerwear.
 spec: { kind:"neckwear", type: necktie | bowtie | scarf | muffler | kerchief (triangular) (required),
   length: hanging length in cm (necktie 20~50, scarf 8~60, muffler 8~65, kerchief 8~24), width: cm (necktie 3~11, bowtie 7~16, scarf 4~14, muffler 8~20), tails: ends hanging in front 0 1 2 (scarf, muffler),
@@ -416,9 +444,9 @@ Ponytail { kind:"hair", color:"#6a4430", tip_color:"#a8764c", bangs:{ style:"sid
 - If told there are too many faces, raise strand or lower curl or length. It cannot go in avatar_make's garments; wear it after making the avatar. Patterns cannot be painted on it.`,
   shoes: `Shoes: one pair is one item, and wearing it puts them on both feet. While wearing them, the basic shoes and the shoes worn before are not shown, and taking them off brings back the basic shoes. Choose a type to make them simply, or write the shapes yourself (shoes_shapes).
 The defaults for each type are in body_read's part "shoes".
-{ kind:"shoes", type: flats | loafers | sneakers | heels | ankle boots | long boots | sandals (required),
+{ kind:"shoes", type: flats | loafers | sneakers | heels | mary janes | oxfords | mules | ankle boots | long boots | combat boots | sandals (required),
   shaft: shaft height cm 10~40 (boots, high-top sneakers), toe: round almond pointed square (not sandals), heel: { shape: flat wedge block cone stiletto, height: cm from the floor to the heel },
-  sole: thickness of the front sole cm 0.3~4, ease: tight regular loose or cm, color, trim: color around the opening, sole_color, heel_color: heel color (only block, cone, stiletto), laces: lace color (only sneakers and boots), buckle: buckle color (adds an ankle strap), bow: ribbon color (on boots it sits at the front near the top of the shaft) }
+  sole: thickness of the front sole cm 0.3~4, ease: tight regular loose or cm, color, trim: color around the opening, sole_color, heel_color: heel color (only block, cone, stiletto), laces: lace color (only sneakers, oxfords and boots), buckle: buckle color (adds an ankle strap), bow: ribbon color (on boots it sits at the front near the top of the shaft) }
 Example: wine-colored ankle boots { kind:"shoes", type:"ankle boots", color:"#6b1f2e", heel:{ shape:"block", height:4.5 }, laces:"#222222" }
 - Shoe preview: the top row is front, side, back, bottom, and the bottom row is walking, sitting, on tiptoe, dancing. It also measures whether skin pokes through on bodies with large and small feet (poke_percent, up to 2) and the gap to the floor (ground_mm). If saved is false it was not added, so look at problems and fix it. Up to 40,000 triangles for the two shoes together.
 - To paint a pattern on shoes, use the item of the added shoes as clothes_make's base. Only the upper is painted; the sole and ornaments stay (they look brown only in the preview; on shoes whose shapes you wrote, every shape without rigid is painted, the sole too). The width of the picture is the length of the shoe seen from the side.
@@ -574,7 +602,7 @@ In scripts, type is the first value: setParticles("fire", { height: 0.25, color:
 - Effects do not appear in the preview or scene_view. After placing, look at the owner's screen with screenshot (help's shot), and if you cannot take one, ask the owner how it looks. For "the fire is too big", "redder" or "less bright", do not make a new one; fix only fx with replace and swap with renew. Fire with only a name rises to 1.6m.`,
 };
 
-export const BODY_MORE = 'Read more with part: garment values for clothes, costume values for suits, capes, armor, neckwear and underwear, hair values for hair, shoes types and values of shoes, foot outline of the foot, accessory places and circumferences for accessories, avatar faces, hair and clothes to choose from, skeleton positions of joints';
+export const BODY_MORE = 'Read more with part: garment values for clothes, costume values for suits, capes, armor, neckwear, underwear and swimwear, gear values for overwear, waist, face, wings and bags, hair values for hair, shoes types and values of shoes, foot outline of the foot, accessory places and circumferences for accessories, avatar faces, hair and clothes to choose from, skeleton positions of joints';
 
 /** GROUPS의 이름 → 설명과, 연 답에 붙이는 말 */
 export const GROUPS = {
