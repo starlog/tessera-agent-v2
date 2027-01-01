@@ -4,7 +4,7 @@ import { BadTool, plainDetail, tool } from './tool.ts'
 
 export default tool({
   name: 'land_music',
-  about: '주인이 선 땅에 음악을 튼다. help의 music에서 고른다',
+  about: '선 땅에 음악을 튼다. help의 music에서 고른다',
   input: obj({ song: opt(str()), radio: opt(str()), url: opt(str()), title: opt(str()), off: opt(yes()) }),
   rule: 'ask',
   title: '음악 바꾸기',
