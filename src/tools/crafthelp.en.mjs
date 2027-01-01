@@ -431,13 +431,13 @@ Example: long wine-red gloves { kind:"gloves", type:"full", length:"opera", colo
 Example: winter mittens { kind:"gloves", type:"mitten", color:"#dfe8f2", thickness:3, cuff:{ height:5, color:"#6b1f2e", style:"ribbed" } }`,
   hair: `Hair: write kind "hair" in garment_make. It grows from the scalp, moves with the head, and long hair sways by itself. It is a part for the hair slot, so putting it on with wear hides the original hair, and taking it off with off brings that back. It also works with a hat's hide_hair and in outfits (outfit).
 spec: { kind:"hair", color:"#3a2820" root color, tip_color:"#…" tip color (color if omitted), volume 0~1 (.3), curl 0 straight~1 curly (0), strand lock width in cm 1~6 (3), ends: straight | in curled inward | out flicked outward,
-  part: center | left | right | none no parting | -45~45 degrees (+ is my left), ears: cover | show tuck behind the ears,
+  part: center | left | right | none no parting | -45~45 degrees (+ is my left), ears: cover | show tuck behind the ears | left, right tuck that side only,
   bangs: { style: none | straight blunt | wispy thin | side swept | curtain parted to both sides, length: brow | eye | cheek | chin | cm down from the front hairline (2~24) },
-  side: { length }, back: { length }: chin | neck | shoulder | chest | waist | hip | cm down from ear height (2~70),
-  tie: { style: none | ponytail | twintails | braid | twin_braids | bun | twin_buns, height: low | middle | high, half: true for half-up, length where the tied end reaches (same as back) } }
+  side: { length, left, right }, back: { length }: chin | neck | shoulder | chest | waist | hip | cm down from ear height (2~70),
+  tie: { style: none | ponytail | twintails | braid | twin_braids | bun | twin_buns, height: low | middle | high, half: true for half-up, length where the tied end reaches (same as back) }, layers, shave: help's hair_cut }
 - Give volume, curl, strand, color or tip_color inside bangs, side, back or tie to change only that part.
 - Fully tied hair has no back. To leave the lower hair down, write half:true and back. With tied hair, side is the locks left beside the face; omit it for none. The size of a bun is tie.volume.
-- For very short hair, write side and back in cm (2~8). Buzz cuts, many layers and asymmetric cuts cannot be made.
+- For short hair that shows the ears, write side and back in cm (2~8). Buzz and crew cuts, two-block, one side shaved, layers, wolf cuts and lengths that differ left and right are in help's hair_cut.
 Examples:
 Bob { kind:"hair", color:"#3a2820", bangs:{ style:"straight", length:"brow" }, side:{ length:"chin" }, back:{ length:"chin" }, ends:"in" }
 Long straight { kind:"hair", color:"#2a2024", part:"center", bangs:{ style:"wispy" }, side:{ length:"chest" }, back:{ length:"waist" }, volume:.25 }
@@ -445,6 +445,19 @@ Ponytail { kind:"hair", color:"#6a4430", tip_color:"#a8764c", bangs:{ style:"sid
 - First look at the front, side and back with preview:true. If the scalp shows or hair goes through skin, saved is false and problems gives the reason. warnings are things to look at although it was made (bangs covering the eyes, sinking into the body in some pose, tied hair sinking into a lowered hood). For tied hair, hood_hidden_percent is how much of it disappears from behind when worn with a lowered hood.
 - Fixing: write that hair's item in replace, and write the whole spec again, not only what changed. The item stays the same, so if it is worn it changes at once, in outfits too. Only hair I made can be replaced.
 - If told there are too many faces, raise strand or lower curl or length. It cannot go in avatar_make's garments; wear it after making the avatar. Patterns cannot be painted on it.`,
+  hair_cut: `Layered, clipped and asymmetric hair: added to help's hair (kind "hair").
+items: { layers: { count number of layers 2~5 (3), top where the shortest layer ends cheek | same values as back (cheek), face face-framing locks none | same values as top (chin), style: even | wolf wolf cut },
+  shave: { area: all buzz or crew cut | sides two-block undercut | left, right only that side shaved, length cut sides and back in mm 1~15 (4), top top hair in mm (all 2~15, sides 15~90), fade how much shorter toward the bottom 0~1 (.6), height how high it is cut low | middle | high, sweep which way the two-block top is combed forward | back | left | right | center, sideburns none | short | long, hairline: natural | straight squared front line } }
+- layers work only on loose hair and half:true. The shortest layer must be more than 4 cm shorter than side and back. A lighter tip_color makes the layers easier to see.
+- For hair that differs left and right (left is my left), write left and right in side. Without back, the hem slants from one to the other. With tied hair, writing only one leaves a lock on that side only.
+- shave all uses only color and shave. The same length and top with fade:0 is an even buzz cut. sides uses top and sweep instead of bangs, side and back; add tie (height high) to tie the top. left and right comb the hair to the other side, so they do not go with part, half-up, twin styles or curtain. If something does not fit, you get the reason.
+Examples:
+Layered { kind:"hair", color:"#4a3226", tip_color:"#8a6248", bangs:"curtain", back:{ length:"chest" }, layers:{ count:4, top:"cheek", face:"chin" } }
+Wolf cut { kind:"hair", color:"#5a4a46", bangs:"wispy", back:{ length:"shoulder" }, layers:"wolf" }
+Crew cut { kind:"hair", color:"#2a2220", shave:{ area:"all", top:12, length:4, fade:.8 } }
+Two-block { kind:"hair", color:"#2a2220", shave:{ area:"sides", length:6, top:80, sweep:"center" }, volume:.5 }
+Asymmetric bob { kind:"hair", color:"#3a2820", bangs:"side", side:{ left:"chin", right:"chest" }, ends:"in" }
+One side shaved { kind:"hair", color:"#6a4430", bangs:"side", back:{ length:"shoulder" }, shave:{ area:"left", length:3 } }`,
   shoes: `Shoes: one pair is one item, and wearing it puts them on both feet. While wearing them, the basic shoes and the shoes worn before are not shown, and taking them off brings back the basic shoes. Choose a type to make them simply, or write the shapes yourself (shoes_shapes).
 The defaults for each type are in body_read's part "shoes".
 { kind:"shoes", type: flats | loafers | sneakers | heels | mary janes | oxfords | mules | ankle boots | long boots | combat boots | sandals (required),

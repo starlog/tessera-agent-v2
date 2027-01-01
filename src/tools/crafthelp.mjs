@@ -434,13 +434,13 @@ spec: { kind:"gloves", type: full fingerless(손끝이 나옴) mitten(엄지만 
 예: 겨울 벙어리장갑 { kind:"gloves", type:"mitten", color:"#dfe8f2", thickness:3, cuff:{ height:5, color:"#6b1f2e", style:"ribbed" } }`,
   hair: `머리카락: garment_make에 kind "hair"를 적는다. 두상에서 자라고, 머리를 따라 움직이고, 긴 머리는 저절로 흔들린다. 머리 자리의 부품이라 wear로 입으면 원래 머리가 숨고, off로 벗으면 돌아온다. 모자의 hide_hair와 의상셋(outfit)에서도 된다.
 spec: { kind:"hair", color:"#3a2820" 뿌리의 색, tip_color:"#…" 끝의 색(적지 않으면 color), volume 0~1(.3), curl 0 생머리~1 곱슬(0), strand 가닥의 너비 cm 1~6(3), ends: straight | in 안으로 말림 | out 바깥으로 뻗침,
-  part: center | left | right | none 가르마 없음 | -45~45도(+가 내 왼쪽), ears: cover 덮기 | show 귀 뒤로 넘기기,
+  part: center | left | right | none 가르마 없음 | -45~45도(+가 내 왼쪽), ears: cover 덮기 | show 귀 뒤로 넘기기 | left, right 그쪽만 넘기기,
   bangs: { style: none | straight 일자 | wispy 성긴 | side 옆으로 넘긴 | curtain 양옆으로 가른, length: brow | eye | cheek | chin | 이마의 머리 선에서 내려온 cm(2~24) },
-  side: { length }, back: { length }: chin | neck | shoulder | chest | waist | hip | 귀 높이에서 내려온 cm(2~70),
-  tie: { style: none | ponytail 포니테일 | twintails 양갈래 | braid 땋기 | twin_braids 양갈래 땋기 | bun 번 | twin_buns 양쪽 번, height: low | middle | high, half: true면 반묶음, length 묶은 끝이 오는 곳(back과 같다) } }
+  side: { length, left, right }, back: { length }: chin | neck | shoulder | chest | waist | hip | 귀 높이에서 내려온 cm(2~70),
+  tie: { style: none | ponytail 포니테일 | twintails 양갈래 | braid 땋기 | twin_braids 양갈래 땋기 | bun 번 | twin_buns 양쪽 번, height: low | middle | high, half: true면 반묶음, length 묶은 끝이 오는 곳(back과 같다) }, layers, shave: help의 hair_cut }
 - bangs, side, back, tie 안에 volume, curl, strand, color, tip_color를 따로 적으면 그곳만 바뀐다.
 - 다 묶은 머리에는 back이 없다. 아랫머리를 남기려면 half:true와 back을 적는다. 묶은 머리의 side는 얼굴 옆에 남기는 가닥이고, 적지 않으면 없다. 번의 크기는 tie.volume이다.
-- 아주 짧은 머리는 side와 back을 cm로 적는다(2~8). 스포츠머리, 여러 층, 비대칭은 지을 수 없다.
+- 귀가 드러나는 짧은 머리는 side와 back을 cm로 적고(2~8), 스포츠머리, 투블럭, 한쪽만 민 머리, 층진 머리, 울프컷, 좌우가 다른 머리는 help의 hair_cut에 있다.
 예:
 단발 { kind:"hair", color:"#3a2820", bangs:{ style:"straight", length:"brow" }, side:{ length:"chin" }, back:{ length:"chin" }, ends:"in" }
 긴 생머리 { kind:"hair", color:"#2a2024", part:"center", bangs:{ style:"wispy" }, side:{ length:"chest" }, back:{ length:"waist" }, volume:.25 }
@@ -448,6 +448,19 @@ spec: { kind:"hair", color:"#3a2820" 뿌리의 색, tip_color:"#…" 끝의 색(
 - 먼저 preview:true로 앞, 옆, 뒤를 본다. 두피가 비치거나 살을 뚫으면 saved가 false이고 problems에 까닭이 온다. warnings는 만들어졌지만 살펴볼 것이다(앞머리가 눈을 가림, 어떤 자세에서 몸에 묻힘, 묶은 머리가 내린 후드에 묻힘). 묶은 머리의 hood_hidden_percent는 내린 후드와 입었을 때 뒤에서 안 보이게 되는 비율이다.
 - 고치기: replace에 그 머리카락의 item을 적고 spec은 바뀐 곳만이 아니라 전부 다시 적는다. 번호가 그대로라 입고 있으면 바로 바뀌고, 의상셋에서도 바뀐다. 내가 지은 머리카락만 된다.
 - 면이 너무 많다고 하면 strand를 키우거나 curl, length를 줄인다. avatar_make의 garments에는 넣을 수 없으니 아바타를 만든 뒤 wear로 입는다. 무늬는 칠할 수 없다.`,
+  hair_cut: `층진 머리, 깎은 머리, 좌우가 다른 머리: help의 hair(kind "hair")에 더하는 항목이다.
+항목: { layers: { count 층의 수 2~5(3), top 가장 짧은 층이 끝나는 곳 cheek | back과 같은 값(cheek), face 얼굴 옆을 감싸는 가닥 none | top과 같은 값(chin), style: even | wolf 울프컷 },
+  shave: { area: all 스포츠머리 | sides 투블럭 | left, right 그쪽만 민 머리, length 깎은 옆과 뒤 mm 1~15(4), top 윗머리 mm(all 2~15, sides 15~90), fade 아래로 짧아지는 정도 0~1(.6), height 깎는 높이 low | middle | high, sweep 투블럭 윗머리를 빗는 쪽 forward | back | left | right | center, sideburns 구레나룻 none | short | long, hairline: natural | straight 각진 이마선 } }
+- 층(layers)은 늘어뜨린 머리와 half:true에만 낸다. 가장 짧은 층은 side와 back보다 4cm 넘게 짧아야 한다. tip_color를 밝게 하면 층이 잘 보인다.
+- 좌우(left는 내 왼쪽)가 다른 머리는 side에 left, right를 적는다. back을 적지 않으면 끝이 비스듬히 이어진다. 묶은 머리에 한쪽만 적으면 그쪽에만 가닥을 남긴다.
+- shave의 all은 color와 shave만 쓴다. length와 top을 같게 하고 fade:0이면 고르게 민 머리다. sides는 bangs, side, back 대신 top과 sweep을 쓰고, tie(height high)를 함께 적으면 윗머리를 묶는다. left, right는 반대쪽으로 넘기므로 part, 반묶음, 양갈래, curtain과 쓰지 않는다. 안 맞는 것을 적으면 까닭이 온다.
+예:
+층진 머리 { kind:"hair", color:"#4a3226", tip_color:"#8a6248", bangs:"curtain", back:{ length:"chest" }, layers:{ count:4, top:"cheek", face:"chin" } }
+울프컷 { kind:"hair", color:"#5a4a46", bangs:"wispy", back:{ length:"shoulder" }, layers:"wolf" }
+스포츠머리 { kind:"hair", color:"#2a2220", shave:{ area:"all", top:12, length:4, fade:.8 } }
+투블럭 { kind:"hair", color:"#2a2220", shave:{ area:"sides", length:6, top:80, sweep:"center" }, volume:.5 }
+비대칭 단발 { kind:"hair", color:"#3a2820", bangs:"side", side:{ left:"chin", right:"chest" }, ends:"in" }
+한쪽만 민 머리 { kind:"hair", color:"#6a4430", bangs:"side", back:{ length:"shoulder" }, shave:{ area:"left", length:3 } }`,
   shoes: `신발: 한 켤레가 item 하나이고, 입으면 양발에 신긴다. 신는 동안 기본 신발과 전에 신던 신발은 보이지 않고, 벗으면 기본 신발이 돌아온다. 종류를 골라 간편하게 짓거나, 모양을 직접 적는다(shoes_shapes).
 종류마다의 기본값은 body_read의 part "shoes"에 있다.
 { kind:"shoes", type: flats | loafers | sneakers | heels | mary janes | oxfords | mules | ankle boots | long boots | combat boots 전투화 | sandals (꼭 적는다),
@@ -622,11 +635,11 @@ export const LISTS = ['furnish', 'decorate', 'music'];
 // 로컬 모델에는 도구 목록이 말할 때마다 통째로 간다. 여기 적은 것은 이름만 알리고, 묶음을 열거나 그 주제의 help를 읽으면 넣는 값까지 보낸다(agent.mjs의 shelf). Claude Code는 스스로 이렇게 한다
 // 적지 않은 도구는 늘 보낸다. 늘 보이는 것과 헷갈리는 도구는 묶지 않는다(remind를 감추면 로컬 모델이 remember를 부르고 알림을 맞췄다고 답한다. land_music을 감추면 라디오 물건을 놓으려 한다). topics: 읽으면 이 묶음을 여는 help의 주제. note: 묶음을 연 답에, 도움말로 열렸으면 그 도움말 뒤에 붙이는 말(도구 설명보다 잘 따른다)
 export const GROUPS = {
-  tidy: { about: '인벤토리 정리, 내가 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
-  object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_action', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
-  motion: { about: '춤과 몸짓, 반려동물의 새 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
-  clothes: { about: '옷 모자 신발 머리 장신구 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'suit', 'cape', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'trims', 'hood', 'hat', 'layers', 'gloves', 'hair', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
-  home: { about: '가구 놓기, 땅 모양, 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
+  tidy: { about: '인벤토리 정리, 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
+  object: { about: '모델, 물체, 스크립트, 노트', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_action', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
+  motion: { about: '춤과 몸짓, 반려동물 새 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
+  clothes: { about: '옷 모자 신발 머리 장신구 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'suit', 'cape', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'trims', 'hood', 'hat', 'layers', 'gloves', 'hair', 'hair_cut', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
+  home: { about: '가구, 땅 모양, 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
   see: { about: '화면 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
   sell: { about: '다음 사용자 권한, 이용자 장터', tools: ['perms_set', 'market'], topics: ['perms', 'market'] },
   play: { about: '보물찾기 같은 놀이, 추억 일기, 갈 곳과 게임 찾기', tools: ['play', 'discover'], topics: ['play', 'play_tale', 'play_escape', 'play_usergame', 'discover'] },
