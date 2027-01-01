@@ -299,16 +299,17 @@ Example: a blinking lamp { size:256, background:"#101010", frames:[[{ shape:"ell
 With only front, repeating patterns (layers with stripes, checks, dots, noise, gradient, repeat) go on the whole garment, and pictures drawn once (rect, ellipse, polygon, line) go only on the front.
 Places: vertical 0 is the very top of the garment (neck) and 1 the very bottom. Horizontal .5 is the center of the body, and the picture is as wide as the garment is long: the torso is .3~.7 on pants, dresses and long coats, .2~.8 on hip-length tops and the hem of dresses, and nearly all of 0~1 on crop tops and skirts. Skirts of knee length or shorter and flared skirts are wider than 0~1. To cover the whole front, fill 0~1, and for those skirts write it wide, like box:[-.5,y,2,h]. Put a chest picture around [.5, .3] on a top and [.5, .17] on a knee-length dress; the longer the garment, the higher. The hood picture (hood) is seen from behind: horizontal .5 is the middle of the back of the head, vertical 0 the crown and 1 the neck, and the front edge is toward horizontal 0 and 1. Put a picture for the back of the head around box:[.35,.35,.3,.3]. Without it the background and repeating patterns of front are used, and the lining and cord keep their colors.
 The shape is that of the garment used as the pattern, and the original pattern and wrinkle picture are covered by the new pattern. The finished clothes go into the owner's inventory. For my avatar to wear them, call wear with the item you get back. The owner wears them by pressing the clothes in the inventory and choosing "Wear".
-Necklaces, chokers, bracelets, anklets, armbands, rings, belts, earrings and glasses are made with garment_make (kind: accessory), and hats, crowns, helmets and animal-ear headbands with garment_make (kind: hat). Accessories such as wings, bags and horns are not clothes and are made with model_make. Attach them to my avatar by giving wear the item and point (where to attach; adjusting position, direction and size is in help's wear_point), and the owner attaches them from the inventory with "Attach…".`,
-  garment: `Clothes in a new shape. For jumpsuits and overalls read suit, for capes and ponchos read cape, for armor read armor, for ties and mufflers read neckwear, for underwear read underwear, for swimwear read swimwear, for aprons, belts, masks, wings and bags read gear, for hats read hat, for shoes read shoes, for accessories that fit the body read jewelry, for hair read hair, and for gloves (kind:"gloves") read gloves. Socks are at the bottom. The full list of measurements and values is in body_read's part "garment". What you do not give is set to suit the kind.
+Necklaces, chokers, bracelets, anklets, armbands, rings, belts, earrings and glasses are made with garment_make (kind: accessory), and hats, crowns, helmets, animal-ear headbands, headphones, goggles, horns, halos and veils with garment_make (kind: hat). Attach them to my avatar by giving wear the item and point (where to attach; adjusting position, direction and size is in help's wear_point), and the owner attaches them from the inventory with "Attach…".`,
+  garment: `Clothes in a new shape. For jumpsuits and overalls read suit, for capes and ponchos read cape, for kimono and cheongsam read folk, for armor read armor, for ties and mufflers read neckwear, for underwear read underwear, for swimwear read swimwear, for aprons, belts, masks, wings and bags read gear, for leg warmers, gaiters and knee pads read legwear, for tattoos, nails and makeup read skin, for hairpins, ribbons and binyeo read ornament, for hats read hat, for headphones, horns, veils, hijabs and the like read headwear, for shoes read shoes, for accessories that fit the body read jewelry, for hair read hair, and for gloves (kind:"gloves") read gloves. For socks read socks. The full list of measurements and values is in body_read's part "garment". What you do not give is set to suit the kind.
 spec: { kind: top | outer outerwear | dress | skirt | pants (required),
   length: where the hem falls (crop waist hip thigh knee calf ankle, or the height from the floor in m; for tops 10 or more is cm from where the neck meets the shoulder), ease: looseness (tight regular loose oversize, or cm),
   sleeve: { length: none cap short elbow long or 0~2 (1 is the elbow, 2 the wrist), ease: cm, flare: cm the end widens, curve: how much the lower edge sags (baerae) 0~1 }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt hanbok, height: cm }, open: open at the front (outerwear), waist: how much the waist is taken in 0~1, waistline: natural high low (dress), natural chest (skirt, chest starts above the bust),
   pleats: just the number of pleats or { count: 0~40, depth: cm, shape: knife box soft } (skirt, dress), flare: how much it widens toward the bottom 0~1,
-  color, pattern: { kind: plain stripes pinstripe check dots gradient, color, size: cm (not used with gradient) }, trim: color of the collar, cuffs and hem, collar_color, buttons: button color, belt: belt color,
-  fabric: knit | denim | leather | satin | velvet | tweed (also for socks, gloves, the upper of shoes and cloth hats. Laid over the color and pattern),
+  color, pattern: { kind: plain stripes pinstripe check dots gradient floral argyle houndstooth camouflage, color, size: width of one repeat or motif in cm (not used with gradient) }, trim: color of the collar, cuffs and hem, collar_color, buttons: button color, belt: belt color,
+  fabric: knit | denim | leather | satin | velvet | tweed | padding | quilted | fur | fleece | corduroy | lace (not see-through) | sequin (also for socks, gloves, the upper of shoes and cloth hats. Laid over the color and pattern),
   hood: a hood (top, outer, dress only). Read hood for how to write it }
 For pockets, zippers, jacket lapels, puff sleeves and tiered skirts, read trims.
+For halter and sweetheart necklines, sailor and round collars, double-breasted buttons, mermaid and balloon skirts, peplums, ruffles and joggers, read cuts.
 For different left and right, off-the-shoulder clothes, slits, several layers (layers), wrapped fronts with ties, and hanbok, read layers.
 Example: pleated skirt { kind:"skirt", length:"knee", pleats:{ count:24, shape:"knife" }, color:"#28324a", belt:"#c9a86a" }
 Example: shirt { kind:"top", sleeve:"long", collar:"shirt", ease:"loose", color:"#dfe8f2", buttons:"#ffffff" }
@@ -318,16 +319,13 @@ Example: long coat { kind:"outer", length:"calf", collar:"shirt", ease:"loose", 
 - crush_percent of dresses and skirts is the area where cloth is squashed (squashed), stretched (stretched) or turned over (folded). kneel also has the area buried under the floor (under_floor) and the number of shins that pierced the cloth (legs_through). If it is too much, warnings tells you, but it is still saved. When sitting, squashed up to 50 is normal.
 - To keep the knees covered even when kneeling, set length to .45 or less (about calf). A long hem spreads on the floor.
 - If the sleeve ends are wide, they touch the knees when sitting. To keep the legs from showing when sitting, make the skirt longer than knee.
-- For a picture with a set place, such as a chest picture, use the item of the added clothes as clothes_make's base and paint it. The original colors and buttons are covered.
-- Socks and stockings { kind:"socks", length: ankle crew calf knee thigh tights (one piece up to the waist), side: both left right, toe: closed open (toes show) stirrup (toes and heel show), thickness: mm 0.3~4, opacity: 0.2~1 (see-through below 1), cuff: { height: cm, color, style: plain ribbed folded lace }, color, heel_color, toe_color, pattern }. They go with shoes and bottoms. In the preview the top row is front, side, back, soles, foot, and the bottom row whole body, walking, sitting, kneeling, on tiptoe.
-Example: striped socks { kind:"socks", length:"crew", color:"#ffffff", pattern:{ kind:"stripes", color:"#28324a", size:1.5 }, cuff:{ height:3, style:"ribbed" } }
-Example: sheer tights { kind:"socks", length:"tights", color:"#111111", opacity:.5, thickness:.3 }`,
+- For a picture with a set place, such as a chest picture, use the item of the added clothes as clothes_make's base and paint it. The original colors and buttons are covered.`,
   hood: `Hood. Write it with a top, outer or dress in garment_make. For the other values read garment.
 hood: { state: down (default) | up, fit: regular loose deep (comes far over the face), lining: lining color, drawstring: cord color, ears: none cat bear bunny }
 Example: cat-ear hoodie { kind:"top", length:"hip", sleeve:"long", ease:"loose", color:"#2b2b33", hood:{ state:"up", fit:"loose", lining:"#d8a0b0", drawstring:"#ffffff", ears:"cat" } }
 - One garment holds both the up and the down shape. state is only how it looks when first put on; once worn, change it by giving wear hood: "up" or "down". Do not make it again. neck must be round or v, depth up to 6 and width up to 2. Do not use it with collar. While up, hair inside the hood and the hat being worn are hidden, and they come back when it is down. In the preview, after the pictures of the garment, the upper two rows are up and the lower two rows down, each front, side, back, top, nod / head back, left, right, walking, sitting. hood in facts has poke_percent of the skin (up to 1.2), hair_poke_percent (up to 2) and gap_mm.
 - Do not use it together with left, right, shoulder, hem, slit, layers, closure, curve of sleeve, or a length of 10 or more.`,
-  hat: `Hats that fit the head by themselves. Make one with garment_make, kind: "hat", and put it on by giving wear only the item. Size and place are measured from the wearer's head, so do not give point, offset or scale. Ranges and defaults are under hat in body_read's part "garment".
+  hat: `Hats that fit the head by themselves. Make one with garment_make, kind: "hat", and put it on by giving wear only the item. Size and place are measured from the wearer's head, so do not give point, offset or scale. Ranges and defaults are in body_read's part "hat". For bandana, turban, santa hat, cowboy hat, fedora, headphones, goggles, horns, halo, bridal veil, hijab and motorcycle helmet, read headwear.
 spec: { kind:"hat", type: beanie | beret | cap (baseball cap) | bucket | brimmed (a brim all the way around) | witch | tophat | gat (Korean gat) | helmet (metal) | crown | ears (animal-ear headband) (required),
   fit: tight regular loose, depth: where the edge sits on the forehead (high normal low. low does not cover the eyes either), tilt: sideways, -20~20 degrees (with + the left side goes down), crown: height above the crown of the head, cm 0~20 (differs by type. For crown, its height; for ears, the length of the ears),
   brim: { width: cm 1~18, curve: -1~1 (+ down, - up) } (hats with a brim only), backward: true puts a cap's brim at the back, thickness: of the cloth, mm 0.5~8,
@@ -341,10 +339,34 @@ Example: straw color { kind:"hat", type:"brimmed", color:"#d8b878", band:"#4a2a2
 - Pictures: use the hat's item as clothes_make's base. front is the front half (with the front of the brim), back the back half, and there are no sleeves. Across, .5 is the middle of the forehead; down, 0 is the crown, 1 the edge of the hat, and more than 1 the brim. Put a logo around box:[.4,.6,.2,.2]. The colors of the brim, band and pompom are covered too.
 Example: witch hat { kind:"hat", type:"witch", color:"#2a2233", band:"#7a4fa3" }
 Example: fox ears { kind:"hat", type:"ears", ears:"fox", color:"#c0632c" }
-- crown and ears do not hide hair. Shapes not listed here, such as horns, are made with model_make and attached to wear's point "skull".`,
+- crown and ears do not hide hair. Shapes in neither hat nor headwear are made with model_make and attached to wear's point "skull".`,
+  socks: `Socks and stockings, made with garment_make. fabric is the same as in garment.
+Socks and stockings { kind:"socks", length: ankle crew calf knee thigh tights (one piece up to the waist), side: both left right, toe: closed open (toes show) stirrup (toes and heel show), thickness: mm 0.3~4, opacity: 0.2~1 (see-through below 1), cuff: { height: cm, color, style: plain ribbed folded lace }, color, heel_color, toe_color, pattern }. They go with shoes and bottoms. In the preview the top row is front, side, back, soles, foot, and the bottom row whole body, walking, sitting, kneeling, on tiptoe.
+Example: striped socks { kind:"socks", length:"crew", color:"#ffffff", pattern:{ kind:"stripes", color:"#28324a", size:1.5 }, cuff:{ height:3, style:"ribbed" } }
+Example: sheer tights { kind:"socks", length:"tights", color:"#111111", opacity:.5, thickness:.3 }`,
+  headwear: `Twelve more things worn on the head. Like hat, make them with garment_make, kind: "hat", and give wear only the item. Ranges and defaults are in body_read's part "hat". They share the hat slot, so only one is worn at a time.
+- Wrapping the head (hat's fit, depth, tilt, crown, thickness, hair, pattern and fabric work too): bandana { tails: length of the knot ends, cm 4~18, band: the edge } | turban { jewel: color of the jewel, band: its setting } | santa { crown: height 14~36, droop: 0~1, side: left right, band: the fur trim, pompom } | cowboy, fedora { brim: { width, curve }, band } (for cowboy, a - curve rolls the sides of the brim up)
+- Taking only their own values (those below, color and hair): headphones { size: ear cups, cm 6.5~10, mic: true adds a microphone, band: cushions, trim: outer plates } | goggles { worn: forehead pushed up (default), eyes over the eyes, style: ski round, lens: color of the lens, band: the strap } | horns { horn: demon bull ram dragon unicorn deer, crown: length, cm 4~32, band: the tips } | halo { crown: height above the head, cm 3~18, radius: cm 5~14, glow: 0~1, tilt } | veil (bridal) { length: cm 30~75, sheer: .3~.85, face: true for the front of the face too, band: the pearl comb, trim: the lace edge } | hijab { length: below the chin, cm 12~22, band: the under-cap at the forehead, fabric, pattern } | motorcycle { visor: { state: open closed none, color }, band: the stripe }
+Example: red bandana { kind:"hat", type:"bandana", color:"#a8323c", pattern:{ kind:"dots", color:"#ffffff" } }
+Example: turban with a jewel { kind:"hat", type:"turban", color:"#7a2f3c", jewel:"#2f9f6b" }
+Example: santa hat { kind:"hat", type:"santa", droop:.9, side:"left" }
+Example: cowboy hat { kind:"hat", type:"cowboy", color:"#8a5a34", brim:{ width:10, curve:-.8 } }
+Example: fedora { kind:"hat", type:"fedora", color:"#4a4540", band:"#1f1b1c", tilt:6 }
+Example: headphones with a microphone { kind:"hat", type:"headphones", color:"#f2f2f4", trim:"#d8345f", mic:true }
+Example: aviator goggles on the forehead { kind:"hat", type:"goggles", style:"round", color:"#b08a4a", band:"#5a3a24" }
+Example: ram horns { kind:"hat", type:"horns", horn:"ram", crown:14 }
+Example: halo { kind:"hat", type:"halo", color:"#ffe08a", crown:7, glow:1 }
+Example: veil over the face too { kind:"hat", type:"veil", length:60, face:true }
+Example: satin hijab { kind:"hat", type:"hijab", color:"#5d6f83", fabric:"satin", band:"#f0ece2" }
+Example: helmet with the visor closed { kind:"hat", type:"motorcycle", color:"#c9ced6", band:"#c0392b", visor:{ state:"closed", color:"#2a3a52" } }
+- Hair: headphones, goggles, horns, halo and veil leave the hair as it is and press it only where they touch (show by default). bandana, turban, santa, cowboy and fedora hide only the hair inside (auto). hijab and motorcycle hide all of it, long hair too, so do not give hair.
+- Eyes: goggles with worn: "eyes" and a helmet with a closed visor are meant to cover the eyes, so they are allowed and reported with meant_to_cover_eyes. Anything else that covers the eyes is not saved. hidden_eyes_percent is the share of the eyes that is covered.
+- veil and hijab settle over the shoulders and the clothes being worn, and twist at the neck when the head turns. hijab makes room for glasses and earrings. Only veil is see-through.
+- Many people wear the hijab and the turban for their faith and culture. Call them by name and do not speak of them as a joke or a costume. Ask which color and fabric your owner wants and make it that way.
+- clothes_make can paint only the five that wrap the head and the hijab. For the rest, make them again here in other colors.`,
   suit: `One-piece suits joined top to bottom. Write kind "suit" in garment_make. They are worn in the dress place.
 spec: { kind:"suit", type: jumpsuit | overalls | romper (short sleeves and shorts) | bodysuit (close to the body) (required),
-  length: trouser hem (thigh knee calf ankle or a height in m), ease: looseness, flare: how much the trousers widen 0~1, color, pattern, trim, belt, buttons, fabric: same as garment,
+  length: trouser hem (thigh knee calf ankle or a height in m), ease: looseness, flare: how much the trousers widen 0~1, color, pattern, trim, belt, buttons, fabric: same as garment, cuff: gathered ankles (cuts),
   sleeve, neck, collar, collar_color, waist: same as a top (not for overalls),
   bib_width: cm 12~26, strap_width: cm 2~6, buckle_color (these three for overalls only; overalls take no buttons) }
 Example: jumpsuit { kind:"suit", type:"jumpsuit", color:"#4a5a48", belt:"#2b2118", buttons:"#d8c9a0" }
@@ -359,6 +381,21 @@ Example: striped poncho { kind:"cape", type:"poncho", color:"#a8552f", pattern:{
 Example: long cape that blows a lot { kind:"cape", color:"#1f2a4a", lining:"#8fa6d9", flare:0.6, sway:0.8 }
 - While standing it stays almost still at any sway; walking, running or turning makes it blow with the speed. With length waist or hip nothing hangs, so do not give sway. For a cape already made, do not make it again: give only sway to wear while it is worn (help's wear).
 - Over armor or thick clothes, raise ease to loose or to 4 or more.`,
+  folk: `Traditional clothes: kimono, yukata, hakama, cheongsam, sari and kilt. Write kind "folk" in garment_make. hakama and kilt are bottoms; the others are worn as one piece in the dress slot. For hanbok read layers.
+spec: { kind:"folk", type: kimono | yukata | hakama | cheongsam | sari | kilt (required), length: knee calf ankle or height in m (kilt thigh to calf), color, pattern, fabric: same as garment,
+  over: the panel on top, for sari the shoulder the drape goes over, left (default) or right (not for hakama), ease: (kimono yukata cheongsam), trim: color of the edges (kimono yukata cheongsam),
+  kimono and yukata: sleeve_depth: hanging square sleeves in cm (kimono 20~95, furisode 80 or more; yukata 20~60), obi: { color, pattern, fabric, cord: color of the cord, width: cm 8~18, bow: bow flat none }, collar_color, inner_color: under-collar (kimono only),
+  cheongsam: sleeve: none cap short elbow long, collar: none stand high, slit: slits on both sides in cm, knot_color: knot buttons, hakama and kilt: pleats: number of pleats (4~9, 12~36), band_color: waist ties, kilt: sporran: color of the front pouch,
+  sari: sleeve, blouse_color: the blouse, border: { color, width: cm 2~12 }, pallu: where the drape ends at the back, hip thigh knee calf }
+Example: floral furisode { kind:"folk", type:"kimono", color:"#7a2f4a", pattern:{ kind:"floral", color:"#e8b9c8", size:9 }, sleeve_depth:85, obi:{ color:"#e0c48a", cord:"#a3303f", bow:"flat" } }
+Example: striped yukata { kind:"folk", type:"yukata", color:"#27406b", pattern:{ kind:"stripes", color:"#e8eef5", size:3 }, collar_color:"#27406b", obi:"#d9b25f" }
+Example: robe top with hakama { layers:[{ kind:"top", sleeve:{ length:"long", flare:6 }, collar:"hanbok", closure:{ shape:"wrap" }, color:"#f4f2ec" }, { kind:"folk", type:"hakama", color:"#7a1f2b" }], gap:4 }
+Example: satin cheongsam { kind:"folk", type:"cheongsam", color:"#a3202e", trim:"#d9b25f", fabric:"satin" }
+Example: sari { kind:"folk", type:"sari", color:"#b0305c", blouse_color:"#2f6b5a", border:{ color:"#d9b25f", width:8 } }
+Example: kilt with a sporran { kind:"folk", type:"kilt", color:"#8a1f2b", pattern:{ kind:"check", color:"#17324a", size:7 }, sporran:"#e8e2d6" }
+- A kimono with the right panel on top is for dressing the dead. Use over:"right" only when your owner clearly asks for it.
+- The knot of the obi is on the back, so it overlaps bags and wings. To wear them together write bow:"none" in obi. Hair ornaments and shoes are made separately.
+- Make hakama alone to wear with another top, or together with a top in layers as in the example. Of folk, only hakama and kilt go into layers.`,
   armor: `Armor. Write kind "armor" in garment_make. An undersuit and plates are made as one set and worn in the dress place. The plates move with the bones.
 spec: { kind:"armor", type: plate | chain | leather | samurai (laced plates) | scifi (combat suit with glowing lines) (required),
   chest: { ridge: how far the middle stands out 0~1, emblem: none cross star sun diamond }, shoulders: { size: none small regular large, plates: 1~5 }, arms: arm plates true or false, legs: leg plates true or false, skirt: { plates: rows of plates below the waist 0~5 },
@@ -370,7 +407,7 @@ Example: samurai { kind:"armor", type:"samurai", color:"#7a1f24", trim:"#d6ad55"
   underwear: `Underwear. Write kind "underwear" in garment_make. For a matching set, make the two separately.
 spec: { kind:"underwear", type: bra | camisole (top slot) | briefs | boxers (bottom slot) (required),
   strap_width strap width in cm (1-4; bra, camisole), length: crop | waist | hip (camisole), rise: low | regular | high (briefs, boxers), leg leg length in cm (3-14; boxers),
-  color, trim edge color, pattern, fabric }
+  color, trim edge color, pattern, fabric (not lace) }
 Example: bra { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
 Example: checked boxers { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 It uses the top or bottom slot, so it cannot be worn with other clothes in the same slot; putting it on replaces them. Outerwear (outer) can go over it. It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.`,
@@ -380,19 +417,55 @@ spec: { kind:"swimwear", type: onepiece (one-piece swimsuit, dress slot) | rashg
 Example: one-piece swimsuit { kind:"swimwear", type:"onepiece", color:"#1f3a5a", trim:"#ffffff" }
 Example: rash guard { kind:"swimwear", type:"rashguard", color:"#2b2f3a", trim:"#3fb0c9" }
 It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.`,
-  gear: `Things worn over clothes: aprons and vests (over), waist (waist), face (mask), wings and tails (wings), bags (bag). Make them with garment_make and put them on with wear. They do not use the slots of clothes, so they go with tops, bottoms, outerwear and hats, and sit on the outside of whatever is worn by themselves. wings and bag share one slot, so only one of them fits. All values are in body_read's part "gear".
+  gear: `Things worn over clothes: aprons and vests (over), waist (waist), face (mask), wings and tails (wings), bags (bag). Make them with garment_make and put them on with wear. They do not use the slots of clothes, so they go with tops, bottoms, outerwear and hats, and sit on the outside of whatever is worn by themselves. wings and bag share one slot, so only one of them fits (only a hip bag uses the waist slot: fine with wings, not with a belt). All values are in body_read's part "gear".
 over: { kind:"over", type: apron | vest | harness (leather straps) | tactical (tactical vest), length: thigh knee calf (apron), waist hip (vest), bib: false makes a waist apron, pocket, width: strap cm (harness), pouches: 0~4 (tactical), buttons (vest), strap_color, trim }
 waist: { kind:"waist", type: belt | obi | corset | tools (tool belt), width: cm (belt 2~9, obi 8~18, corset 12~24, tools 3~7), height: cm above the waistline (-8~8), buckle: color of the buckle or cord, bow: bow flat none (obi), lacing: front back (corset), pouches: 0~4 (belt, tools), trim }
 mask: { kind:"mask", type: cloth (face mask) | half (around the eyes) | full (whole face) | fox | patch (eye patch) | veil (covers the mouth), side: left right (patch), length: cm 6~18 (veil), marks: color of the markings (full, fox), strap_color, trim }
-wings: { kind:"wings", type: angel | dragon | butterfly | "cat tail" | "fox tail" | "dragon tail", size: .5~1.5, spread: how far open 0~1, tail: true adds a tail (dragon), tip_color }. They flap and sway by themselves. They have nothing to do with the ability to fly
-bag: { kind:"bag", type: backpack | crossbody, size: .7~1.4, side: left right (crossbody), pocket (backpack), strap_color }. Only for looks; it does not hold items
+wings: { kind:"wings", type: angel | dragon | butterfly | fairy (see-through) | bat | mechanical | "cat tail" | "fox tail" | "dragon tail" | "rabbit tail" | "wolf tail", size: .5~1.5, spread: how far open 0~1, tail: true adds a tail (dragon), sheer: how see-through the film is 0~1 (fairy), glow: color of the glowing lines or none (mechanical), tip_color }. They flap and sway by themselves. They have nothing to do with the ability to fly
+bag: { kind:"bag", type: backpack | crossbody | messenger | shoulder | hip (hip pack) | handbag | tote, size: .7~1.4, side: left right (side or hand), carry: hand elbow (handbag, tote) shoulder (tote), place: front back side (hip), strap_length: handle cm (handbag 5~20, tote 5~25) or extra strap cm (messenger, shoulder, tote on the shoulder -8~10), pocket (backpack, messenger, hip, tote), strap_color, buckle: metal color }. Only for looks; it does not hold items. A hand-held bag always hangs down, stands on the thighs or beside the feet when sitting, and moves to the other hand if that hand holds something else
 All take color, and all but wings also take pattern and fabric.
 Example: apron { kind:"over", type:"apron", color:"#c9574a", trim:"#ffffff" }
 Example: obi { kind:"waist", type:"obi", color:"#a3303f", buckle:"#e0c060" }
 Example: fox mask { kind:"mask", type:"fox" }
 Example: dragon wings and tail { kind:"wings", type:"dragon", tail:true, color:"#5a2430" }
 Example: leather backpack { kind:"bag", type:"backpack", color:"#7a4f30", fabric:"leather" }
+Example: leather handbag on the elbow { kind:"bag", type:"handbag", color:"#b5452f", strap_color:"#7a2a1c", fabric:"leather", carry:"elbow" }
+Example: checked tote { kind:"bag", type:"tote", pattern:"check", strap_length:15 }
+Example: hip pack worn at the back { kind:"bag", type:"hip", place:"back", color:"#d0562f", buckle:"#222222" }
+Example: fairy wings { kind:"wings", type:"fairy", color:"#bfeaff", tip_color:"#d79bff", sheer:.6 }
+Example: mechanical wings { kind:"wings", type:"mechanical", glow:"#ff8a3c", spread:.8 }
 - The preview of face pieces is front, three-quarter, side, back / mouth open, smiling, angry, nodding. hidden_eyes_percent is how much of the eyes is covered.`,
+  skin: `Drawn on the skin: tattoos, nails and makeup. Write kind "skin" in garment_make with only the parts you need of tattoos, nails, makeup. It is not clothing, so the outfit stays as it is. Values, defaults and the size range of each place are in body_read part "skin".
+spec: { kind:"skin", tattoos: [up to six], nails: { … }, makeup: { … } }
+tattoos: { motif: rose butterfly dragon snake swallow lotus feather anchor star moon heart tribal, bands tribal_band vine_band wave_band chain_band,
+  place: shoulder upper_arm forearm (outer) inner_forearm wrist hand (back of hand) neck (side) nape back (upper back) thigh calf ankle, side: left right both (not for nape and back), size: cm, angle: degrees, shift: -1 to 1 (+ is up), color: line, fill: fill color (line only if left out), strength }. Bands go only on upper_arm forearm wrist thigh calf ankle
+nails: { color, colors: five colors from the thumb, tip: color of the tip only (French), finish: gloss matte glitter, toes: toenail color (female body only) }
+makeup: { shadow: { color, outer: color of the outer corner, style: soft smoky halo, shimmer, strength }, liner: { style: natural cat puppy bold, length: wing 0 to 1, under: lower lid too, color }, lashes: { volume, color }, blush: { color, place: cheeks apples under_eye nose, strength },
+  lips: { color, finish: matte gloss, blend: full gradient line, strength }, freckles: { color, strength }, glitter: under the eyes { color, strength }, moles: [{ place: under_eye cheek nose lip chin forehead, side: left right }] up to four, art: { design: hearts stars stripes dots whiskers butterfly, color, side } }. An empty {} draws it with the defaults
+Example: { kind:"skin", tattoos:[{ motif:"rose", place:"upper_arm", fill:"#b03040" }, { motif:"tribal_band", place:"forearm", side:"right" }] }
+Example: { kind:"skin", nails:{ color:"#f2c8c0", tip:"#ffffff", toes:"#c02040" } }
+Example: { kind:"skin", makeup:{ shadow:{ color:"#a0605a", outer:"#4a2030", style:"smoky" }, liner:{ style:"cat" }, lashes:{}, blush:{ strength:.3 }, lips:{ color:"#b23a48", finish:"gloss", blend:"gradient" }, moles:[{ place:"lip", side:"left" }] } }
+- It goes into the owner's inventory as an outfit (type outfit, skin: true in items). To draw it on my body, give wear that item; off brings back the skin from before. I cannot draw on the owner's face or body. Tell them to click it in the inventory, or to choose in the Makeup & tattoos tab of Appearance.
+- Wearing it replaces all earlier skin art. To add makeup to tattoos, write both in one spec. To change one, give replace the item I made and write the whole spec again.
+- The preview draws only what you wrote. Makeup: front, both sides, eyes closed. Nails: both hands and a foot. Tattoos: four sides of the body, then each one up close. warnings lists tattoos under the underwear. back shows with open-back clothes, arms and legs with short clothes.
+- Liner natural hardly shows. If they want it bold, use cat or bold together with lashes. On dark skin a light fill or a deep color shows well.
+- Tattoos of picture files, letters, names or logos cannot be made. Pictures shown to others need review, so only the listed motifs work. There is no place on the chest, pelvis or buttocks.
+- It cannot be drawn while wearing a VRM avatar. To put it in a new VRM avatar, write { tattoos, nails, makeup } in paint of avatar_make (baked into the file, it cannot be removed later).`,
+  ornament: `Hair ornaments that sit on the outside of the hair: hairpins, ribbons, headbands, flower crowns, tiaras, binyeo (Korean hair stick), daenggi (Korean braid ribbon) and jokduri (Korean ceremonial cap). Make one with garment_make, kind "ornament", and put it on by giving wear only the item. It has its own slot, so it goes with hats and earrings, one at a time. It fits the current hairstyle by itself and fits again when the hair changes, so do not give point, offset or scale. Ranges and defaults are in body_read's part "ornament".
+spec: { kind:"ornament", type: hairpin | ribbon | headband | flower_crown | tiara | binyeo | daenggi | jokduri (required), color, accent: the second color (gems, flower centers, pearls, leaves of the crown, gold leaf, beads),
+  place: hairpin takes left right both back top; ribbon takes tie (where the hair is tied, default) end (the end of a braid) left right both back top. left is the avatar's left, style: hairpin bar flower star heart butterfly pearl, headband plain padded knot pearl, binyeo ball plum leaf,
+  size: width in cm (hairpin 2~9, ribbon 4~24) or the diameter of the flowers (flower_crown 1.5~5), count: pins 1~5 (count×size up to 25 per side unless bar or pearl), flowers 5~24, points of the tiara 3~9, length: cm (tails of ribbon 0~14, binyeo 10~24, daenggi 12~45), width: cm (headband .5~6, daenggi 3~8), height: cm (tiara 2~8, jokduri 3~7),
+  colors: 1~4 flower colors (flower_crown), half: true puts flowers only in front (flower_crown), gold: false leaves out the gold leaf (daenggi), pattern and fabric (ribbon, headband, daenggi, jokduri) }
+Example: two flower pins { kind:"ornament", type:"hairpin", style:"flower", place:"right", count:2, color:"#f0a9bb" }
+Example: checked ribbon { kind:"ornament", type:"ribbon", size:14, color:"#2f3a5a", pattern:{ kind:"check", color:"#c9574a", size:2 } }
+Example: velvet headband { kind:"ornament", type:"headband", style:"padded", color:"#5a1f3a", fabric:"velvet" }
+Example: wildflower crown { kind:"ornament", type:"flower_crown", colors:["#ffffff","#7fa8e0","#f2d06b"], count:16 }
+Example: plum blossom binyeo { kind:"ornament", type:"binyeo", style:"plum", accent:"#c8382f" }
+Example: daenggi { kind:"ornament", type:"daenggi", length:24 }
+- A binyeo goes across a bun or the place where the hair is tied. Without one it is stuck into the hair at the back of the head. A daenggi hangs from the end of a braid or from where the hair is tied and sways with it; without one it hangs short at the back of the head. For the traditional look, tie the hair first: in help's hair, tie with style bun for a binyeo and braid for a daenggi.
+- An ornament covered by a hat or a raised hood is hidden meanwhile, because pressed under the cloth it would poke through. Flower crowns, tiaras, headbands and jokduri are hidden under almost every hat; pins below the hat's edge, a ribbon where the hair is tied, a daenggi and a binyeo in a low bun stay. They come back when the hat is off.
+- The preview is front, side, back, from above, nodding / a braid, twintails, a low bun, a top bun, curly hair. buried_percent is how much is sunk in the hair and gap_mm the farthest it stands off the hair. owner_hair tells where it is attached on the owner's hair (where it is tied, the bun, or on loose hair).
+- Crowns and animal ears are in hat, earrings and glasses in jewelry.`,
   trims: `More values for the spec in garment. Inside several layers (layers), pockets, zipper and lapel cannot be used.
 - sleeve: { length, puff: 0~1 } a puff sleeve, round and full below the shoulder. For a bell sleeve use flare.
 - collar: "lapel" the folded front of a jacket. Only an open outer. The neck becomes v by itself.
@@ -401,6 +474,19 @@ Example: leather backpack { kind:"bag", type:"backpack", color:"#7a4f30", fabric
 - tiers: 2~5 tiered skirt (skirt, dress). Not with pleats.
 Example: jacket { kind:"outer", length:"hip", collar:"lapel", pockets:{ place:"hip", flap:true }, color:"#33384a", buttons:"#1c1c22" }
 Example: puff-sleeve dress { kind:"dress", length:"knee", sleeve:{ length:"short", puff:.8 }, tiers:3, flare:.5, color:"#e8b8c4" }`,
+  cuts: `Necklines, collars, buttons and the shape of skirts and pants. Add these to the spec in garment.
+- neck: "halter" hangs from the neck (depth 0~8) | "sweetheart" heart-shaped (depth 1.5~4.5 is the dip in the middle). Only top, dress and suit. There are no shoulders, so do not add sleeve, collar, closure, hood or zipper. The height that covers the chest is fixed and cannot go lower.
+- collar: { shape:"sailor", height: length on the back 8~20, stripe: color of the lines } (the neck is v) | { shape:"round", height: 3~8 } a Peter Pan collar (the neck is round). The color is collar_color. Not inside layers.
+- buttons: { color, rows:2, spread: cm between the rows 6~14 } a double-breasted front. Outerwear closes by itself, and collar "lapel" works with it.
+- silhouette (skirt, dress): mermaid close to the knee, then wide (length calf, ankle) | balloon puffed and gathered at the hem (length thigh~knee). flare sets how much it widens or puffs. Not with pleats or tiers.
+- peplum (top, dress): a short flounce at the waist. Length in cm 10~28 or { length, flare, color }. On a top it is the hem, so leave out length.
+- ruffle: "hem" (skirt, dress) | "sleeve" | "both" or { at, width: cm 3~14, color }. Sleeve ruffles do not work inside layers.
+- cuff (pants, suit): "jogger" gathers the ankles, or { shape:"jogger", height: cm 3~10, color }. Not with flare.
+- Left and right: neckline, collar, buttons, silhouette, peplum, ruffle and cuff are not written in left or right; they apply to both sides. Color, pattern and length may differ per side.
+Example: sailor top { kind:"top", length:"hip", collar:{ shape:"sailor", stripe:"#ffffff" }, collar_color:"#22304f", color:"#f5f2ea" }
+Example: double-breasted coat { kind:"outer", length:"calf", collar:"lapel", buttons:{ color:"#3a2a1c", rows:2 }, belt:"#8a6a48", color:"#b8986a" }
+Example: mermaid dress { kind:"dress", neck:"sweetheart", silhouette:"mermaid", length:"ankle", flare:.6, color:"#8a2f4a", fabric:"sequin" }
+Example: joggers { kind:"pants", ease:"loose", cuff:{ shape:"jogger", height:6 }, color:"#8a8f98", fabric:"fleece" }`,
   neckwear: `Neckties, bow ties, scarves, mufflers and kerchiefs. Write kind "neckwear" in garment_make. They are worn together with tops and outerwear.
 spec: { kind:"neckwear", type: necktie | bowtie | scarf | muffler | kerchief (triangular) (required),
   length: hanging length in cm (necktie 20~50, scarf 8~60, muffler 8~65, kerchief 8~24), width: cm (necktie 3~11, bowtie 7~16, scarf 4~14, muffler 8~20), tails: ends hanging in front 0 1 2 (scarf, muffler),
@@ -411,8 +497,8 @@ Example: knitted muffler { kind:"neckwear", type:"muffler", color:"#b5432f", tri
   layers: `Clothes with different left and right, clothes with several layers, and hanbok. Add these to the spec in garment. The other values are in garment.
 spec: { left, right: { values that differ on that side only } (the wearer's left and right; what you leave out follows the shared value). Tops, outerwear and dresses take sleeve shoulder length color pattern trim, skirts length color pattern trim, pants length ease color pattern trim,
   shoulder: on off (off removes the shoulder and sleeve on that side and the neckline runs from the other shoulder to under the arm; both sides off makes a strapless garment; not with neck, collar or open),
-  hem: { left, right, front, back } the hem on each side (values as in length), slit: { side: left right front back, height: cm } (skirt, dress),
-  closure: { shape:"wrap", over: the panel on top, left (default, hanbok) or right, overlap: cm 3~12, tie: { color, length: cm, width: cm } } wraps the front and adds a tie (top, outer; not with open:true or buttons), the hanbok collar only with closure, dongjeong_color: color of the dongjeong strip (hanbok collar only) }
+  hem: { left, right, front, back } the hem on each side (values as in length), slit: { side: left right front back both, height: cm } (skirt, dress),
+  closure: { shape:"wrap", over: the panel on top, left (default, hanbok) or right, overlap: cm 3~12, tie: { color, length: cm, width: cm } } wraps the front and adds a tie. shape "diagonal" is the cheongsam closure (collar none stand high, no overlap or tie, buttons is the color of the knots) (top, outer, dress; not with open:true, and wrap not with buttons), the hanbok collar only with closure, dongjeong_color: color of the dongjeong strip (hanbok collar only) }
 Several layers: { layers: [innermost, …, outermost], gap: mm between layers 1~15 (default 3) }. 2~4 layers, each written as the spec above. Only gap goes outside. It is one item.
 Example: one-shoulder dress { kind:"dress", length:"calf", color:"#6b1f2e", sleeve:"none", right:{ shoulder:"off" }, slit:{ side:"left", height:35 } }
 Example: vest over a shirt { layers:[ { kind:"top", sleeve:"long", collar:"shirt", color:"#ffffff" }, { kind:"outer", sleeve:"none", length:"hip", open:true, color:"#28324a" } ], gap:3 }
@@ -431,13 +517,13 @@ Example: long wine-red gloves { kind:"gloves", type:"full", length:"opera", colo
 Example: winter mittens { kind:"gloves", type:"mitten", color:"#dfe8f2", thickness:3, cuff:{ height:5, color:"#6b1f2e", style:"ribbed" } }`,
   hair: `Hair: write kind "hair" in garment_make. It grows from the scalp, moves with the head, and long hair sways by itself. It is a part for the hair slot, so putting it on with wear hides the original hair, and taking it off with off brings that back. It also works with a hat's hide_hair and in outfits (outfit).
 spec: { kind:"hair", color:"#3a2820" root color, tip_color:"#…" tip color (color if omitted), volume 0~1 (.3), curl 0 straight~1 curly (0), strand lock width in cm 1~6 (3), ends: straight | in curled inward | out flicked outward,
-  part: center | left | right | none no parting | -45~45 degrees (+ is my left), ears: cover | show tuck behind the ears,
+  part: center | left | right | none no parting | -45~45 degrees (+ is my left), ears: cover | show tuck behind the ears | left, right tuck that side only,
   bangs: { style: none | straight blunt | wispy thin | side swept | curtain parted to both sides, length: brow | eye | cheek | chin | cm down from the front hairline (2~24) },
-  side: { length }, back: { length }: chin | neck | shoulder | chest | waist | hip | cm down from ear height (2~70),
-  tie: { style: none | ponytail | twintails | braid | twin_braids | bun | twin_buns, height: low | middle | high, half: true for half-up, length where the tied end reaches (same as back) } }
+  side: { length, left, right }, back: { length }: chin | neck | shoulder | chest | waist | hip | cm down from ear height (2~70),
+  tie: { style: none | ponytail | twintails | braid | twin_braids | bun | twin_buns, height: low | middle | high, half: true for half-up, length where the tied end reaches (same as back) }, layers, shave: help's hair_cut }
 - Give volume, curl, strand, color or tip_color inside bangs, side, back or tie to change only that part.
 - Fully tied hair has no back. To leave the lower hair down, write half:true and back. With tied hair, side is the locks left beside the face; omit it for none. The size of a bun is tie.volume.
-- For very short hair, write side and back in cm (2~8). Buzz cuts, many layers and asymmetric cuts cannot be made.
+- For short hair that shows the ears, write side and back in cm (2~8). Buzz and crew cuts, two-block, one side shaved, layers, wolf cuts and lengths that differ left and right are in help's hair_cut.
 Examples:
 Bob { kind:"hair", color:"#3a2820", bangs:{ style:"straight", length:"brow" }, side:{ length:"chin" }, back:{ length:"chin" }, ends:"in" }
 Long straight { kind:"hair", color:"#2a2024", part:"center", bangs:{ style:"wispy" }, side:{ length:"chest" }, back:{ length:"waist" }, volume:.25 }
@@ -445,12 +531,37 @@ Ponytail { kind:"hair", color:"#6a4430", tip_color:"#a8764c", bangs:{ style:"sid
 - First look at the front, side and back with preview:true. If the scalp shows or hair goes through skin, saved is false and problems gives the reason. warnings are things to look at although it was made (bangs covering the eyes, sinking into the body in some pose, tied hair sinking into a lowered hood). For tied hair, hood_hidden_percent is how much of it disappears from behind when worn with a lowered hood.
 - Fixing: write that hair's item in replace, and write the whole spec again, not only what changed. The item stays the same, so if it is worn it changes at once, in outfits too. Only hair I made can be replaced.
 - If told there are too many faces, raise strand or lower curl or length. It cannot go in avatar_make's garments; wear it after making the avatar. Patterns cannot be painted on it.`,
+  legwear: `Things worn around the legs: leg warmers, gaiters, knee pads. Make them with garment_make and put them on with wear. They do not use the slots of socks, bottoms or shoes, so they go with all of them (they share one slot among themselves, so only one at a time). They sit on the outside of boot shafts, and wide trousers are gathered inside and puff out above and below. Under a skirt the skirt covers them. Socks and stockings that hug the skin are made with socks (see garment). All values are in body_read's part "gear".
+spec: { kind:"legwear", type: warmers | gaiters | puttees (a band wound up the leg) | knee_pads (required), side: both left right, color, pattern, fabric,
+  length: top edge calf knee thigh or m, bottom: bottom edge in cm from the floor 4~25, ease: tight regular loose or cm, trim: color of the top and bottom edges (these four not for knee_pads),
+  slouch: folds 0~1, rib: ribbed knit true false (warmers), fasten: buttons buckles none (gaiters), band: band width cm 4~10 (puttees), style: hard soft sleeve, height: cm above the knee -4~4 (knee_pads), strap_color: color of buttons, buckles and straps (gaiters, knee_pads) }
+Example: slouchy leg warmers { kind:"legwear", type:"warmers", slouch:.6, color:"#c98aa0" }
+Example: leather gaiters { kind:"legwear", type:"gaiters", color:"#5b4a38", fabric:"leather", fasten:"buckles" }
+Example: puttees { kind:"legwear", type:"puttees", color:"#8a8160" }
+Example: knee pads { kind:"legwear", type:"knee_pads", style:"hard" }
+The preview shows the legs standing, sitting, with arms up, walking and kneeling, from four sides.`,
+  hair_cut: `Layered, clipped and asymmetric hair: added to help's hair (kind "hair").
+items: { layers: { count number of layers 2~5 (3), top where the shortest layer ends cheek | same values as back (cheek), face face-framing locks none | same values as top (chin), style: even | wolf wolf cut },
+  shave: { area: all buzz or crew cut | sides two-block undercut | left, right only that side shaved, length cut sides and back in mm 1~15 (4), top top hair in mm (all 2~15, sides 15~90), fade how much shorter toward the bottom 0~1 (.6), height how high it is cut low | middle | high, sweep which way the two-block top is combed forward | back | left | right | center, sideburns none | short | long, hairline: natural | straight squared front line } }
+- layers work only on loose hair and half:true. The shortest layer must be more than 4 cm shorter than side and back. A lighter tip_color makes the layers easier to see.
+- For hair that differs left and right (left is my left), write left and right in side. Without back, the hem slants from one to the other. With tied hair, writing only one leaves a lock on that side only.
+- shave all uses only color and shave. The same length and top with fade:0 is an even buzz cut. sides uses top and sweep instead of bangs, side and back; add tie (height high) to tie the top. left and right comb the hair to the other side, so they do not go with part, half-up, twin styles or curtain. If something does not fit, you get the reason.
+Examples:
+Layered { kind:"hair", color:"#4a3226", tip_color:"#8a6248", bangs:"curtain", back:{ length:"chest" }, layers:{ count:4, top:"cheek", face:"chin" } }
+Wolf cut { kind:"hair", color:"#5a4a46", bangs:"wispy", back:{ length:"shoulder" }, layers:"wolf" }
+Crew cut { kind:"hair", color:"#2a2220", shave:{ area:"all", top:12, length:4, fade:.8 } }
+Two-block { kind:"hair", color:"#2a2220", shave:{ area:"sides", length:6, top:80, sweep:"center" }, volume:.5 }
+Asymmetric bob { kind:"hair", color:"#3a2820", bangs:"side", side:{ left:"chin", right:"chest" }, ends:"in" }
+One side shaved { kind:"hair", color:"#6a4430", bangs:"side", back:{ length:"shoulder" }, shave:{ area:"left", length:3 } }`,
   shoes: `Shoes: one pair is one item, and wearing it puts them on both feet. While wearing them, the basic shoes and the shoes worn before are not shown, and taking them off brings back the basic shoes. Choose a type to make them simply, or write the shapes yourself (shoes_shapes).
 The defaults for each type are in body_read's part "shoes".
-{ kind:"shoes", type: flats | loafers | sneakers | heels | mary janes | oxfords | mules | ankle boots | long boots | combat boots | sandals (required),
-  shaft: shaft height cm 10~40 (boots, high-top sneakers), toe: round almond pointed square (not sandals), heel: { shape: flat wedge block cone stiletto, height: cm from the floor to the heel },
-  sole: thickness of the front sole cm 0.3~4, ease: tight regular loose or cm, color, trim: color around the opening, sole_color, heel_color: heel color (only block, cone, stiletto), laces: lace color (only sneakers, oxfords and boots), buckle: buckle color (adds an ankle strap), bow: ribbon color (on boots it sits at the front near the top of the shaft) }
+{ kind:"shoes", type: flats | loafers | sneakers | heels | mary janes | oxfords | mules | ankle boots | long boots | combat boots | sandals | rain boots | slippers | ice skates | roller skates | namaksin (Korean clogs) | geta (required),
+  shaft: shaft height cm 10~40 (boots, skates, high-top sneakers), toe: round almond pointed square (not sandals or geta), heel: { shape: flat wedge block cone stiletto, height: cm from the floor to the heel },
+  sole: thickness of the front sole cm 0.3~4, ease: tight regular loose or cm, color, trim: color around the opening, sole_color, heel_color: heel color (only block, cone, stiletto), laces: lace color (only sneakers, oxfords, skates and boots, not rain boots), buckle: buckle color (adds an ankle strap), bow: ribbon color (on boots it sits at the front near the top of the shaft) }
 Example: wine-colored ankle boots { kind:"shoes", type:"ankle boots", color:"#6b1f2e", heel:{ shape:"block", height:4.5 }, laces:"#222222" }
+- Under the sole, ice skates have a blade, roller skates four wheels, namaksin and geta two wooden teeth. base: its height cm (ice 3~6, roller 4~7, namaksin 2~7, geta 2~8), base_color: its color. strap: strap color of geta. The toes do not bend, and the avatar stands that much taller. Only the looks: they do not glide. Wooden shoes do not take heel, ease, fabric or buckle.
+Example: roller skates { kind:"shoes", type:"roller skates", color:"#f2e6ee", base_color:"#4aa7c9", laces:"#ffffff" }
+Example: geta { kind:"shoes", type:"geta", strap:"#a5323c", base:5 }
 - Shoe preview: the top row is front, side, back, bottom, and the bottom row is walking, sitting, on tiptoe, dancing. It also measures whether skin pokes through on bodies with large and small feet (poke_percent, up to 2) and the gap to the floor (ground_mm). If saved is false it was not added, so look at problems and fix it. Up to 40,000 triangles for the two shoes together.
 - To paint a pattern on shoes, use the item of the added shoes as clothes_make's base. Only the upper is painted; the sole and ornaments stay (they look brown only in the preview; on shoes whose shapes you wrote, every shape without rigid is painted, the sole too). The width of the picture is the length of the shoe seen from the side.
 - VRM avatars whose foot and calf skin hidden by the original shoes or pants has been removed cannot wear shoes you make, and wear tells you why.`,
@@ -517,6 +628,7 @@ spec: { sex: female | male (required), face: calm clear-cut | soft gentle, hair:
   skin, eye, lip, hairColor, browColor: "#rrggbb", beard: none stubble goatee full (male only), beardColor,
   shape: { name: 0~1 } .5 is average. Body height fat muscle torso legs arms shoulders chest waist belly armThick hand neckLen neckThick hips legThick foot, face head faceWidth faceLen jaw chin cheek ear, eyes eyeSize eyeGap eyeY eyeTilt eyeOpen browY browThick browTilt, nose and mouth noseLen noseWidth noseOut mouthWidth mouthY lips smile,
   top: none tee tank crop long turtle (a hoodie, despite the name) dress, outer: none jacket vest coat robe, bottom: none pants shorts wide skirt longskirt, shoes: none sneakers boots loafers, colors are topColor outerColor bottomColor shoesColor. turtle is worn only without outerwear (outer or a made one), vest comes with its shirt so leave top out (topColor colors the shirt) and it cannot go over dress either, and with dress leave bottom out. Over dress only jacket fits; with coat, robe or a long made outer the skirt pokes out through the front, so wear long with skirt instead of dress,
+  paint: { tattoos, nails, makeup } (help's skin),
   garments: [a garment spec, or the item of clothes made with garment_make] up to four. Basic clothes in the same place are taken off. With a top or a dress the basic outerwear (outer) comes off too, so make the outerwear with kind:"outer" and add it,
   info: { title: name if not given, author: the owner's name if not given, version, contact, use: author only the maker | licensed only people with permission | everyone anyone, profit, share, modify, credit } }
 Example: { sex:"female", face:"soft", hair:"long", hairColor:"#4a2c5a", browColor:"#3a2048", eye:"#5a9a6a", skin:"#f6d3bd", shape:{ height:.6, eyeSize:.6 }, garments:[{ kind:"dress", collar:"shirt", pleats:16, color:"#2f4a6a" }], shoes:"loafers" }
@@ -605,14 +717,14 @@ In scripts, type is the first value: setParticles("fire", { height: 0.25, color:
 - Effects do not appear in the preview or scene_view. After placing, look at the owner's screen with screenshot (help's shot), and if you cannot take one, ask the owner how it looks. For "the fire is too big", "redder" or "less bright", do not make a new one; fix only fx with replace and swap with renew. Fire with only a name rises to 1.6m.`,
 };
 
-export const BODY_MORE = 'Read more with part: garment values for clothes, costume values for suits, capes, armor, neckwear, underwear and swimwear, gear values for overwear, waist, face, wings and bags, hair values for hair, shoes types and values of shoes, foot outline of the foot, accessory places and circumferences for accessories, avatar faces, hair and clothes to choose from, skeleton positions of joints';
+export const BODY_MORE = 'Read more with part: garment values for clothes, costume values for suits, capes, traditional clothes, armor, neckwear, underwear and swimwear, gear values for overwear, waist, face, wings, bags and legwear, ornament values for hair ornaments, hair values for hair, shoes types and values of shoes, foot outline of the foot, accessory places and circumferences for accessories, avatar faces, hair and clothes to choose from, skin values for tattoos, nails and makeup, skeleton positions of joints';
 
 /** GROUPS의 이름 → 설명과, 연 답에 붙이는 말 */
 export const GROUPS = {
   tidy: { about: 'organize the inventory into folders, delete things I made, and restore them' },
   object: { about: 'make and fix models, objects, scripts and notes', note: 'Guessed values and script syntax are refused. Before making an object, read all of help\'s model, object and script (except what you have already read in this conversation).' },
   motion: { about: 'dances and gestures, new motions for the pet' },
-  clothes: { about: 'make clothes, hats, shoes, accessories, hair and avatars' },
+  clothes: { about: 'make clothes, hats, shoes, accessories, hair, tattoos, makeup and avatars' },
   home: { about: 'furnish the house, shape the land, see and return assets on the land, garden', note: 'Only furniture themes in the fixed list work. Do not make up a name; first read help\'s furnish and choose.' },
   see: { about: 'take a screenshot to see the owner, myself and what is on screen now, look at a picture again, show pictures to the owner and save them to the album' },
   sell: { about: 'change next-owner permissions, list on the player market, change prices, stop selling' },

@@ -302,35 +302,33 @@ L은 아바타 자신의 왼쪽. 춤은 120bpm이면 한 박이 0.5초다. 박�
 front만 적으면 되풀이되는 무늬(stripes, checks, dots, noise, gradient, repeat가 있는 층)는 옷 전체에, 한 번 그리는 그림(rect, ellipse, polygon, line)은 앞면에만 들어간다.
 자리: 세로 0이 옷의 맨 위(목), 1이 맨 아래. 가로 .5가 몸의 가운데이고 그림의 너비는 옷의 길이와 같다. 몸통은 바지, 원피스, 긴 외투면 .3~.7, 엉덩이 길이 상의와 원피스의 밑단은 .2~.8, 크롭과 치마는 0~1의 거의 전부다. 무릎 길이나 그보다 짧은 치마, 퍼지는 치마는 0~1보다 넓다. 앞면을 다 덮으려면 0~1을 채우고, 이런 치마에는 box:[-.5,y,2,h]처럼 넓게 적는다. 가슴 그림은 상의면 [.5, .3], 무릎 길이 원피스면 [.5, .17] 둘레이고, 옷이 길수록 더 위에 둔다. 후드의 그림(hood)은 뒤에서 본 모습이다. 가로 .5가 뒤통수의 가운데, 세로 0이 정수리, 1이 목이고 앞자락은 가로 0과 1 쪽이다. 뒤통수의 그림은 box:[.35,.35,.3,.3] 둘레에 둔다. 적지 않으면 front의 바탕과 되풀이되는 무늬가 들어가고, 안감과 끈의 색은 그대로다.
 모양은 본으로 쓴 옷 그대로이고, 원래의 무늬와 주름 그림은 새 무늬로 덮인다. 만든 옷은 주인의 인벤토리에 들어간다. 내 아바타가 입으려면 돌려받은 item으로 wear를 부른다. 주인은 인벤토리에서 옷을 눌러 '입기'로 입는다.
-목걸이, 초커, 팔찌, 발찌, 암밴드, 반지, 벨트, 귀걸이, 안경은 garment_make(kind: accessory)로, 모자와 왕관, 투구, 동물 귀 머리띠는 garment_make(kind: hat)로 짓는다. 날개, 가방, 뿔 같은 장신구는 옷이 아니라 model_make로 만든다. 내 아바타에는 wear에 item과 point(다는 자리)를 적어 달고(위치, 방향, 크기 맞추기는 help의 wear_point), 주인은 인벤토리에서 '착용…'으로 단다.`,
-  garment: `새 모양의 옷. 점프수트와 멜빵바지는 suit, 망토와 판초는 cape, 갑옷은 armor, 넥타이와 목도리는 neckwear, 속옷은 underwear, 수영복은 swimwear, 앞치마, 벨트, 가면, 날개, 가방은 gear, 모자는 hat, 신발은 shoes, 장신구는 jewelry, 머리카락은 hair, 장갑(kind:"gloves")은 gloves를 읽는다. 양말은 맨 아래에 있다. 값의 목록은 body_read의 part "garment"에 있다. 적지 않은 것은 종류에 맞게 정해진다.
+목걸이, 초커, 팔찌, 발찌, 암밴드, 반지, 벨트, 귀걸이, 안경은 garment_make(kind: accessory)로, 모자와 왕관, 투구, 동물 귀 머리띠, 헤드폰, 고글, 뿔, 후광, 면사포는 garment_make(kind: hat)로 짓는다. 내 아바타에는 wear에 item과 point(다는 자리)를 적어 달고(위치, 방향, 크기 맞추기는 help의 wear_point), 주인은 인벤토리에서 '착용…'으로 단다.`,
+  garment: `새 모양의 옷. 점프수트는 suit, 망토는 cape, 기모노는 folk, 갑옷은 armor, 넥타이는 neckwear, 속옷은 underwear, 수영복은 swimwear, 앞치마, 벨트, 가면, 날개, 가방은 gear, 레그워머, 각반은 legwear, 문신과 화장은 skin, 머리핀, 리본은 ornament, 모자는 hat, 히잡 등은 headwear, 신발은 shoes, 장신구는 jewelry, 머리카락은 hair, 장갑(kind:"gloves")은 gloves, 양말은 socks를 읽는다. 값은 body_read의 "garment"에 있다. 안 적으면 종류에 맞춘다.
 spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants 바지 (꼭 적는다),
   length: 밑단이 오는 곳(crop waist hip thigh knee calf ankle, 또는 바닥에서 잰 높이 m. 상의는 10 이상이면 어깨목에서 잰 cm), ease: 품(tight regular loose oversize, 또는 cm),
   sleeve: { length: none cap short elbow long 또는 0~2(1은 팔꿈치, 2는 손목), ease: cm, flare: 끝이 벌어지는 cm, curve: 아래쪽이 처지는 배래 0~1 }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt hanbok, height: cm }, open: 앞이 트임(겉옷), waist: 허리를 조이는 정도 0~1, waistline: natural high low(원피스), 치마는 natural chest(가슴 위에서 시작),
   pleats: 주름 수만 적거나 { count: 0~40, depth: cm, shape: knife box soft }(치마, 원피스), flare: 아래로 퍼지는 정도 0~1,
-  color, pattern: { kind: plain stripes pinstripe check dots gradient, color, size: cm(gradient에는 쓰지 않는다) }, trim: 깃과 소매 끝, 밑단의 색, collar_color, buttons: 단추 색, belt: 허리띠 색,
-  fabric: 옷감 knit denim leather satin velvet tweed(양말, 장갑, 신발, 천 모자에도 쓴다),
+  color, pattern: { kind: plain stripes pinstripe check dots gradient floral argyle houndstooth camouflage, color, size: 무늬 하나의 너비 cm(gradient에는 쓰지 않는다) }, trim: 깃과 소매 끝, 밑단의 색, collar_color, buttons: 단추 색, belt: 허리띠 색,
+  fabric: 옷감 knit denim leather satin velvet tweed padding(패딩) quilted(누빔) fur fleece corduroy lace(비치지 않는다) sequin(양말, 장갑, 신발, 천 모자에도 쓴다),
   hood: 후드(top, outer, dress만). hood를 읽는다 }
 주머니, 지퍼, 재킷 깃, 퍼프 소매, 층층 치마는 trims를 읽는다.
+홀터넥과 하트 목선, 세일러와 둥근 깃, 더블 단추, 머메이드와 벌룬 치마, 페플럼, 러플, 조거는 cuts를 읽는다.
 좌우가 다른 옷, 어깨 없는 옷, 트임, 여러 겹의 옷(layers), 여밈과 고름, 한복은 layers를 읽는다.
 예: 주름치마 { kind:"skirt", length:"knee", pleats:{ count:24, shape:"knife" }, color:"#28324a", belt:"#c9a86a" }
 예: 셔츠 { kind:"top", sleeve:"long", collar:"shirt", ease:"loose", color:"#dfe8f2", buttons:"#ffffff" }
 예: 긴 외투 { kind:"outer", length:"calf", collar:"shirt", ease:"loose", color:"#8a6a48", buttons:"#221a14" }
 - 옷은 입는 몸에 맞게 늘어나고, 가린 살은 숨겨진다.
-- 미리보기: 윗줄은 앞, 아랫줄은 뒤, 왼쪽부터 서기, 앉기, 팔 들기, 걷기다. 원피스와 치마는 다섯째 칸에 무릎 꿇기의 앞뒤, 여섯째 칸에 그 옆(위 기도, 아래 큰절), 일곱째 칸에 소파(sofa)의 앞과 옆이 더 있다.  poke_percent는 살이 뚫고 나온 정도이고 1.2를 넘으면 넣지 않는다(kneel은 알리기만). spike_cm는 걸을 때 천이 뾰족하게 튀어나온 길이이고 4를 넘으면 넣지 않는다. 품이나 길이를 바꾼다(살이 뚫으면 늘리고, 4.8cm보다 크면 줄인다). 발목까지 오는 치마가 걸을 때 뚫리면 품이 아니라 flare를 .4로, 넓은 소매가 튀어나오면 sleeve의 flare를 줄인다.
-- 원피스와 치마의 crush_percent는 천이 눌리고(squashed) 늘고(stretched) 뒤집힌(folded) 넓이다. kneel에는 바닥 밑에 묻힌 넓이(under_floor)와 천을 꿰뚫은 정강이 수(legs_through)도 있다. 지나치면 warnings로 알리지만 저장은 된다. 앉으면 squashed가 50까지는 보통이다.
+- 미리보기: 윗줄은 앞, 아랫줄은 뒤, 왼쪽부터 서기, 앉기, 팔 들기, 걷기다. 원피스와 치마는 다섯째 칸에 무릎 꿇기의 앞뒤, 여섯째 칸에 그 옆(위 기도, 아래 큰절), 일곱째 칸에 소파(sofa)의 앞과 옆이 더 있다. poke_percent는 살이 뚫고 나온 정도이고 1.2를, spike_cm는 걸을 때 천이 튀어나온 길이이고 4를 넘으면 넣지 않는다(kneel은 알리기만). 품이나 길이를 바꾼다(살이 뚫으면 늘리고, 4.8cm보다 크면 줄인다). 발목까지 오는 치마가 걸을 때 뚫리면 품이 아니라 flare를 .4로, 넓은 소매가 튀어나오면 sleeve의 flare를 줄인다.
+- 원피스와 치마의 crush_percent는 천이 눌리고(squashed) 늘고(stretched) 뒤집힌(folded) 넓이다. kneel에는 바닥 밑에 묻힌 넓이(under_floor)와 천을 꿰뚫은 정강이 수(legs_through)도 있다. 지나치면 warnings로 알리지만 저장은 된다. 앉으면 squashed 50까지는 보통이다.
 - 무릎 꿇어도 무릎을 덮으려면 length를 .45 이하로 한다.
 - 넓은 소매 끝은 앉을 때 무릎에 닿는다. 앉아도 다리를 가리는 치마는 knee보다 길다.
-- 가슴 그림처럼 자리가 있는 그림은 넣은 옷의 item을 clothes_make의 base로 써서 칠한다. 원래 색은 덮인다.
-- 양말 { kind:"socks", length: ankle crew calf knee thigh tights(허리까지 한 벌), side: both left right, toe: closed open(발가락이 나옴) stirrup(발가락과 뒤꿈치가 나옴), thickness: mm 0.3~4, opacity: 0.2~1(1보다 작으면 비침), cuff: { height: cm, color, style: plain ribbed folded lace }, color, heel_color, toe_color, pattern }. 미리보기 윗줄은 앞, 옆, 뒤, 발바닥, 발, 아랫줄은 온몸, 걷기, 앉기, 무릎 꿇기, 발끝 들기다.
-예: 줄무늬 양말 { kind:"socks", length:"crew", color:"#ffffff", pattern:{ kind:"stripes", color:"#28324a", size:1.5 }, cuff:{ height:3, style:"ribbed" } }
-예: 비치는 스타킹 { kind:"socks", length:"tights", color:"#111111", opacity:.5, thickness:.3 }`,
+- 가슴 그림처럼 자리가 있는 그림은 옷의 item을 clothes_make의 base로 써서 칠한다. 원래 색은 덮인다.`,
   hood: `후드. garment_make의 top, outer, dress에 함께 적는다. 다른 값은 garment를 읽는다.
 hood: { state: down 내린다(기본) | up 쓴다, fit: regular loose deep(얼굴 앞으로 깊게), lining: 안감 색, drawstring: 끈의 색, ears: none cat bear bunny }
 예: 고양이 귀 후드티 { kind:"top", length:"hip", sleeve:"long", ease:"loose", color:"#2b2b33", hood:{ state:"up", fit:"loose", lining:"#d8a0b0", drawstring:"#ffffff", ears:"cat" } }
 - 쓴 모습과 내린 모습이 옷 한 벌에 함께 들어간다. state는 처음 입을 때의 모습일 뿐이고, 입은 뒤에는 wear에 hood: "up"이나 "down"을 적어 바꾼다. 다시 짓지 않는다. neck은 round나 v이고 depth 6, width 2까지. collar와 함께 쓰지 않는다. 쓰면 후드 안에 든 머리카락과 head의 모자가 숨고, 내리면 돌아온다. 미리보기는 옷의 그림 다음에 위 두 줄이 쓴 모습, 아래 두 줄이 내린 모습이고 저마다 앞, 옆, 뒤, 위, 숙이기 / 젖히기, 왼쪽, 오른쪽, 걷기, 앉기다. facts의 hood에 살의 poke_percent(1.2까지), 머리카락의 hair_poke_percent(2까지), gap_mm이 있다.
 - left, right, shoulder, hem, slit, layers, closure, sleeve의 curve, 10 이상의 length와는 함께 쓰지 않는다.`,
-  hat: `머리에 저절로 맞는 모자. garment_make의 kind: "hat"으로 짓고 wear에 item만 적어 쓴다. 크기와 자리는 쓰는 사람의 머리에서 재므로 point, offset, scale을 적지 않는다. 값의 범위와 기본값은 body_read의 part "garment"의 hat에 있다.
+  hat: `머리에 저절로 맞는 모자. garment_make의 kind: "hat"으로 짓고 wear에 item만 적어 쓴다. 크기와 자리는 쓰는 사람의 머리에서 재므로 point, offset, scale을 적지 않는다. 값의 범위와 기본값은 body_read의 part "hat"에 있다. 두건, 터번, 산타 모자, 카우보이모자, 페도라, 헤드폰, 고글, 뿔, 후광, 면사포, 히잡, 오토바이 헬멧은 headwear를 읽는다.
 spec: { kind:"hat", type: beanie 비니 | beret 베레모 | cap 야구 모자 | bucket 벙거지 | brimmed 챙이 둥글게 둘린 모자 | witch 마녀 모자 | tophat 실크해트 | gat 갓 | helmet 금속 투구 | crown 왕관 | ears 동물 귀 머리띠 (꼭 적는다),
   fit: tight regular loose, depth: 이마에서 모자 끝의 자리(high normal low. low도 눈을 가리지 않는다), tilt: 좌우 기울기 -20~20도(+이면 왼쪽이 내려간다), crown: 정수리 위로 솟는 높이 cm 0~20(종류마다 다르다. crown은 왕관의 높이, ears는 귀의 길이),
   brim: { width: cm 1~18, curve: -1~1(+ 아래로, - 위로) }(챙이 있는 모자만), backward: true면 cap의 챙이 뒤로, thickness: 천의 두께 mm 0.5~8,
@@ -344,10 +342,34 @@ spec: { kind:"hat", type: beanie 비니 | beret 베레모 | cap 야구 모자 | 
 - 그림 넣기: 지은 모자의 item을 clothes_make의 base로 쓴다. front가 앞의 반(챙의 앞쪽도), back이 뒤의 반이고 sleeves는 없다. 가로 .5가 이마의 가운데, 세로 0이 정수리, 1이 모자 끝, 1보다 크면 챙이다. 로고는 box:[.4,.6,.2,.2] 둘레에 둔다. 챙과 띠, 방울의 색도 덮인다.
 예: 마녀 모자 { kind:"hat", type:"witch", color:"#2a2233", band:"#7a4fa3" }
 예: 여우 귀 { kind:"hat", type:"ears", ears:"fox", color:"#c0632c" }
-- crown과 ears는 머리카락을 숨기지 않는다. 뿔처럼 여기 없는 모양은 model_make로 만들어 wear의 point "skull"에 단다.`,
+- crown과 ears는 머리카락을 숨기지 않는다. hat과 headwear에 없는 모양은 model_make로 만들어 wear의 point "skull"에 단다.`,
+  socks: `garment_make로 짓는 양말과 스타킹. 옷감(fabric)은 garment와 같다.
+양말 { kind:"socks", length: ankle crew calf knee thigh tights(허리까지 한 벌), side: both left right, toe: closed open(발가락이 나옴) stirrup(발가락과 뒤꿈치가 나옴), thickness: mm 0.3~4, opacity: 0.2~1(1보다 작으면 비침), cuff: { height: cm, color, style: plain ribbed folded lace }, color, heel_color, toe_color, pattern }. 미리보기 윗줄은 앞, 옆, 뒤, 발바닥, 발, 아랫줄은 온몸, 걷기, 앉기, 무릎 꿇기, 발끝 들기다.
+예: 줄무늬 양말 { kind:"socks", length:"crew", color:"#ffffff", pattern:{ kind:"stripes", color:"#28324a", size:1.5 }, cuff:{ height:3, style:"ribbed" } }
+예: 비치는 스타킹 { kind:"socks", length:"tights", color:"#111111", opacity:.5, thickness:.3 }`,
+  headwear: `머리에 쓰거나 다는 것 열두 가지. hat처럼 garment_make의 kind: "hat"으로 짓고 wear에 item만 적는다. 값의 범위와 기본값은 body_read의 part "hat"에 있다. 모자와 자리가 같아 한 번에 하나만 쓴다.
+- 머리를 감싸는 것(hat의 fit, depth, tilt, crown, thickness, hair, pattern, fabric도 쓴다): bandana 두건 { tails: 매듭 끝의 길이 cm 4~18, band: 가장자리의 색 } | turban 터번 { jewel: 보석의 색, band: 보석 테 } | santa 산타 모자 { crown: 높이 14~36, droop: 늘어진 정도 0~1, side: left right, band: 털 단, pompom } | cowboy, fedora { brim: { width, curve }, band: 띠 }(cowboy의 curve는 -이면 챙의 옆이 말려 올라간다)
+- 저마다의 항목만 쓰는 것(아래에 적은 것과 color, hair): headphones { size: 귀 덮개 cm 6.5~10, mic: true면 마이크, band: 쿠션, trim: 바깥 판 } | goggles { worn: forehead 이마에 올린다(기본), eyes 눈에 쓴다, style: ski round, lens: 렌즈의 색, band: 끈 } | horns { horn: demon bull ram dragon unicorn deer, crown: 길이 cm 4~32, band: 끝의 색 } | halo { crown: 정수리에서 뜬 높이 cm 3~18, radius: cm 5~14, glow: 빛나는 정도 0~1, tilt } | veil 면사포 { length: cm 30~75, sheer: 비치는 정도 .3~.85, face: true면 얼굴 앞에도, band: 진주 빗, trim: 레이스 단 } | hijab { length: 턱 밑으로 cm 12~22, band: 이마에 보이는 속모자, fabric, pattern } | motorcycle { visor: { state: open closed none, color }, band: 줄무늬 }
+예: 붉은 두건 { kind:"hat", type:"bandana", color:"#a8323c", pattern:{ kind:"dots", color:"#ffffff" } }
+예: 보석을 단 터번 { kind:"hat", type:"turban", color:"#7a2f3c", jewel:"#2f9f6b" }
+예: 산타 모자 { kind:"hat", type:"santa", droop:.9, side:"left" }
+예: 카우보이모자 { kind:"hat", type:"cowboy", color:"#8a5a34", brim:{ width:10, curve:-.8 } }
+예: 페도라 { kind:"hat", type:"fedora", color:"#4a4540", band:"#1f1b1c", tilt:6 }
+예: 마이크가 달린 헤드폰 { kind:"hat", type:"headphones", color:"#f2f2f4", trim:"#d8345f", mic:true }
+예: 이마에 올린 비행사 고글 { kind:"hat", type:"goggles", style:"round", color:"#b08a4a", band:"#5a3a24" }
+예: 숫양 뿔 { kind:"hat", type:"horns", horn:"ram", crown:14 }
+예: 후광 { kind:"hat", type:"halo", color:"#ffe08a", crown:7, glow:1 }
+예: 얼굴까지 내린 면사포 { kind:"hat", type:"veil", length:60, face:true }
+예: 새틴 히잡 { kind:"hat", type:"hijab", color:"#5d6f83", fabric:"satin", band:"#f0ece2" }
+예: 얼굴 가리개를 닫은 헬멧 { kind:"hat", type:"motorcycle", color:"#c9ced6", band:"#c0392b", visor:{ state:"closed", color:"#2a3a52" } }
+- 머리카락: headphones, goggles, horns, halo, veil은 머리카락을 그대로 두고 닿는 곳만 눌러 준다(기본 show). bandana, turban, santa, cowboy, fedora는 안에 든 것만 숨긴다(auto). hijab과 motorcycle은 긴 머리까지 모두 숨기므로 hair를 적지 않는다.
+- 눈: worn: "eyes"인 고글과 visor가 closed인 헬멧은 눈을 가리는 것이 본디 모습이라 막지 않고 meant_to_cover_eyes로 알린다. 나머지는 눈을 가리면 넣지 않는다. hidden_eyes_percent는 가려진 눈의 비율이다.
+- veil과 hijab은 어깨와 입은 옷의 겉에 저절로 얹히고, 고개를 돌리면 목에서 비틀린다. hijab은 안경다리와 귀걸이를 비켜 간다. 비치는 천은 veil에만 있다.
+- 히잡과 터번은 신앙과 문화의 뜻으로 쓰는 사람이 많다. 이름을 그대로 부르고, 우스갯거리나 분장처럼 말하지 않는다. 주인이 바라는 색과 천을 묻고 그대로 짓는다.
+- clothes_make의 그림은 머리를 감싸는 다섯 가지와 hijab에만 넣는다. 나머지는 여기서 색을 바꿔 다시 짓는다.`,
   suit: `위아래가 이어진 한 벌 옷. garment_make에 kind "suit"을 적는다. 원피스 자리에 입는다.
 spec: { kind:"suit", type: jumpsuit 점프수트 | overalls 멜빵바지 | romper 짧은 소매와 반바지 | bodysuit 몸에 붙는 한 벌 (꼭 적는다),
-  length: 바지 밑단(thigh knee calf ankle 또는 높이 m), ease: 품, flare: 바지가 퍼지는 정도 0~1, color, pattern, trim, belt, buttons, fabric: garment와 같다,
+  length: 바지 밑단(thigh knee calf ankle 또는 높이 m), ease: 품, flare: 바지가 퍼지는 정도 0~1, color, pattern, trim, belt, buttons, fabric: garment와 같다, cuff: 발목을 조인 단(cuts),
   sleeve, neck, collar, collar_color, waist: 상의와 같다(overalls에는 쓰지 않는다),
   bib_width: 가슴판 너비 cm 12~26, strap_width: 어깨끈 너비 cm 2~6, buckle_color(셋 다 overalls만. overalls에는 buttons를 쓰지 않는다) }
 예: 점프수트 { kind:"suit", type:"jumpsuit", color:"#4a5a48", belt:"#2b2118", buttons:"#d8c9a0" }
@@ -362,6 +384,21 @@ spec: { kind:"cape", type: cape 등 뒤로 늘어뜨리는 망토(기본) | shaw
 예: 많이 날리는 긴 망토 { kind:"cape", color:"#1f2a4a", lining:"#8fa6d9", flare:0.6, sway:0.8 }
 - 서 있을 때는 sway와 상관없이 거의 멈춰 있고, 걷거나 뛰거나 돌면 속도에 맞춰 날린다. length가 waist나 hip이면 늘어지는 자락이 없어 sway를 적지 않는다. 이미 지은 망토는 다시 짓지 말고 입은 채로 wear에 sway만 적는다(help의 wear).
 - 갑옷이나 두꺼운 옷 위에 걸치면 ease를 loose나 4 이상으로 늘린다.`,
+  folk: `전통 의상: 기모노, 유카타, 하카마, 치파오, 사리, 킬트. garment_make에 kind "folk"를 적는다. hakama와 kilt는 하의, 나머지는 원피스 자리에 한 벌로 입는다. 한복은 layers를 읽는다.
+spec: { kind:"folk", type: kimono | yukata | hakama | cheongsam 치파오 | sari | kilt (꼭 적는다), length: knee calf ankle 또는 높이 m(kilt는 thigh~calf), color, pattern, fabric: garment와 같다,
+  over: 위로 오는 자락, sari는 자락을 넘기는 어깨 left(기본) right(hakama에는 쓰지 않는다), ease: 품(kimono yukata cheongsam), trim: 가장자리의 색(kimono yukata cheongsam),
+  kimono와 yukata: sleeve_depth: 늘어진 네모 소매 cm(kimono 20~95, 후리소데는 80 이상. yukata 20~60), obi: { color, pattern, fabric, cord: 끈의 색, width: cm 8~18, bow: bow flat none }, collar_color, inner_color: 속깃(kimono만),
+  cheongsam: sleeve: none cap short elbow long, collar: none stand high, slit: 양옆 트임 cm, knot_color: 매듭 단추, hakama와 kilt: pleats: 주름 수(4~9, 12~36), band_color: 허리끈, kilt: sporran: 앞주머니의 색,
+  sari: sleeve, blouse_color: 윗옷, border: { color, width: cm 2~12 }, pallu: 등 뒤로 내려오는 곳 hip thigh knee calf }
+예: 꽃무늬 후리소데 { kind:"folk", type:"kimono", color:"#7a2f4a", pattern:{ kind:"floral", color:"#e8b9c8", size:9 }, sleeve_depth:85, obi:{ color:"#e0c48a", cord:"#a3303f", bow:"flat" } }
+예: 줄무늬 유카타 { kind:"folk", type:"yukata", color:"#27406b", pattern:{ kind:"stripes", color:"#e8eef5", size:3 }, collar_color:"#27406b", obi:"#d9b25f" }
+예: 윗옷과 하카마 { layers:[{ kind:"top", sleeve:{ length:"long", flare:6 }, collar:"hanbok", closure:{ shape:"wrap" }, color:"#f4f2ec" }, { kind:"folk", type:"hakama", color:"#7a1f2b" }], gap:4 }
+예: 새틴 치파오 { kind:"folk", type:"cheongsam", color:"#a3202e", trim:"#d9b25f", fabric:"satin" }
+예: 사리 { kind:"folk", type:"sari", color:"#b0305c", blouse_color:"#2f6b5a", border:{ color:"#d9b25f", width:8 } }
+예: 스포란을 단 킬트 { kind:"folk", type:"kilt", color:"#8a1f2b", pattern:{ kind:"check", color:"#17324a", size:7 }, sporran:"#e8e2d6" }
+- 기모노에서 오른쪽 자락이 위인 것은 수의다. 주인이 분명히 시킬 때만 over:"right"로 한다.
+- 오비의 매듭은 등에 있어 가방이나 날개와 겹친다. 함께 입으려면 obi에 bow:"none"을 적는다. 머리 장식과 신발은 따로 짓는다.
+- hakama는 혼자 지어 다른 상의와 입거나, 위의 예처럼 layers로 윗옷과 함께 짓는다. layers에는 folk 가운데 hakama와 kilt만 넣는다.`,
   armor: `갑옷. garment_make에 kind "armor"를 적는다. 밑옷과 판을 한 벌로 지어 원피스 자리에 입는다. 판은 뼈를 따라 움직인다.
 spec: { kind:"armor", type: plate 판금 | chain 사슬 | leather 가죽 | samurai 끈으로 엮은 판 | scifi 빛나는 줄의 전투복 (꼭 적는다),
   chest: { ridge: 가슴 가운데가 솟은 정도 0~1, emblem: none cross star sun diamond }, shoulders: { size: none small regular large, plates: 1~5 }, arms: 팔의 판 true나 false, legs: 다리의 판 true나 false, skirt: { plates: 허리 아래 판의 줄 수 0~5 },
@@ -373,7 +410,7 @@ spec: { kind:"armor", type: plate 판금 | chain 사슬 | leather 가죽 | samur
   underwear: `속옷. garment_make에 kind "underwear"를 적는다. 위아래를 맞추려면 둘을 따로 짓는다.
 spec: { kind:"underwear", type: bra | camisole (상의 자리) | briefs | boxers (하의 자리) (꼭 적는다),
   strap_width 어깨끈 너비 cm(1~4. bra, camisole), length: crop | waist | hip (camisole), rise: low | regular | high (briefs, boxers), leg 가랑이 길이 cm(3~14. boxers),
-  color, trim 가장자리 색, pattern, fabric }
+  color, trim 가장자리 색, pattern, fabric(lace는 안 된다) }
 예: 브라 { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
 예: 체크 사각팬티 { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 상의나 하의 자리를 쓰므로 같은 자리의 옷과 함께 입지 못하고, 입으면 바뀐다. 겉옷(outer)은 위에 입을 수 있다. 비치거나 더 작게 지을 수는 없다. 주인이 그렇게 해 달라고 하면 안 된다고 말한다.`,
@@ -383,19 +420,55 @@ spec: { kind:"swimwear", type: onepiece 원피스 수영복(원피스 자리) | 
 예: 원피스 수영복 { kind:"swimwear", type:"onepiece", color:"#1f3a5a", trim:"#ffffff" }
 예: 래시가드 { kind:"swimwear", type:"rashguard", color:"#2b2f3a", trim:"#3fb0c9" }
 비치거나 더 작게 지을 수는 없다. 주인이 그렇게 해 달라고 하면 안 된다고 말한다.`,
-  gear: `옷 위에 걸치는 것: 앞치마와 조끼(over), 허리(waist), 얼굴(mask), 날개와 꼬리(wings), 가방(bag). garment_make로 짓고 wear로 입는다. 옷의 자리를 쓰지 않아 상의, 하의, 겉옷, 모자와 함께 입고, 그때 입은 옷의 겉에 저절로 얹힌다. wings와 bag은 자리가 같아 하나만 된다. 값의 목록은 body_read의 part "gear"에 있다.
+  gear: `옷 위에 걸치는 것: 앞치마와 조끼(over), 허리(waist), 얼굴(mask), 날개와 꼬리(wings), 가방(bag). garment_make로 짓고 wear로 입는다. 옷의 자리를 쓰지 않아 상의, 하의, 겉옷, 모자와 함께 입고, 그때 입은 옷의 겉에 저절로 얹힌다. wings와 bag은 자리가 같아 하나만 된다(hip 가방만 허리 자리라 날개와 되고 벨트와는 안 된다). 값의 목록은 body_read의 part "gear"에 있다.
 over: { kind:"over", type: apron 앞치마 | vest 조끼 | harness 가죽끈 하네스 | tactical 전술 조끼, length: thigh knee calf(apron), waist hip(vest), bib: false면 허리 앞치마, pocket, width: 끈 cm(harness), pouches: 0~4(tactical), buttons(vest), strap_color, trim }
 waist: { kind:"waist", type: belt 벨트 | obi 오비 | corset 코르셋 | tools 공구 벨트, width: cm(belt 2~9, obi 8~18, corset 12~24, tools 3~7), height: 허리선에서 위로 cm(-8~8), buckle: 버클이나 끈의 색, bow: bow flat none(obi), lacing: front back(corset), pouches: 0~4(belt, tools), trim }
 mask: { kind:"mask", type: cloth 천 마스크 | half 눈가면 | full 얼굴 가면 | fox 여우 가면 | patch 안대 | veil 입을 가리는 베일, side: left right(patch), length: cm 6~18(veil), marks: 무늬의 색(full, fox), strap_color, trim }
-wings: { kind:"wings", type: angel | dragon | butterfly | "cat tail" | "fox tail" | "dragon tail", size: .5~1.5, spread: 편 정도 0~1, tail: true면 꼬리도(dragon), tip_color }. 저절로 퍼덕이고 흔들린다. 나는 능력과는 상관없다
-bag: { kind:"bag", type: backpack 배낭 | crossbody 크로스백, size: .7~1.4, side: left right(crossbody), pocket(backpack), strap_color }. 보이기만 하고 물건을 담지는 않는다
+wings: { kind:"wings", type: angel | dragon | butterfly | fairy 비치는 요정 날개 | bat 박쥐 | mechanical 기계 | "cat tail" | "fox tail" | "dragon tail" | "rabbit tail" | "wolf tail", size: .5~1.5, spread: 편 정도 0~1, tail: true면 꼬리도(dragon), sheer: 막의 비침 0~1(fairy), glow: 빛나는 줄의 색이나 none(mechanical), tip_color }. 저절로 퍼덕이고 흔들린다. 나는 능력과는 상관없다
+bag: { kind:"bag", type: backpack 배낭 | crossbody 크로스백 | messenger 메신저백 | shoulder 숄더백 | hip 힙색 | handbag 핸드백 | tote 토트백, size: .7~1.4, side: left right(메는 쪽, 드는 손), carry: hand elbow(handbag, tote) shoulder(tote), place: front back side(hip), strap_length: 손잡이 cm(handbag 5~20, tote 5~25)나 늘일 끈 cm(messenger, shoulder, 어깨에 멘 tote -8~10), pocket(backpack, messenger, hip, tote), strap_color, buckle: 쇠 색 }. 보이기만 하고 물건을 담지는 않는다. 손에 든 가방은 늘 아래로 늘어지고, 앉으면 허벅지나 발 옆에 세워지고, 그 손에 다른 물건을 들면 반대쪽 손으로 옮겨진다
 모두 color를 쓰고, wings가 아니면 pattern과 fabric도 쓴다.
 예: 앞치마 { kind:"over", type:"apron", color:"#c9574a", trim:"#ffffff" }
 예: 오비 { kind:"waist", type:"obi", color:"#a3303f", buckle:"#e0c060" }
 예: 여우 가면 { kind:"mask", type:"fox" }
 예: 용의 날개와 꼬리 { kind:"wings", type:"dragon", tail:true, color:"#5a2430" }
 예: 가죽 배낭 { kind:"bag", type:"backpack", color:"#7a4f30", fabric:"leather" }
+예: 팔꿈치에 건 가죽 핸드백 { kind:"bag", type:"handbag", color:"#b5452f", strap_color:"#7a2a1c", fabric:"leather", carry:"elbow" }
+예: 체크 토트백 { kind:"bag", type:"tote", pattern:"check", strap_length:15 }
+예: 뒤로 멘 힙색 { kind:"bag", type:"hip", place:"back", color:"#d0562f", buckle:"#222222" }
+예: 요정 날개 { kind:"wings", type:"fairy", color:"#bfeaff", tip_color:"#d79bff", sheer:.6 }
+예: 기계 날개 { kind:"wings", type:"mechanical", glow:"#ff8a3c", spread:.8 }
 - 얼굴 장식의 미리보기는 앞, 비스듬히, 옆, 뒤 / 입 벌리기, 웃기, 화내기, 고개 숙이기다. hidden_eyes_percent는 가려진 눈의 넓이다.`,
+  skin: `피부에 그리는 것: 문신, 네일, 화장. garment_make에 kind "skin"을 적고 tattoos, nails, makeup 가운데 쓸 것만 적는다. 옷이 아니라서 옷차림은 바뀌지 않는다. 값과 기본값, 자리마다의 크기는 body_read의 part "skin"에 있다.
+spec: { kind:"skin", tattoos: [여섯 개까지], nails: { … }, makeup: { … } }
+tattoos: { motif: rose butterfly dragon snake swallow lotus feather anchor star moon heart tribal, 띠 tribal_band vine_band wave_band chain_band,
+  place: shoulder upper_arm forearm(바깥쪽) inner_forearm wrist hand(손등) neck(목 옆) nape(뒷목) back(등 위쪽) thigh calf ankle, side: left right both(nape와 back에는 적지 않는다), size: cm, angle: 도, shift: -1~1(+가 위쪽), color: 선, fill: 채우는 색(적지 않으면 선만), strength }. 띠는 upper_arm forearm wrist thigh calf ankle에만 두른다
+nails: { color, colors: 엄지부터 다섯 색, tip: 끝만 칠하는 색(프렌치), finish: gloss matte glitter, toes: 발톱 색(여성의 몸만) }
+makeup: { shadow: { color, outer: 눈꼬리 쪽 색, style: soft smoky halo, shimmer, strength }, liner: { style: natural cat puppy bold, length: 꼬리 0~1, under: 눈 아래에도, color }, lashes: { volume, color }, blush: { color, place: cheeks apples under_eye nose, strength },
+  lips: { color, finish: matte gloss, blend: full gradient line, strength }, freckles: { color, strength }, glitter: 눈 밑 반짝이 { color, strength }, moles: [{ place: under_eye cheek nose lip chin forehead, side: left right }] 네 개까지, art: { design: hearts stars stripes dots whiskers butterfly, color, side } }. {}만 적어도 기본값으로 그린다
+예: { kind:"skin", tattoos:[{ motif:"rose", place:"upper_arm", fill:"#b03040" }, { motif:"tribal_band", place:"forearm", side:"right" }] }
+예: { kind:"skin", nails:{ color:"#f2c8c0", tip:"#ffffff", toes:"#c02040" } }
+예: { kind:"skin", makeup:{ shadow:{ color:"#a0605a", outer:"#4a2030", style:"smoky" }, liner:{ style:"cat" }, lashes:{}, blush:{ strength:.3 }, lips:{ color:"#b23a48", finish:"gloss", blend:"gradient" }, moles:[{ place:"lip", side:"left" }] } }
+- 지으면 주인의 인벤토리에 의상(type outfit, items에서 skin: true)으로 들어간다. 내 몸에는 wear에 그 item을 적어 그리고, off를 더하면 전의 피부로 돌아간다. 주인의 얼굴과 몸에는 내가 그릴 수 없다. 주인이 인벤토리에서 눌러 입거나 외형 편집의 화장·문신 탭에서 고른다고 알린다.
+- 입으면 전의 피부 그림이 통째로 바뀐다. 문신에 화장을 더하려면 한 spec에 모두 적는다. 고칠 때는 replace에 내가 만든 그 item을 적고 spec 전체를 다시 적는다.
+- 미리보기는 적은 것만 그린다. 화장은 앞, 양옆, 눈 감기. 네일은 두 손과 발. 문신은 온몸 네 쪽과 하나씩 가까이. warnings에 속옷에 가린 문신이 나온다. back은 등이 트인 옷에서, 팔과 다리는 짧은 옷에서 보인다.
+- 아이라인 natural은 거의 티 나지 않는다. 뚜렷하게 해 달라면 cat이나 bold에 lashes를 함께 쓴다. 어두운 피부에는 밝은 fill이나 진한 color가 잘 보인다.
+- 그림 파일, 글자, 이름, 로고를 새기는 문신은 만들 수 없다. 남에게 보이는 그림은 검토가 필요해서 정해진 문양만 된다. 가슴, 골반, 엉덩이에는 자리가 없다.
+- VRM 아바타를 입은 동안에는 그릴 수 없다. 새 VRM 아바타에 넣으려면 avatar_make의 paint에 { tattoos, nails, makeup }을 적는다(파일에 굳어 나중에 지우지 못한다).`,
+  ornament: `머리카락의 겉에 얹는 머리 장식: 머리핀, 리본, 머리띠, 화관, 티아라, 비녀, 댕기, 족두리. garment_make에 kind "ornament"를 적어 짓고 wear에 item만 적어 단다. 제 자리가 있어 모자, 귀걸이와 함께 달고, 한 번에 하나만 된다. 지금 머리 모양에 저절로 맞고 머리를 바꾸면 다시 맞으므로 point, offset, scale은 적지 않는다. 범위와 기본값은 body_read의 part "ornament"에 있다.
+spec: { kind:"ornament", type: hairpin 머리핀 | ribbon 리본 | headband 머리띠 | flower_crown 화관 | tiara 티아라 | binyeo 비녀 | daenggi 댕기 | jokduri 족두리 (꼭 적는다), color, accent: 둘째 색(보석, 꽃술, 진주, 화관의 잎, 금박, 구슬),
+  place: 자리. hairpin은 left right both back top, ribbon은 tie 묶은 자리(기본) end 땋은 끝 left right both back top. 아바타의 왼쪽이 left, style: hairpin은 bar flower star heart butterfly pearl, headband는 plain padded knot pearl, binyeo는 ball plum leaf,
+  size: 너비 cm(hairpin 2~9, ribbon 4~24) 또는 꽃의 지름(flower_crown 1.5~5), count: 핀의 수 1~5(bar, pearl이 아니면 한쪽의 count×size가 25까지), 꽃의 수 5~24, 티아라의 끝 3~9, length: cm(ribbon의 끈 0~14, binyeo 10~24, daenggi 12~45), width: cm(headband .5~6, daenggi 3~8), height: cm(tiara 2~8, jokduri 3~7),
+  colors: 꽃의 색 1~4개(flower_crown), half: true면 꽃을 앞쪽에만(flower_crown), gold: false면 금박 없이(daenggi), pattern과 fabric(ribbon, headband, daenggi, jokduri) }
+예: 꽃 핀 둘 { kind:"ornament", type:"hairpin", style:"flower", place:"right", count:2, color:"#f0a9bb" }
+예: 체크 리본 { kind:"ornament", type:"ribbon", size:14, color:"#2f3a5a", pattern:{ kind:"check", color:"#c9574a", size:2 } }
+예: 벨벳 머리띠 { kind:"ornament", type:"headband", style:"padded", color:"#5a1f3a", fabric:"velvet" }
+예: 들꽃 화관 { kind:"ornament", type:"flower_crown", colors:["#ffffff","#7fa8e0","#f2d06b"], count:16 }
+예: 매화 비녀 { kind:"ornament", type:"binyeo", style:"plum", accent:"#c8382f" }
+예: 댕기 { kind:"ornament", type:"daenggi", length:24 }
+- binyeo는 번(쪽)이나 묶은 자리를 가로지른다. 없으면 뒤통수의 머리카락에 꽂힌다. daenggi는 땋은 끝이나 묶은 자리에서 늘어져 머리 타래와 함께 흔들리고, 없으면 뒤통수에 짧게 달린다. 본디 모습으로 하려면 머리부터 묶는다: help의 hair에서 tie의 style을 비녀는 bun, 댕기는 braid로.
+- 모자나 쓴 후드가 덮는 자리의 장식은 그동안 숨는다. 눌린 채 두면 천을 뚫고 나오기 때문이다. 화관, 티아라, 머리띠, 족두리는 거의 모든 모자 밑에서 숨고, 모자 끝 아래의 핀, 묶은 자리의 리본, 댕기, 낮은 쪽의 비녀는 남는다. 모자를 벗으면 돌아온다.
+- 미리보기는 앞, 옆, 뒤, 위에서, 고개 숙이기 / 땋은 머리, 양갈래, 쪽머리, 번 헤어, 곱슬머리다. buried_percent는 머리카락에 묻힌 넓이, gap_mm은 겉에서 가장 많이 뜬 곳이다. owner_hair는 주인의 머리에서 어디에 달리는지다(묶은 자리, 번, 묶지 않은 머리카락 위).
+- 왕관과 동물 귀는 hat, 귀걸이와 안경은 jewelry다.`,
   trims: `garment의 spec에 더 적는 값. 여러 겹(layers)의 안에서는 pockets, zipper, lapel을 쓰지 못한다.
 - sleeve: { length, puff: 0~1 } 어깨 밑이 둥글게 부푼 퍼프 소매. 나팔 소매는 flare다.
 - collar: "lapel" 재킷의 접힌 앞깃. 앞이 트인 outer만. 목은 저절로 v가 된다.
@@ -404,6 +477,19 @@ bag: { kind:"bag", type: backpack 배낭 | crossbody 크로스백, size: .7~1.4,
 - tiers: 2~5 층층 치마(skirt, dress). pleats와 함께 쓰지 않는다.
 예: 재킷 { kind:"outer", length:"hip", collar:"lapel", pockets:{ place:"hip", flap:true }, color:"#33384a", buttons:"#1c1c22" }
 예: 퍼프 소매 원피스 { kind:"dress", length:"knee", sleeve:{ length:"short", puff:.8 }, tiers:3, flare:.5, color:"#e8b8c4" }`,
+  cuts: `목선, 깃, 단추, 치마와 바지의 모양. garment의 spec에 더 적는다.
+- neck: "halter" 목에 거는 홀터넥(depth 0~8) | "sweetheart" 하트 모양(depth 1.5~4.5는 가운데가 파인 깊이). top, dress와 suit에만. 어깨가 없어 sleeve, collar, closure, hood, zipper를 함께 적지 않는다. 가슴을 덮는 높이는 정해져 있어 더 내릴 수 없다.
+- collar: { shape:"sailor", height: 등의 길이 8~20, stripe: 줄의 색 } 세일러 깃(목은 v) | { shape:"round", height: 3~8 } 둥근 깃(목은 round). 색은 collar_color. layers 안에서는 쓰지 못한다.
+- buttons: { color, rows:2, spread: 두 줄의 사이 cm 6~14 } 앞을 겹쳐 여민 더블 단추. 겉옷은 저절로 닫히고 collar "lapel"과 함께 쓸 수 있다.
+- silhouette(skirt, dress): mermaid 무릎까지 붙고 밑에서 퍼진다(length는 calf, ankle) | balloon 부풀었다가 밑단에서 오므라든다(length는 thigh~knee). flare가 퍼지거나 부푸는 정도다. pleats, tiers와 함께 쓰지 않는다.
+- peplum(top, dress): 허리의 짧은 덧단. 길이 cm 10~28 또는 { length, flare, color }. 상의는 덧단이 밑단이라 length를 적지 않는다.
+- ruffle: "hem"(skirt, dress) | "sleeve" | "both" 또는 { at, width: cm 3~14, color }. 소매의 것은 layers 안에서 쓰지 못한다.
+- cuff(pants, suit): "jogger" 발목을 조인 단 또는 { shape:"jogger", height: cm 3~10, color }. flare와 함께 쓰지 않는다.
+- 좌우: 목선, 깃, 단추, silhouette, peplum, ruffle, cuff는 left와 right에 적지 않고 두 쪽에 함께 적는다. 색, 무늬, 길이는 쪽마다 달라도 된다.
+예: 세일러 상의 { kind:"top", length:"hip", collar:{ shape:"sailor", stripe:"#ffffff" }, collar_color:"#22304f", color:"#f5f2ea" }
+예: 더블 단추 코트 { kind:"outer", length:"calf", collar:"lapel", buttons:{ color:"#3a2a1c", rows:2 }, belt:"#8a6a48", color:"#b8986a" }
+예: 머메이드 드레스 { kind:"dress", neck:"sweetheart", silhouette:"mermaid", length:"ankle", flare:.6, color:"#8a2f4a", fabric:"sequin" }
+예: 조거 바지 { kind:"pants", ease:"loose", cuff:{ shape:"jogger", height:6 }, color:"#8a8f98", fabric:"fleece" }`,
   neckwear: `넥타이, 나비넥타이, 스카프, 목도리, 목수건. garment_make에 kind "neckwear"를 적는다. 상의, 겉옷과 함께 입는다.
 spec: { kind:"neckwear", type: necktie | bowtie | scarf | muffler | kerchief 세모 목수건 (꼭 적는다),
   length: 늘어진 길이 cm(necktie 20~50, scarf 8~60, muffler 8~65, kerchief 8~24), width: 너비 cm(necktie 3~11, bowtie 7~16, scarf 4~14, muffler 8~20), tails: 앞으로 늘어뜨릴 가닥 0 1 2(scarf, muffler),
@@ -414,8 +500,8 @@ spec: { kind:"neckwear", type: necktie | bowtie | scarf | muffler | kerchief 세
   layers: `좌우가 다른 옷, 여러 겹의 옷, 한복. garment의 spec에 더해 적는다. 나머지 값은 garment에 있다.
 spec: { left, right: { 그쪽만 다른 값 }(입은 사람 기준. 적지 않은 값은 공통 값을 따른다). 상의, 겉옷, 원피스는 sleeve shoulder length color pattern trim, 치마는 length color pattern trim, 바지는 length ease color pattern trim,
   shoulder: on off(off면 그쪽 어깨와 소매가 없고 목선이 반대쪽 어깨에서 겨드랑이로 비스듬하다. 양쪽 모두면 어깨 없는 옷. neck, collar, open과 함께 쓰지 않는다),
-  hem: { left, right, front, back } 쪽마다의 밑단(값은 length와 같다), slit: { side: left right front back, height: cm }(치마, 원피스),
-  closure: { shape:"wrap", over: 위로 오는 자락 left(기본, 한복) right, overlap: cm 3~12, tie: { color, length: cm, width: cm } } 앞을 여미고 고름을 단다(상의, 겉옷. open:true, buttons와 함께 쓰지 않는다), collar의 hanbok은 closure와 함께만, dongjeong_color: 동정 색(hanbok 깃만) }
+  hem: { left, right, front, back } 쪽마다의 밑단(값은 length와 같다), slit: { side: left right front back both, height: cm }(치마, 원피스),
+  closure: { shape:"wrap", over: 위로 오는 자락 left(기본, 한복) right, overlap: cm 3~12, tie: { color, length: cm, width: cm } } 앞을 여미고 고름을 단다. shape "diagonal"은 치파오의 비스듬한 여밈이다(깃 none stand high, overlap과 tie 없이. buttons는 매듭의 색)(상의, 겉옷, 원피스. open:true, wrap은 buttons와도 함께 쓰지 않는다), collar의 hanbok은 closure와 함께만, dongjeong_color: 동정 색(hanbok 깃만) }
 여러 겹: { layers: [안쪽 겹, …, 바깥 겹], gap: 겹 사이 mm 1~15(기본 3) }. 2~4겹이고 겹마다 위의 spec을 적는다. 밖에는 gap만 적는다. item은 하나다.
 예: 한쪽 어깨 드레스 { kind:"dress", length:"calf", color:"#6b1f2e", sleeve:"none", right:{ shoulder:"off" }, slit:{ side:"left", height:35 } }
 예: 셔츠 위에 조끼 { layers:[ { kind:"top", sleeve:"long", collar:"shirt", color:"#ffffff" }, { kind:"outer", sleeve:"none", length:"hip", open:true, color:"#28324a" } ], gap:3 }
@@ -434,13 +520,13 @@ spec: { kind:"gloves", type: full fingerless(손끝이 나옴) mitten(엄지만 
 예: 겨울 벙어리장갑 { kind:"gloves", type:"mitten", color:"#dfe8f2", thickness:3, cuff:{ height:5, color:"#6b1f2e", style:"ribbed" } }`,
   hair: `머리카락: garment_make에 kind "hair"를 적는다. 두상에서 자라고, 머리를 따라 움직이고, 긴 머리는 저절로 흔들린다. 머리 자리의 부품이라 wear로 입으면 원래 머리가 숨고, off로 벗으면 돌아온다. 모자의 hide_hair와 의상셋(outfit)에서도 된다.
 spec: { kind:"hair", color:"#3a2820" 뿌리의 색, tip_color:"#…" 끝의 색(적지 않으면 color), volume 0~1(.3), curl 0 생머리~1 곱슬(0), strand 가닥의 너비 cm 1~6(3), ends: straight | in 안으로 말림 | out 바깥으로 뻗침,
-  part: center | left | right | none 가르마 없음 | -45~45도(+가 내 왼쪽), ears: cover 덮기 | show 귀 뒤로 넘기기,
+  part: center | left | right | none 가르마 없음 | -45~45도(+가 내 왼쪽), ears: cover 덮기 | show 귀 뒤로 넘기기 | left, right 그쪽만 넘기기,
   bangs: { style: none | straight 일자 | wispy 성긴 | side 옆으로 넘긴 | curtain 양옆으로 가른, length: brow | eye | cheek | chin | 이마의 머리 선에서 내려온 cm(2~24) },
-  side: { length }, back: { length }: chin | neck | shoulder | chest | waist | hip | 귀 높이에서 내려온 cm(2~70),
-  tie: { style: none | ponytail 포니테일 | twintails 양갈래 | braid 땋기 | twin_braids 양갈래 땋기 | bun 번 | twin_buns 양쪽 번, height: low | middle | high, half: true면 반묶음, length 묶은 끝이 오는 곳(back과 같다) } }
+  side: { length, left, right }, back: { length }: chin | neck | shoulder | chest | waist | hip | 귀 높이에서 내려온 cm(2~70),
+  tie: { style: none | ponytail 포니테일 | twintails 양갈래 | braid 땋기 | twin_braids 양갈래 땋기 | bun 번 | twin_buns 양쪽 번, height: low | middle | high, half: true면 반묶음, length 묶은 끝이 오는 곳(back과 같다) }, layers, shave: help의 hair_cut }
 - bangs, side, back, tie 안에 volume, curl, strand, color, tip_color를 따로 적으면 그곳만 바뀐다.
 - 다 묶은 머리에는 back이 없다. 아랫머리를 남기려면 half:true와 back을 적는다. 묶은 머리의 side는 얼굴 옆에 남기는 가닥이고, 적지 않으면 없다. 번의 크기는 tie.volume이다.
-- 아주 짧은 머리는 side와 back을 cm로 적는다(2~8). 스포츠머리, 여러 층, 비대칭은 지을 수 없다.
+- 귀가 드러나는 짧은 머리는 side와 back을 cm로 적고(2~8), 스포츠머리, 투블럭, 한쪽만 민 머리, 층진 머리, 울프컷, 좌우가 다른 머리는 help의 hair_cut에 있다.
 예:
 단발 { kind:"hair", color:"#3a2820", bangs:{ style:"straight", length:"brow" }, side:{ length:"chin" }, back:{ length:"chin" }, ends:"in" }
 긴 생머리 { kind:"hair", color:"#2a2024", part:"center", bangs:{ style:"wispy" }, side:{ length:"chest" }, back:{ length:"waist" }, volume:.25 }
@@ -448,12 +534,37 @@ spec: { kind:"hair", color:"#3a2820" 뿌리의 색, tip_color:"#…" 끝의 색(
 - 먼저 preview:true로 앞, 옆, 뒤를 본다. 두피가 비치거나 살을 뚫으면 saved가 false이고 problems에 까닭이 온다. warnings는 만들어졌지만 살펴볼 것이다(앞머리가 눈을 가림, 어떤 자세에서 몸에 묻힘, 묶은 머리가 내린 후드에 묻힘). 묶은 머리의 hood_hidden_percent는 내린 후드와 입었을 때 뒤에서 안 보이게 되는 비율이다.
 - 고치기: replace에 그 머리카락의 item을 적고 spec은 바뀐 곳만이 아니라 전부 다시 적는다. 번호가 그대로라 입고 있으면 바로 바뀌고, 의상셋에서도 바뀐다. 내가 지은 머리카락만 된다.
 - 면이 너무 많다고 하면 strand를 키우거나 curl, length를 줄인다. avatar_make의 garments에는 넣을 수 없으니 아바타를 만든 뒤 wear로 입는다. 무늬는 칠할 수 없다.`,
+  legwear: `다리에 두르는 것: 레그워머, 각반, 무릎 보호대. garment_make로 짓고 wear로 입는다. 양말, 바지, 신발의 자리를 쓰지 않아 모두 함께 입는다(서로는 자리가 같아 하나만). 신발 목의 바깥에 얹히고, 넓은 바지는 그 안에 모여 위아래로 부푼다. 치마 밑에서는 치마가 덮는다. 살에 붙는 양말과 스타킹은 garment의 socks로 짓는다. 값의 목록은 body_read의 part "gear"에 있다.
+spec: { kind:"legwear", type: warmers 레그워머 | gaiters 각반 | puttees 띠를 감아올린 각반 | knee_pads 무릎 보호대 (꼭 적는다), side: both left right, color, pattern, fabric,
+  length: 위 끝 calf knee thigh 또는 m, bottom: 아래 끝을 바닥에서 잰 cm 4~25, ease: tight regular loose 또는 cm, trim: 위아래 가장자리의 색 (이 넷은 knee_pads 제외),
+  slouch: 주름 0~1, rib: 골지 결 true false (warmers), fasten: buttons buckles none (gaiters), band: 띠 너비 cm 4~10 (puttees), style: hard soft sleeve, height: 무릎에서 위로 cm -4~4 (knee_pads), strap_color: 단추, 버클, 끈의 색 (gaiters, knee_pads) }
+예: 흘러내린 레그워머 { kind:"legwear", type:"warmers", slouch:.6, color:"#c98aa0" }
+예: 가죽 각반 { kind:"legwear", type:"gaiters", color:"#5b4a38", fabric:"leather", fasten:"buckles" }
+예: 감는 각반 { kind:"legwear", type:"puttees", color:"#8a8160" }
+예: 무릎 보호대 { kind:"legwear", type:"knee_pads", style:"hard" }
+미리보기는 서기, 앉기, 팔 들기, 걷기, 무릎 꿇기를 네 쪽에서 본 다리다.`,
+  hair_cut: `층진 머리, 깎은 머리, 좌우가 다른 머리: help의 hair(kind "hair")에 더하는 항목이다.
+항목: { layers: { count 층의 수 2~5(3), top 가장 짧은 층이 끝나는 곳 cheek | back과 같은 값(cheek), face 얼굴 옆을 감싸는 가닥 none | top과 같은 값(chin), style: even | wolf 울프컷 },
+  shave: { area: all 스포츠머리 | sides 투블럭 | left, right 그쪽만 민 머리, length 깎은 옆과 뒤 mm 1~15(4), top 윗머리 mm(all 2~15, sides 15~90), fade 아래로 짧아지는 정도 0~1(.6), height 깎는 높이 low | middle | high, sweep 투블럭 윗머리를 빗는 쪽 forward | back | left | right | center, sideburns 구레나룻 none | short | long, hairline: natural | straight 각진 이마선 } }
+- 층(layers)은 늘어뜨린 머리와 half:true에만 낸다. 가장 짧은 층은 side와 back보다 4cm 넘게 짧아야 한다. tip_color를 밝게 하면 층이 잘 보인다.
+- 좌우(left는 내 왼쪽)가 다른 머리는 side에 left, right를 적는다. back을 적지 않으면 끝이 비스듬히 이어진다. 묶은 머리에 한쪽만 적으면 그쪽에만 가닥을 남긴다.
+- shave의 all은 color와 shave만 쓴다. length와 top을 같게 하고 fade:0이면 고르게 민 머리다. sides는 bangs, side, back 대신 top과 sweep을 쓰고, tie(height high)를 함께 적으면 윗머리를 묶는다. left, right는 반대쪽으로 넘기므로 part, 반묶음, 양갈래, curtain과 쓰지 않는다. 안 맞는 것을 적으면 까닭이 온다.
+예:
+층진 머리 { kind:"hair", color:"#4a3226", tip_color:"#8a6248", bangs:"curtain", back:{ length:"chest" }, layers:{ count:4, top:"cheek", face:"chin" } }
+울프컷 { kind:"hair", color:"#5a4a46", bangs:"wispy", back:{ length:"shoulder" }, layers:"wolf" }
+스포츠머리 { kind:"hair", color:"#2a2220", shave:{ area:"all", top:12, length:4, fade:.8 } }
+투블럭 { kind:"hair", color:"#2a2220", shave:{ area:"sides", length:6, top:80, sweep:"center" }, volume:.5 }
+비대칭 단발 { kind:"hair", color:"#3a2820", bangs:"side", side:{ left:"chin", right:"chest" }, ends:"in" }
+한쪽만 민 머리 { kind:"hair", color:"#6a4430", bangs:"side", back:{ length:"shoulder" }, shave:{ area:"left", length:3 } }`,
   shoes: `신발: 한 켤레가 item 하나이고, 입으면 양발에 신긴다. 신는 동안 기본 신발과 전에 신던 신발은 보이지 않고, 벗으면 기본 신발이 돌아온다. 종류를 골라 간편하게 짓거나, 모양을 직접 적는다(shoes_shapes).
 종류마다의 기본값은 body_read의 part "shoes"에 있다.
-{ kind:"shoes", type: flats | loafers | sneakers | heels | mary janes | oxfords | mules | ankle boots | long boots | combat boots 전투화 | sandals (꼭 적는다),
-  shaft: 목 높이 cm 10~40(부츠, 목이 긴 sneakers), toe: round almond pointed square(샌들 제외), heel: { shape: flat wedge block cone stiletto, height: 바닥에서 뒤꿈치까지 cm },
-  sole: 앞쪽 밑창 두께 cm 0.3~4, ease: tight regular loose 또는 cm, color, trim: 신는 구멍 둘레의 색, sole_color, heel_color: 굽의 색(block, cone, stiletto에만), laces: 끈의 색(sneakers, oxfords와 부츠에만), buckle: 버클의 색(발목 띠가 생긴다), bow: 리본의 색(부츠는 목의 위쪽 앞에 달린다) }
+{ kind:"shoes", type: flats | loafers | sneakers | heels | mary janes | oxfords | mules | ankle boots | long boots | combat boots 전투화 | sandals | rain boots 장화 | slippers 슬리퍼 | ice skates | roller skates | namaksin 나막신 | geta 게타 (꼭 적는다),
+  shaft: 목 높이 cm 10~40(부츠, 스케이트, 목이 긴 sneakers), toe: round almond pointed square(샌들과 게타 제외), heel: { shape: flat wedge block cone stiletto, height: 바닥에서 뒤꿈치까지 cm },
+  sole: 앞쪽 밑창 두께 cm 0.3~4, ease: tight regular loose 또는 cm, color, trim: 신는 구멍 둘레의 색, sole_color, heel_color: 굽의 색(block, cone, stiletto에만), laces: 끈의 색(sneakers, oxfords, 스케이트와 부츠에만. 장화 제외), buckle: 버클의 색(발목 띠가 생긴다), bow: 리본의 색(부츠는 목의 위쪽 앞에 달린다) }
 예: 와인색 앵클부츠 { kind:"shoes", type:"ankle boots", color:"#6b1f2e", heel:{ shape:"block", height:4.5 }, laces:"#222222" }
+- ice skates는 날, roller skates는 네 바퀴, namaksin과 geta는 나무 굽 둘이 밑창 아래에 달린다. base: 그 높이 cm(ice 3~6, roller 4~7, namaksin 2~7, geta 2~8), base_color: 그 색. strap: geta의 끈 색. 발끝이 휘지 않고, 그만큼 키가 커진다. 모습만 그렇고 미끄러져 달리지는 않는다. 나무 신에는 heel, ease, fabric, buckle을 쓰지 않는다.
+예: 롤러스케이트 { kind:"shoes", type:"roller skates", color:"#f2e6ee", base_color:"#4aa7c9", laces:"#ffffff" }
+예: 게타 { kind:"shoes", type:"geta", strap:"#a5323c", base:5 }
 - 신발의 미리보기: 윗줄은 앞, 옆, 뒤, 바닥이고 아랫줄은 걷기, 앉기, 발끝 들기, 춤추기다. 발이 큰 몸과 작은 몸에서도 살이 뚫는지(poke_percent, 2까지), 바닥과의 틈(ground_mm)을 잰다. saved가 false면 넣지 않은 것이니 problems를 보고 고친다. 두 짝을 합쳐 삼각형 40,000개까지다.
 - 신발에 무늬를 칠하려면 넣은 신발의 item을 clothes_make의 base로 쓴다. 갑피만 칠해지고 밑창과 장식은 그대로다(미리보기에서만 갈색으로 보인다. 모양을 직접 적은 신발은 rigid가 아닌 모양이 밑창까지 모두 칠해진다). 그림의 너비가 옆에서 본 신발의 길이다.
 - 원래 신발이나 바지에 가린 발과 종아리의 살이 지워진 VRM 아바타는 지은 신발을 신을 수 없고, wear가 까닭을 알려 준다.`,
@@ -520,6 +631,7 @@ spec: { sex: female | male (꼭 적는다), face: calm 또렷한 | soft 부드�
   skin, eye, lip, hairColor, browColor: "#rrggbb", beard: none stubble goatee full(male만), beardColor,
   shape: { 이름: 0~1 } .5가 보통. 체형 height fat muscle torso legs arms shoulders chest waist belly armThick hand neckLen neckThick hips legThick foot, 얼굴 head faceWidth faceLen jaw chin cheek ear, 눈 eyeSize eyeGap eyeY eyeTilt eyeOpen browY browThick browTilt, 코와 입 noseLen noseWidth noseOut mouthWidth mouthY lips smile,
   top: none tee tank crop long turtle(이름과 달리 후드티) dress, outer: none jacket vest coat robe, bottom: none pants shorts wide skirt longskirt, shoes: none sneakers boots loafers, 색은 topColor outerColor bottomColor shoesColor. turtle은 겉옷(outer나 지은 겉옷) 없이만 입고, vest는 셔츠와 한 벌이라 top을 빼고(셔츠 색은 topColor. dress 위에는 못 입는다), dress면 bottom을 뺀다. dress 위의 겉옷은 jacket만 맞는다. coat, robe와 긴 지은 겉옷은 치마가 앞으로 뚫고 나오니 dress 대신 long에 skirt를 입힌다,
+  paint: { tattoos, nails, makeup } 문신, 네일, 화장(help의 skin),
   garments: [garment의 spec 또는 garment_make로 지은 옷의 item] 네 벌까지. 같은 자리의 기본 옷은 벗겨진다. 상의나 원피스를 넣으면 기본 겉옷(outer)도 벗겨지니 겉옷도 kind:"outer"로 지어 넣는다,
   info: { title: 적지 않으면 name, author: 적지 않으면 주인의 이름, version, contact, use: author 만든 사람만 | licensed 허락받은 사람만 | everyone 누구나, profit, share, modify, credit } }
 예: { sex:"female", face:"soft", hair:"long", hairColor:"#4a2c5a", browColor:"#3a2048", eye:"#5a9a6a", skin:"#f6d3bd", shape:{ height:.6, eyeSize:.6 }, garments:[{ kind:"dress", collar:"shirt", pleats:16, color:"#2f4a6a" }], shoes:"loafers" }
@@ -609,10 +721,10 @@ faces: { 면 번호: { color tex rep tile trot flow frames relief fine alpha glo
 };
 
 // body_read의 답은 한꺼번에 주면 만 자가 넘는다. part가 없으면 치수만, 있으면 그 일에 쓰는 것만 준다
-const SIZE = ['units', 'hem_heights_m', 'trunk', 'leg', 'arm', 'lengths_cm'], PARTS = { garment: [...SIZE, 'garment'], costume: [...SIZE, 'costume'], gear: [...SIZE, 'gear'], hair: ['hair'], shoes: ['units', 'shoes'], foot: ['units', 'foot'], accessory: ['units', 'skeleton', 'accessory'], avatar: ['avatar'], skeleton: ['units', 'skeleton', 'fingers'] }, HEAVY = new Set(Object.values(PARTS).flat().filter(k => !SIZE.includes(k)));
+const SIZE = ['units', 'hem_heights_m', 'trunk', 'leg', 'arm', 'lengths_cm'], PARTS = { garment: [...SIZE, 'garment'], costume: [...SIZE, 'costume'], gear: [...SIZE, 'gear'], hat: ['hat'], ornament: ['ornament'], hair: ['hair'], shoes: ['units', 'shoes'], foot: ['units', 'foot'], accessory: ['units', 'skeleton', 'accessory'], avatar: ['avatar'], skin: ['skin'], skeleton: ['units', 'skeleton', 'fingers'] }, HEAVY = new Set(Object.values(PARTS).flat().filter(k => !SIZE.includes(k)));
 export const BODY_PARTS = Object.keys(PARTS);
 export function bodyPart(info, part, lang) {
-  if (part === undefined || part === '') return { ...Object.fromEntries(Object.entries(info).filter(([k]) => !HEAVY.has(k))), more: lang === 'en' ? EN.BODY_MORE : 'part로 더 읽는다: garment 옷에 적을 값, costume 한 벌 옷, 망토, 갑옷, 넥웨어, 속옷, 수영복에 적을 값, gear 걸침, 허리, 얼굴, 날개, 가방에 적을 값, hair 머리카락에 적을 값, shoes 신발의 종류와 값, foot 발의 윤곽, accessory 장신구의 자리와 둘레, avatar 고를 수 있는 얼굴과 머리, 옷, skeleton 관절의 자리' };
+  if (part === undefined || part === '') return { ...Object.fromEntries(Object.entries(info).filter(([k]) => !HEAVY.has(k))), more: lang === 'en' ? EN.BODY_MORE : 'part로 더 읽는다: garment 옷에 적을 값, costume 한 벌 옷, 망토, 전통 의상, 갑옷, 넥웨어, 속옷, 수영복에 적을 값, gear 걸침, 허리, 얼굴, 날개, 가방, 다리 장식에 적을 값, ornament 머리 장식에 적을 값, hair 머리카락에 적을 값, shoes 신발의 종류와 값, foot 발의 윤곽, accessory 장신구의 자리와 둘레, avatar 고를 수 있는 얼굴과 머리, 옷, skin 문신, 네일, 화장에 적을 값, skeleton 관절의 자리' };
   return Object.hasOwn(PARTS, part) ? Object.fromEntries(PARTS[part].filter(k => info[k] !== undefined).map(k => [k, info[k]])) : null;
 }
 
@@ -625,7 +737,7 @@ export const GROUPS = {
   tidy: { about: '인벤토리 정리, 내가 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
   object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_action', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
   motion: { about: '춤과 몸짓, 반려동물의 새 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
-  clothes: { about: '옷 모자 신발 머리 장신구 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'suit', 'cape', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'trims', 'hood', 'hat', 'layers', 'gloves', 'hair', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
+  clothes: { about: '옷 모자 신발 머리 장신구 문신 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'socks', 'suit', 'cape', 'folk', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'legwear', 'skin', 'ornament', 'trims', 'cuts', 'hood', 'hat', 'headwear', 'layers', 'gloves', 'hair', 'hair_cut', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
   home: { about: '가구 놓기, 땅 모양, 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
   see: { about: '화면 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
   sell: { about: '다음 사용자 권한, 이용자 장터', tools: ['perms_set', 'market'], topics: ['perms', 'market'] },

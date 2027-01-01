@@ -6,7 +6,7 @@ import { show, tool } from './tool.ts'
 export default tool({
   name: 'body_read',
   about: '몸의 치수. 만들 것의 part만 읽는다',
-  input: obj({ part: opt(pick(BODY_PARTS, '비우면 둘레와 길이')) }),
+  input: obj({ part: opt(pick(BODY_PARTS, '비우면 치수')) }),
   rule: 'allow',
   title: '몸 치수 읽기',
   doing: '몸의 치수를 재고 있어요',
