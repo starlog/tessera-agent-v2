@@ -3,7 +3,7 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'items',
-  about: '주인의 인벤토리. 40개씩',
+  about: '주인 인벤토리. 40개씩',
   input: obj({
     find: opt(str()),
     type: opt(pick(['object', 'motion', 'texture', 'part', 'avatar', 'note', 'outfit'], 'part는 옷과 지은 장신구, outfit은 의상셋')),
