@@ -142,7 +142,7 @@ test('도움말은 두 단계다: 주제마다 짧고, body_read는 고른 묶�
   for (const t of tools) if (t.chat !== 'only' && !t.bare) assert.match(told, new RegExp(`(?<![a-z_])${t.name}(?![a-z_])`), `${t.name}을 언제 쓰는지 도움말이나 지시에 적지 않았다`)
   const sim = { help: { 문법: 1, '마을 주민': 1, '공용 텃밭': 1, 가게: 1 } }
   assert.deepEqual([scriptPart(sim, 'script').help, scriptPart(sim, 'script_sim'), scriptPart(sim, 'script_shop')], [{ 문법: 1 }, { '마을 주민': 1, '공용 텃밭': 1 }, { 가게: 1 }], '관리자가 맡은 심의 것은 따로 읽는다')
-  for (const p of BODY_PARTS) assert.ok(bodyPart({ units: 'm', skeleton: 1, fingers: 1, garment: 1, costume: 1, gear: 1, hair: 1, shoes: 1, accessory: 1, avatar: 1, foot: 1 }, p)![p], p)
+  for (const p of BODY_PARTS) assert.ok(bodyPart({ units: 'm', skeleton: 1, fingers: 1, garment: 1, costume: 1, gear: 1, ornament: 1, hair: 1, shoes: 1, accessory: 1, avatar: 1, foot: 1 }, p)![p], p)
 })
 
 // ---------- 승인 ----------

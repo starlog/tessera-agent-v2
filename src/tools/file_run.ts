@@ -4,7 +4,7 @@ import { BadTool, tool } from './tool.ts'
 
 export default tool({
   name: 'file_run',
-  about: '폴더에서 셸 명령 실행. 네트워크(localhost도)와 폴더 밖 쓰기는 안 된다',
+  about: '폴더에서 셸 명령 실행. 네트워크(localhost도), 폴더 밖 쓰기는 안 된다',
   input: obj({ dir: str('전체 경로'), command: str(), minutes: opt(num('10까지. 기본 5')) }),
   rule: 'ask',
   prepare({ minutes }) { if (minutes !== undefined && !(minutes > 0 && minutes <= 10)) throw new BadTool('minutes는 10까지의 수입니다') },
