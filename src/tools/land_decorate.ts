@@ -4,7 +4,7 @@ import { BadTool, plainDetail, tool } from './tool.ts'
 
 export default tool({
   name: 'land_decorate',
-  about: '주인이 선 땅에 식물 심기. help의 decorate',
+  about: '주인이 선 땅에 식물을 심는다. help의 decorate',
   input: obj({ theme: opt(str()), density: opt(pick(['low', 'mid', 'high'])), clear: opt(yes()) }),
   rule: 'ask',
   title: '땅 꾸미기',

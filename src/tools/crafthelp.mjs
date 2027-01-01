@@ -729,14 +729,14 @@ export const LISTS = ['furnish', 'decorate', 'music'];
 // 로컬 모델에는 도구 목록이 말할 때마다 통째로 간다. 여기 적은 것은 이름만 알리고, 묶음을 열거나 그 주제의 help를 읽으면 넣는 값까지 보낸다(agent.mjs의 shelf). Claude Code는 스스로 이렇게 한다
 // 적지 않은 도구는 늘 보낸다. 늘 보이는 것과 헷갈리는 도구는 묶지 않는다(remind를 감추면 로컬 모델이 remember를 부르고 알림을 맞췄다고 답한다. land_music을 감추면 라디오 물건을 놓으려 한다). topics: 읽으면 이 묶음을 여는 help의 주제. note: 묶음을 연 답에, 도움말로 열렸으면 그 도움말 뒤에 붙이는 말(도구 설명보다 잘 따른다)
 export const GROUPS = {
-  tidy: { about: '인벤토리 정리, 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
+  tidy: { about: '인벤토리 정리, 내가 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
   object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_action', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
-  motion: { about: '춤, 몸짓, 반려동물 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
+  motion: { about: '춤과 몸짓, 반려동물의 새 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
   clothes: { about: '옷 모자 신발 머리 장신구 문신 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'socks', 'suit', 'cape', 'folk', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'legwear', 'skin', 'ornament', 'trims', 'cuts', 'hood', 'hat', 'headwear', 'layers', 'gloves', 'hair', 'hair_cut', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
-  home: { about: '가구, 땅 모양, 에셋, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
-  see: { about: '화면 찍기, 그림 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
+  home: { about: '가구 놓기, 땅 모양, 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
+  see: { about: '화면 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
   sell: { about: '다음 사용자 권한, 이용자 장터', tools: ['perms_set', 'market'], topics: ['perms', 'market'] },
-  play: { about: '보물찾기 같은 놀이, 일기, 갈 곳과 게임 찾기', tools: ['play', 'discover'], topics: ['play', 'play_tale', 'play_escape', 'play_usergame', 'discover'] },
+  play: { about: '보물찾기 같은 놀이, 추억 일기, 갈 곳과 게임 찾기', tools: ['play', 'discover'], topics: ['play', 'play_tale', 'play_escape', 'play_usergame', 'discover'] },
 };
 
 /** 묶음의 이름과 도구는 언어와 상관없이 같다 */

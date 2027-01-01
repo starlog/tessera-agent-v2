@@ -3,7 +3,7 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'perms_set',
-  about: '물건을 받은 사람의 권한을 정한다. 시킬 때만. help의 perms',
+  about: '물건을 받은 사람의 권한을 정한다. 주인이 시킬 때만. help의 perms',
   input: obj({ set: arr(any(), 'help의 perms') }),
   rule: 'ask', // 언제나 묻는다. 서버의 PRE에도 넣지 않는다
   title: '다음 사용자 권한 바꾸기',

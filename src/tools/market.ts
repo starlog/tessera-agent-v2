@@ -3,7 +3,7 @@ import { tool } from './tool.ts'
 
 export default tool({
   name: 'market',
-  about: '이용자 장터에 올리기, 값, 내리기. 시킬 때만. help의 market',
+  about: '이용자 장터에 올리기, 값 바꾸기, 내리기. 주인이 시킬 때만. help의 market',
   input: obj({ do: pick(['list', 'sell', 'price', 'stop']), item: opt(str()), listing: opt(str()), price: opt(num()), name: opt(str()), desc: opt(str()), cat: opt(str()), next: opt(any('help의 perms')) }),
   rule: 'allow',
   title: '이용자 장터',
