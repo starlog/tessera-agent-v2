@@ -114,11 +114,12 @@ test('지시: 두 언어의 짜임이 같고, 지시가 가리키는 알림의 �
     assert.deepEqual([...names(en)].sort(), [...names(ko)].sort(), k)
   }
   const event = (event: 'come' | 'out' | 'turn', more = {}) => wordsOf({ talk: 'a', text: '', event, lang: 'ja', ...more } as any)!, work = read('prompts/work.en.md'), chat = read('prompts/chat.en.md')
-  for (const [text, quote] of [[event('come'), "(Notice: The owner pressed 'Call over'"], [event('out'), "(Notice: The owner pressed 'Send away'"], [event('out', { stay: true }), 'still in the world'], [event('come', { how: 'wave' }), 'The owner left a note to do this'], [event('turn', { object: 'o1', name: 'Table' }), '(Notice: It is your turn at the object you were playing with']] as const) {
+  for (const [text, quote] of [[event('come'), "(Notice: The owner pressed 'Call over'"], [event('out'), "(Notice: The owner pressed 'Send away'"], [event('out', { stay: true }), 'still in the world'], [event('come', { how: 'wave' }), 'The owner left a note to do this'], [event('turn', { object: 'o1', name: 'Table' }), '(Notice: It is your turn at the object you were playing with'], [event('turn', { object: 'o1', name: 'Game', game: 'usergame' }), '(Notice: It is your turn in a player-made game you joined (usergame)']] as const) {
     assert.ok(text.includes(quote) && work.includes(quote), quote)
     assert.doesNotMatch(text, HANGUL)
   }
   assert.ok(chat.includes("(Notice: The owner pressed 'Call over'") && [chat, read('prompts/game.en.md')].every(s => s.includes('(Notice: It is your turn at the object')))
+  assert.ok(read('prompts/game.en.md').includes('(Notice: It is your turn in a player-made game you joined (usergame)'))
   assert.equal(wordsOf({ talk: 'a', n: 1, text: '', event: 'turn' }), null)
 })
 

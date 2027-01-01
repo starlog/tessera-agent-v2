@@ -191,6 +191,7 @@ find로 시작하면 보물 3개의 둘레(near)와 방향(from_start)을 받는
 - 목록: do: "list". 이 섬의 게임(object)과 주인과의 거리, 단계(phase), 주인이 들어 있는지(owner_is_in)가 온다. someone_elses는 남이 만든 것이라 이름을 주지 않는다.
 - 참가: do: "start", set: { object }. 빼면 주인이 들어 있는 게임이나 가장 가까운 게임이다. 판은 사람이 있어야 시작된다.
 - 하는 동안: do: "state"로 남은 시간, 내 점수, 구역(zones), 단추(buttons), 카드를 본다. 구역으로 갈 때는 do: "go", set: { zone: 번호 }, 단추는 do: "press", set: { button: 번호 }. frozen이면 게임이 멈춰 둔 것이니 기다린다. 뛰어오르지는 못한다.
+- 차례가 있는 게임은 게임이 차례를 알려 준다. 참가한 뒤 state를 되풀이해 부르며 기다리지 말고 답을 마친다. 알림이 오면 use가 아니라 state, press, go로 답한다. 답하지 않으면 세 번까지만 알린다.
 - 순위와 상은 받지 않는다. 이겨도 받았다고 말하지 않는다. 그만두기는 do: "stop".`,
   play_escape: `방 탈출. play에 game: "escape". 방, 건물, 문은 세계가 만들고 끝나면 치운다.
 - 목록: do: "list", set: { theme: "cozy"|"korean"|"modern" }. 큰 건물의 building(id), 이름, 방 수, 이야기가 온다. 주인에게는 이름과 이야기로 두세 채만 권한다.

@@ -11,6 +11,7 @@ export default tool({
   about: '주인과 놀이를 한다. help의 play',
   input: obj({ game: pick(GAMES), do: str(), set: opt(any()) }),
   rule: 'allow',
+  usergame: i => { const { game, do: act } = (i ?? {}) as { game?: unknown; do?: unknown }; return game === 'usergame' && ['state', 'press', 'go'].includes(String(act)) },
   title: '함께 놀기',
   doing: '놀이를 준비하고 있어요',
   async prepare(input, { server }) { // 물 줄 곳이 없으면 묻기 전에 알린다. farm_do와 같다

@@ -14,8 +14,8 @@ import { CLIPPED, langOf, say, type Lang } from '../words.ts'
 import type { Brain } from './brain.ts'
 import type { Bridge } from './bridge.ts'
 import { promptName, type Prompts } from './prompts.ts'
-import { cut, turnOf, wordsOf } from './events.ts'
-import { GAME_TURNS, gameOf, heardOf, played, playedOf, pressedOf } from './gametalk.ts'
+import { cut, inUsergame, turnOf, wordsOf } from './events.ts'
+import { GAME_TURNS, gameOf, heardOf, played, playedOf, pressedOf, stateOf } from './gametalk.ts'
 import type { History } from './history.ts'
 import { sessionsOf, type Talks } from './talks.ts'
 import { openToolbox } from './toolbox.ts'
@@ -48,7 +48,7 @@ interface Task {
 
 /** 엔진에 맡길 일 하나. 본 세션의 일과 놀이의 차례가 다른 것만 적는다 */
 interface Plan {
-  mode: 'work' | 'chat' | 'game'
+  mode: 'work' | 'chat' | 'game' | 'usergame'
   most: number
   text: string
   /** AI를 부르기 전에 본체가 도구로 알아볼 것. text 뒤에 붙인다 */
@@ -177,7 +177,7 @@ export function openDesk(o: DeskOptions) {
     })
   }
 
-  /** 놀이의 차례. 짧은 세션에서 use만으로 둔다. 도중에 꺼지면 물건이 대신 두므로 끝내지 못한 말로 남기지 않는다 */
+  /** 놀이의 차례. 짧은 세션에서 use만으로, 참가한 이용자의 게임이면 play의 usergame만으로 둔다. 도중에 꺼지면 물건이 대신 두므로 끝내지 못한 말로 남기지 않는다 */
   async function play(t: Task, object: string, asked: string): Promise<void> {
     const { talk, engine } = t, to = tongueOf(t.lang), rec = talks.get(talk), kind = promptName('game', to)
     const now = { by: engine.name, object, lang: t.lang, mark: o.prompts.mark(kind), at: t.from }, old = rec.game
@@ -188,19 +188,26 @@ export function openDesk(o: DeskOptions) {
       await brain.of(old.by)?.forget?.(old.session)
     }
     talks.save(talk)
+    const joined = inUsergame(object)
     let ours = 0 // 본체가 부른 도구의 수
     await perform(t, {
-      mode: 'game', most: Math.min(CHAT_TIME, o.time), session: g?.session, more: {}, refuse: '',
+      mode: joined ? 'usergame' : 'game', most: Math.min(CHAT_TIME, o.time), session: g?.session, more: {}, refuse: '',
       text: (safe ? heardOf(rec, g, to) : '') + asked, system: o.prompts.text(kind) + tongue(t.lang),
       // 먼저 눌러 메뉴까지 알려 주면 AI를 한 번 덜 부른다. 서버는 다시 누르지 않는 비서에게 그만 알리므로, AI가 지난 차례에 아무것도 하지 않았으면 누르지 않는다
       async first(tools) {
+        if (joined) { // 보기만 하므로 서버가 알리는 수를 되돌리지 않는다
+          const r = await tools.call('play', { game: 'usergame', do: 'state' })
+          ours = t.tools
+          return stateOf(r, to)
+        }
         if (rec.idle) return ''
         const r = await tools.call('use', { object })
         ours = t.tools
         return pressedOf(r, to)
       },
       keep(r, good) {
-        if (t.tools > ours) delete rec.idle
+        if (joined) { /* 먼저 누르지 않으므로 적지 않는다 */ }
+        else if (t.tools > ours) delete rec.idle
         else rec.idle = true
         if (good) played(rec, now, g, r.session, r.text)
         else if (r.session) rec.game = { ...now, session: r.session, n: GAME_TURNS, seen: rec.n } // 어디까지 적혔는지 모르므로 다음에는 새로 시작한다
@@ -243,7 +250,7 @@ export function openDesk(o: DeskOptions) {
             const text = redact(s.length > NOTE ? s.slice(0, NOTE) + '…' : s)
             inOrder(() => client.sure('note', { talk, text }))
           },
-          usage(u) { used.input += u.input; used.output += u.output; if (u.cached !== undefined) used.cached = (used.cached ?? 0) + u.cached; if (mode !== 'game') ctx = u.context ?? ctx },
+          usage(u) { used.input += u.input; used.output += u.output; if (u.cached !== undefined) used.cached = (used.cached ?? 0) + u.cached; if (!t.game) ctx = u.context ?? ctx },
           links: o.onLinks,
           async approve(a) {
             const r = await o.gate.foreign(a, { talk, mode: outer, server: client.talk(talk), signal: halt.signal, lang: t.lang, onWait })

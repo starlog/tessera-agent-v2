@@ -16,8 +16,8 @@ import { t, type Lang } from '../words.ts'
 import type { Bridge } from './bridge.ts'
 
 export interface ToolJob {
-  /** game: 놀이의 차례만 둔다. pet: 반려동물에게 한 말만 듣는다 */
-  mode: 'work' | 'chat' | 'game' | 'pet'
+  /** game: 눌러 쓰는 물건에서 차례만 둔다. usergame: 참가한 이용자의 게임에서 차례만 둔다. pet: 반려동물에게 한 말만 듣는다 */
+  mode: 'work' | 'chat' | 'game' | 'usergame' | 'pet'
   signal: AbortSignal
   /** 모델이 그림을 볼 수 있는가 */
   images: boolean
@@ -76,6 +76,7 @@ export function openToolbox(o: ToolboxOptions) {
     const { mode, files } = job
     if (mode === 'pet') return tools.filter(t => t.pet)
     if (mode === 'game') return tools.filter(t => t.game)
+    if (mode === 'usergame') return tools.filter(t => t.usergame)
     if (mode === 'chat') return tools.filter(t => t.chat)
     const local = o.access().files !== 'off'
     const can = new Set(files ? o.powers().folders.flatMap(f => f.can) : [])
@@ -90,6 +91,7 @@ export function openToolbox(o: ToolboxOptions) {
     try {
       const tool = shown().find(t => t.name === name)
       if (!tool) return say(tools.some(t => t.name === name) ? '여기서는 쓸 수 없는 도구입니다' : `${name.slice(0, 40)}: 없는 도구입니다`)
+      if (now.mode === 'usergame' && !tool.usergame?.(input)) return say('지금은 game: "usergame"의 state, press, go만 할 수 있습니다')
       now.onCall?.(tool, input)
       await o.before?.()
       const lang = now.lang?.() ?? 'ko'

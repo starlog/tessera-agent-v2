@@ -839,6 +839,16 @@ test('놀이의 차례: use만 있고, 주인이 묻게 한 것은 비서 창에
   assert.equal(w.made.length, 1)
 })
 
+test('참가한 게임의 차례: play만 있고, usergame의 state, press, go만 된다', async t => {
+  const w = await room(t, { mode: 'usergame' })
+  assert.deepEqual(w.box.tools.list().map(x => x.name), ['play'])
+  for (const [x, i] of [['use', { object: 'o1' }], ['say', {}]] as const) assert.match(await w.say(x, i), /여기서는 쓸 수 없는/, x)
+  for (const i of [{ game: 'usergame', do: 'stop' }, { game: 'usergame', do: 'start' }, { game: 'angle', do: 'water' }, { game: 'hunt', do: 'state' }]) assert.match(await w.say('play', i), /state, press, go만/)
+  assert.equal(w.made.length, 0)
+  for (const i of [{ game: 'usergame', do: 'state' }, { game: 'usergame', do: 'press', set: { button: 0 } }, { game: 'usergame', do: 'go', set: { zone: 1 } }]) await w.say('play', i)
+  assert.equal(w.made.length, 3)
+})
+
 test('그림을 못 보는 모델에는 그림을 빼고 알리고, 뜻밖의 오류는 기록한다', async t => {
   const w = await room(t, { images: false }), r = await w.box.tools.call('image_draw', { spec: {} })
   assert.ok(r.content.every(c => c.type === 'text'))
