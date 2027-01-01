@@ -188,6 +188,7 @@ If you do not remember the story so far, do: "read", set: { tale }. Without tale
 - List: do: "list". You get the games on this island (object), how far each is from the owner, the phase, and whether the owner is in it (owner_is_in). someone_elses was made by someone else, so its name is not given.
 - Join: do: "start", set: { object }. Left out, it is the game the owner is in, or the nearest one. A round needs a person to start.
 - While playing: with do: "state" look at the time left, my points, the zones, the buttons and the card. To go to a zone use do: "go", set: { zone: number }; for a button do: "press", set: { button: number }. frozen means the game is holding me, so wait. I cannot jump.
+- In a game with turns, the game tells me when it is my turn. After joining, finish my reply instead of calling state over and over. When told, answer with state, press and go, not use. Without an answer, it tells me at most three times.
 - I get no ranking or prizes. Do not say I got one even if I win. To quit, do: "stop".`,
   play_escape: `Escape rooms. play with game: "escape". The world makes the rooms, buildings and doors and clears them away at the end.
 - List: do: "list", set: { theme: "cozy"|"korean"|"modern" }. You get the building (id), name, number of rooms and story of the large buildings. Suggest only two or three to the owner, by name and story.
