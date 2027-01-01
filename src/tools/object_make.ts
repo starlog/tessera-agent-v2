@@ -3,7 +3,7 @@ import { show, tool } from './tool.ts'
 
 export default tool({
   name: 'object_make',
-  about: '도형과 모델로 물체를 만든다. name과 replace도 spec에 적는다',
+  about: '도형과 모델로 물체를 만든다. name, replace도 spec에',
   input: obj({ spec: any('help의 object'), preview: opt(yes()) }),
   rule: 'allow',
   title: '물체 만들기',

@@ -16,7 +16,8 @@ export const HELP = {
 의상셋: save에 이름만 적으면 지금 옷차림(기본 옷, 옷, 장신구의 자리와 크기, 아바타)이 주인의 인벤토리에 의상셋(type outfit)으로 들어간다. 같은 이름이 있어도 새로 생긴다. 전에 저장한 것을 고치려면 save에 이름, replace에 그 item을 적는다. 같은 item의 이름과 내용이 지금 옷차림으로 바뀌고 전의 내용은 되돌릴 수 없다. 내가 저장한 셋만 되고 주인이 저장한 셋은 거절된다. 셋의 item으로 wear를 부르면 통째로 갈아입는다. 주인이 저장한 셋도 입을 수 있고, 몸과 얼굴은 바뀌지 않는다. 답의 missing은 없어졌거나 내 몸에 맞지 않아 빼고 입은 개수다
 자리(point): skull 머리 위, face 얼굴, neck 목, chest 가슴, back 등, pelvis 허리, handL 왼손, handR 오른손, armL 왼팔, armR 오른팔, footL 왼발, footR 오른발. 비우면 장터 물건은 맞는 자리, 나머지는 머리 위.
 장신구만: offset은 자리의 원점에서 옮길 거리 [x, y, z](m, 저마다 -2~2. +x 몸의 왼쪽, +y 위, +z 앞), rot은 모델의 가운데를 중심으로 돌리는 각도(도, -180~180), scale은 만든 크기의 몇 배(0.05~4). 물체로 만든 모자는 hide_hair:true(help의 wear_point). garment_make로 지은 모자(help의 hat)는 item만 적는다.
-후드: 후드가 달린 옷은 hood에 up(쓴다)이나 down(내린다)을 적는다. 이미 입었으면 item 없이 hood만 적어도 된다(겉옷의 후드가 먼저). 지금 모습은 wearing의 hood에 있고, 의상셋에도 함께 저장된다. 쓰는 동안 그 밑의 모자와 안쪽 옷의 후드는 숨는다.`,
+후드: 후드가 달린 옷은 hood에 up(쓴다)이나 down(내린다)을 적는다. 이미 입었으면 item 없이 hood만 적어도 된다(겉옷의 후드가 먼저). 지금 모습은 wearing의 hood에 있고, 의상셋에도 함께 저장된다. 쓰는 동안 그 밑의 모자와 안쪽 옷의 후드는 숨는다.
+망토의 흔들림: 입은 망토가 날리는 정도는 sway에 0(날리지 않음)~1(많이 날림)로 적는다. 다시 짓지 않고 바로 바뀌고 남에게도 그렇게 보인다. 예: wear { sway:0.1 } 입은 망토, wear { item:"…", sway:0.8 } 입으면서. 지금 값은 wearing의 sway에 있고 의상셋에도 함께 저장된다. 벗으면 지을 때의 값으로 돌아간다.`,
   hud: `hud: 물체를 주인의 화면에 붙인다. 주인에게만 보이는 리모컨이 되고, 누르면 스크립트의 on touch가 온다. 주인이 화면에 붙여 달라고 할 때만 부른다. 땅에 놓지 않아도 된다.
 - item만 적으면 오른쪽 위에 붙는다. point: topRight topLeft top center bottomLeft bottom bottomRight. off: true면 뗀다. 아무것도 적지 않으면 지금 붙은 것(on_screen)을 본다. 4개까지이고 주인이 접속해 있어야 한다.
 - scale: 화면에서의 배율 0.5~2(기본 1). rot: 돌릴 각도 [위아래, 좌우, 기울이기](도, -180~180). 앞면이 옆이나 뒤를 보면 rot으로 돌린다. 이미 붙은 것에 point 없이 scale이나 rot만 적으면 자리는 그대로다. 물체 자체는 바뀌지 않는다.
@@ -355,9 +356,11 @@ spec: { kind:"suit", type: jumpsuit 점프수트 | overalls 멜빵바지 | rompe
   cape: `망토, 숄, 판초. garment_make에 kind "cape"를 적는다. 겉옷 자리에 입으므로 코트와 함께 입지 못한다.
 spec: { kind:"cape", type: cape 등 뒤로 늘어뜨리는 망토(기본) | shawl 앞이 트인 짧은 숄 | poncho 앞이 막힌 판초,
   ease: 몸에서 뜨는 정도(tight regular loose oversize 또는 cm 0.8~6), color, trim: 가장자리의 색, pattern, fabric: garment와 같다,
-  length: waist hip thigh knee calf 또는 높이 m(기본 calf), flare: 퍼지는 정도 0~1, collar: 세운 깃 cm 0~9, lining: 안감 색, clasp: 걸쇠와 줄의 색 (다섯은 type이 cape일 때만) }
+  length: waist hip thigh knee calf 또는 높이 m(기본 calf), flare: 퍼지는 정도 0~1, collar: 세운 깃 cm 0~9, lining: 안감 색, clasp: 걸쇠와 줄의 색, sway: 움직일 때 날리는 정도 0~1(기본 0.3. 0 날리지 않음, 1 많이 날림) (여섯은 type이 cape일 때만) }
 예: 벨벳 망토 { kind:"cape", color:"#7a1f2b", lining:"#d9b45e", trim:"#d9b45e", fabric:"velvet" }
 예: 줄무늬 판초 { kind:"cape", type:"poncho", color:"#a8552f", pattern:{ kind:"stripes", color:"#f0dfb8", size:8 }, fabric:"tweed" }
+예: 많이 날리는 긴 망토 { kind:"cape", color:"#1f2a4a", lining:"#8fa6d9", flare:0.6, sway:0.8 }
+- 서 있을 때는 sway와 상관없이 거의 멈춰 있고, 걷거나 뛰거나 돌면 속도에 맞춰 날린다. length가 waist나 hip이면 늘어지는 자락이 없어 sway를 적지 않는다. 이미 지은 망토는 다시 짓지 말고 입은 채로 wear에 sway만 적는다(help의 wear).
 - 갑옷이나 두꺼운 옷 위에 걸치면 ease를 loose나 4 이상으로 늘린다.`,
   armor: `갑옷. garment_make에 kind "armor"를 적는다. 밑옷과 판을 한 벌로 지어 원피스 자리에 입는다. 판은 뼈를 따라 움직인다.
 spec: { kind:"armor", type: plate 판금 | chain 사슬 | leather 가죽 | samurai 끈으로 엮은 판 | scifi 빛나는 줄의 전투복 (꼭 적는다),
