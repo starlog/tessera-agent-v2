@@ -417,18 +417,23 @@ spec: { kind:"swimwear", type: onepiece (one-piece swimsuit, dress slot) | rashg
 Example: one-piece swimsuit { kind:"swimwear", type:"onepiece", color:"#1f3a5a", trim:"#ffffff" }
 Example: rash guard { kind:"swimwear", type:"rashguard", color:"#2b2f3a", trim:"#3fb0c9" }
 It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.`,
-  gear: `Things worn over clothes: aprons and vests (over), waist (waist), face (mask), wings and tails (wings), bags (bag). Make them with garment_make and put them on with wear. They do not use the slots of clothes, so they go with tops, bottoms, outerwear and hats, and sit on the outside of whatever is worn by themselves. wings and bag share one slot, so only one of them fits. All values are in body_read's part "gear".
+  gear: `Things worn over clothes: aprons and vests (over), waist (waist), face (mask), wings and tails (wings), bags (bag). Make them with garment_make and put them on with wear. They do not use the slots of clothes, so they go with tops, bottoms, outerwear and hats, and sit on the outside of whatever is worn by themselves. wings and bag share one slot, so only one of them fits (only a hip bag uses the waist slot: fine with wings, not with a belt). All values are in body_read's part "gear".
 over: { kind:"over", type: apron | vest | harness (leather straps) | tactical (tactical vest), length: thigh knee calf (apron), waist hip (vest), bib: false makes a waist apron, pocket, width: strap cm (harness), pouches: 0~4 (tactical), buttons (vest), strap_color, trim }
 waist: { kind:"waist", type: belt | obi | corset | tools (tool belt), width: cm (belt 2~9, obi 8~18, corset 12~24, tools 3~7), height: cm above the waistline (-8~8), buckle: color of the buckle or cord, bow: bow flat none (obi), lacing: front back (corset), pouches: 0~4 (belt, tools), trim }
 mask: { kind:"mask", type: cloth (face mask) | half (around the eyes) | full (whole face) | fox | patch (eye patch) | veil (covers the mouth), side: left right (patch), length: cm 6~18 (veil), marks: color of the markings (full, fox), strap_color, trim }
-wings: { kind:"wings", type: angel | dragon | butterfly | "cat tail" | "fox tail" | "dragon tail", size: .5~1.5, spread: how far open 0~1, tail: true adds a tail (dragon), tip_color }. They flap and sway by themselves. They have nothing to do with the ability to fly
-bag: { kind:"bag", type: backpack | crossbody, size: .7~1.4, side: left right (crossbody), pocket (backpack), strap_color }. Only for looks; it does not hold items
+wings: { kind:"wings", type: angel | dragon | butterfly | fairy (see-through) | bat | mechanical | "cat tail" | "fox tail" | "dragon tail" | "rabbit tail" | "wolf tail", size: .5~1.5, spread: how far open 0~1, tail: true adds a tail (dragon), sheer: how see-through the film is 0~1 (fairy), glow: color of the glowing lines or none (mechanical), tip_color }. They flap and sway by themselves. They have nothing to do with the ability to fly
+bag: { kind:"bag", type: backpack | crossbody | messenger | shoulder | hip (hip pack) | handbag | tote, size: .7~1.4, side: left right (side or hand), carry: hand elbow (handbag, tote) shoulder (tote), place: front back side (hip), strap_length: handle cm (handbag 5~20, tote 5~25) or extra strap cm (messenger, shoulder, tote on the shoulder -8~10), pocket (backpack, messenger, hip, tote), strap_color, buckle: metal color }. Only for looks; it does not hold items. A hand-held bag always hangs down, stands on the thighs or beside the feet when sitting, and moves to the other hand if that hand holds something else
 All take color, and all but wings also take pattern and fabric.
 Example: apron { kind:"over", type:"apron", color:"#c9574a", trim:"#ffffff" }
 Example: obi { kind:"waist", type:"obi", color:"#a3303f", buckle:"#e0c060" }
 Example: fox mask { kind:"mask", type:"fox" }
 Example: dragon wings and tail { kind:"wings", type:"dragon", tail:true, color:"#5a2430" }
 Example: leather backpack { kind:"bag", type:"backpack", color:"#7a4f30", fabric:"leather" }
+Example: leather handbag on the elbow { kind:"bag", type:"handbag", color:"#b5452f", strap_color:"#7a2a1c", fabric:"leather", carry:"elbow" }
+Example: checked tote { kind:"bag", type:"tote", pattern:"check", strap_length:15 }
+Example: hip pack worn at the back { kind:"bag", type:"hip", place:"back", color:"#d0562f", buckle:"#222222" }
+Example: fairy wings { kind:"wings", type:"fairy", color:"#bfeaff", tip_color:"#d79bff", sheer:.6 }
+Example: mechanical wings { kind:"wings", type:"mechanical", glow:"#ff8a3c", spread:.8 }
 - The preview of face pieces is front, three-quarter, side, back / mouth open, smiling, angry, nodding. hidden_eyes_percent is how much of the eyes is covered.`,
   skin: `Drawn on the skin: tattoos, nails and makeup. Write kind "skin" in garment_make with only the parts you need of tattoos, nails, makeup. It is not clothing, so the outfit stays as it is. Values, defaults and the size range of each place are in body_read part "skin".
 spec: { kind:"skin", tattoos: [up to six], nails: { … }, makeup: { … } }

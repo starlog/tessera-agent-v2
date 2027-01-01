@@ -420,18 +420,23 @@ spec: { kind:"swimwear", type: onepiece 원피스 수영복(원피스 자리) | 
 예: 원피스 수영복 { kind:"swimwear", type:"onepiece", color:"#1f3a5a", trim:"#ffffff" }
 예: 래시가드 { kind:"swimwear", type:"rashguard", color:"#2b2f3a", trim:"#3fb0c9" }
 비치거나 더 작게 지을 수는 없다. 주인이 그렇게 해 달라고 하면 안 된다고 말한다.`,
-  gear: `옷 위에 걸치는 것: 앞치마와 조끼(over), 허리(waist), 얼굴(mask), 날개와 꼬리(wings), 가방(bag). garment_make로 짓고 wear로 입는다. 옷의 자리를 쓰지 않아 상의, 하의, 겉옷, 모자와 함께 입고, 그때 입은 옷의 겉에 저절로 얹힌다. wings와 bag은 자리가 같아 하나만 된다. 값의 목록은 body_read의 part "gear"에 있다.
+  gear: `옷 위에 걸치는 것: 앞치마와 조끼(over), 허리(waist), 얼굴(mask), 날개와 꼬리(wings), 가방(bag). garment_make로 짓고 wear로 입는다. 옷의 자리를 쓰지 않아 상의, 하의, 겉옷, 모자와 함께 입고, 그때 입은 옷의 겉에 저절로 얹힌다. wings와 bag은 자리가 같아 하나만 된다(hip 가방만 허리 자리라 날개와 되고 벨트와는 안 된다). 값의 목록은 body_read의 part "gear"에 있다.
 over: { kind:"over", type: apron 앞치마 | vest 조끼 | harness 가죽끈 하네스 | tactical 전술 조끼, length: thigh knee calf(apron), waist hip(vest), bib: false면 허리 앞치마, pocket, width: 끈 cm(harness), pouches: 0~4(tactical), buttons(vest), strap_color, trim }
 waist: { kind:"waist", type: belt 벨트 | obi 오비 | corset 코르셋 | tools 공구 벨트, width: cm(belt 2~9, obi 8~18, corset 12~24, tools 3~7), height: 허리선에서 위로 cm(-8~8), buckle: 버클이나 끈의 색, bow: bow flat none(obi), lacing: front back(corset), pouches: 0~4(belt, tools), trim }
 mask: { kind:"mask", type: cloth 천 마스크 | half 눈가면 | full 얼굴 가면 | fox 여우 가면 | patch 안대 | veil 입을 가리는 베일, side: left right(patch), length: cm 6~18(veil), marks: 무늬의 색(full, fox), strap_color, trim }
-wings: { kind:"wings", type: angel | dragon | butterfly | "cat tail" | "fox tail" | "dragon tail", size: .5~1.5, spread: 편 정도 0~1, tail: true면 꼬리도(dragon), tip_color }. 저절로 퍼덕이고 흔들린다. 나는 능력과는 상관없다
-bag: { kind:"bag", type: backpack 배낭 | crossbody 크로스백, size: .7~1.4, side: left right(crossbody), pocket(backpack), strap_color }. 보이기만 하고 물건을 담지는 않는다
+wings: { kind:"wings", type: angel | dragon | butterfly | fairy 비치는 요정 날개 | bat 박쥐 | mechanical 기계 | "cat tail" | "fox tail" | "dragon tail" | "rabbit tail" | "wolf tail", size: .5~1.5, spread: 편 정도 0~1, tail: true면 꼬리도(dragon), sheer: 막의 비침 0~1(fairy), glow: 빛나는 줄의 색이나 none(mechanical), tip_color }. 저절로 퍼덕이고 흔들린다. 나는 능력과는 상관없다
+bag: { kind:"bag", type: backpack 배낭 | crossbody 크로스백 | messenger 메신저백 | shoulder 숄더백 | hip 힙색 | handbag 핸드백 | tote 토트백, size: .7~1.4, side: left right(메는 쪽, 드는 손), carry: hand elbow(handbag, tote) shoulder(tote), place: front back side(hip), strap_length: 손잡이 cm(handbag 5~20, tote 5~25)나 늘일 끈 cm(messenger, shoulder, 어깨에 멘 tote -8~10), pocket(backpack, messenger, hip, tote), strap_color, buckle: 쇠 색 }. 보이기만 하고 물건을 담지는 않는다. 손에 든 가방은 늘 아래로 늘어지고, 앉으면 허벅지나 발 옆에 세워지고, 그 손에 다른 물건을 들면 반대쪽 손으로 옮겨진다
 모두 color를 쓰고, wings가 아니면 pattern과 fabric도 쓴다.
 예: 앞치마 { kind:"over", type:"apron", color:"#c9574a", trim:"#ffffff" }
 예: 오비 { kind:"waist", type:"obi", color:"#a3303f", buckle:"#e0c060" }
 예: 여우 가면 { kind:"mask", type:"fox" }
 예: 용의 날개와 꼬리 { kind:"wings", type:"dragon", tail:true, color:"#5a2430" }
 예: 가죽 배낭 { kind:"bag", type:"backpack", color:"#7a4f30", fabric:"leather" }
+예: 팔꿈치에 건 가죽 핸드백 { kind:"bag", type:"handbag", color:"#b5452f", strap_color:"#7a2a1c", fabric:"leather", carry:"elbow" }
+예: 체크 토트백 { kind:"bag", type:"tote", pattern:"check", strap_length:15 }
+예: 뒤로 멘 힙색 { kind:"bag", type:"hip", place:"back", color:"#d0562f", buckle:"#222222" }
+예: 요정 날개 { kind:"wings", type:"fairy", color:"#bfeaff", tip_color:"#d79bff", sheer:.6 }
+예: 기계 날개 { kind:"wings", type:"mechanical", glow:"#ff8a3c", spread:.8 }
 - 얼굴 장식의 미리보기는 앞, 비스듬히, 옆, 뒤 / 입 벌리기, 웃기, 화내기, 고개 숙이기다. hidden_eyes_percent는 가려진 눈의 넓이다.`,
   skin: `피부에 그리는 것: 문신, 네일, 화장. garment_make에 kind "skin"을 적고 tattoos, nails, makeup 가운데 쓸 것만 적는다. 옷이 아니라서 옷차림은 바뀌지 않는다. 값과 기본값, 자리마다의 크기는 body_read의 part "skin"에 있다.
 spec: { kind:"skin", tattoos: [여섯 개까지], nails: { … }, makeup: { … } }
