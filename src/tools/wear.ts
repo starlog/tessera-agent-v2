@@ -1,4 +1,4 @@
-import { arr, num, obj, opt, pick, str, yes } from '../schema.ts'
+import { any, arr, num, obj, opt, pick, str, yes } from '../schema.ts'
 import { tool } from './tool.ts'
 
 /** 세계의 public/js/shared.js에 있는 ATTACH_POINTS와 같다 */
@@ -20,6 +20,7 @@ export default tool({
     hide_hair: opt(yes()),
     hood: opt(pick(['up', 'down'] as const)),
     sway: opt(num()),
+    grab: opt(any()), // 손에 쥔 것의 미세 조정. help의 grip
   }),
   rule: 'allow',
   title: '옷 갈아입기',
