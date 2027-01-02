@@ -526,10 +526,12 @@ Example: joggers { kind:"pants", ease:"loose", cuff:{ shape:"jogger", height:6 }
   neckwear: `Neckties, bow ties, scarves, mufflers and kerchiefs. Write kind "neckwear" in garment_make. They are worn together with tops and outerwear.
 spec: { kind:"neckwear", type: necktie | bowtie | scarf | muffler | kerchief (triangular) (required),
   length: hanging length in cm (necktie 20~50, scarf 8~60, muffler 8~65, kerchief 8~24), width: cm (necktie 3~11, bowtie 7~16, scarf 4~14, muffler 8~20), tails: ends hanging in front 0 1 2 (scarf, muffler),
-  ease: distance from the skin, cm 0.4~3.5, color, knot_color: the knot (necktie, bowtie), pattern, fabric, trim: color of the ends }
+  ease: distance from the skin, cm 0.4~3.5, color, knot_color: the knot (necktie, bowtie), pattern, fabric, trim: color of the ends, with_clothes: true also draws and checks it on how I am dressed now }
 Example: diagonal striped necktie { kind:"neckwear", type:"necktie", color:"#28324a", pattern:{ kind:"stripes", color:"#c9a55a", size:3 }, fabric:"satin" }
 Example: knitted muffler { kind:"neckwear", type:"muffler", color:"#b5432f", trim:"#f3ead8", fabric:"knit" }
-- The default sits over a shirt. If the clothes underneath poke through, raise ease. For necklaces and chokers read jewelry.`,
+- When worn it fits itself to the clothes: the band goes around the outside of a stand collar and under a turned-down collar. The hanging part lies between the shirt and the outerwear and shows only through the open front. A muffler goes over the outerwear; a scarf keeps only its loop over the collar and its ends inside the outerwear. Over clothes without a collar it stays at the neck and stands off at most 1.2cm even when ease is large.
+- The rows of the preview are a shirt with a stand collar, a shirt with a turned-down collar, and a shirt with a jacket; with_clothes adds a row with what I am wearing now. The columns are front, back, left, right, sitting, arms raised. with_clothes in the result has band_buried_percent (band sunk into the collar), knot_gap_mm (knot to band), cloth_poke_percent (shirt poking through) and over_coat_percent (coming out over the outerwear).
+- For necklaces and chokers read jewelry.`,
   layers: `Clothes with different left and right, clothes with several layers, and hanbok. Add these to the spec in garment. The other values are in garment.
 spec: { left, right: { values that differ on that side only } (the wearer's left and right; what you leave out follows the shared value). Tops, outerwear and dresses take sleeve shoulder length color pattern trim, skirts length color pattern trim, pants length ease color pattern trim,
   shoulder: on off (off removes the shoulder and sleeve on that side and the neckline runs from the other shoulder to under the arm; both sides off makes a strapless garment; not with neck, collar or open),

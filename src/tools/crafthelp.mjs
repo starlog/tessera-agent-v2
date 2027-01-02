@@ -529,10 +529,12 @@ spec: { kind:"ornament", type: hairpin 머리핀 | ribbon 리본 | headband 머�
   neckwear: `넥타이, 나비넥타이, 스카프, 목도리, 목수건. garment_make에 kind "neckwear"를 적는다. 상의, 겉옷과 함께 입는다.
 spec: { kind:"neckwear", type: necktie | bowtie | scarf | muffler | kerchief 세모 목수건 (꼭 적는다),
   length: 늘어진 길이 cm(necktie 20~50, scarf 8~60, muffler 8~65, kerchief 8~24), width: 너비 cm(necktie 3~11, bowtie 7~16, scarf 4~14, muffler 8~20), tails: 앞으로 늘어뜨릴 가닥 0 1 2(scarf, muffler),
-  ease: 살에서 뜨는 cm 0.4~3.5, color, knot_color: 매듭(necktie, bowtie), pattern, fabric, trim: 끝단의 색 }
+  ease: 살에서 뜨는 cm 0.4~3.5, color, knot_color: 매듭(necktie, bowtie), pattern, fabric, trim: 끝단의 색, with_clothes: true면 내가 지금 입은 모습에도 매어 그리고 검사한다 }
 예: 사선 줄 넥타이 { kind:"neckwear", type:"necktie", color:"#28324a", pattern:{ kind:"stripes", color:"#c9a55a", size:3 }, fabric:"satin" }
 예: 뜨개 목도리 { kind:"neckwear", type:"muffler", color:"#b5432f", trim:"#f3ead8", fabric:"knit" }
-- 기본은 셔츠 위에 맞는다. 속에 입은 옷이 뚫고 나오면 ease를 늘린다. 목걸이와 초커는 jewelry를 본다.`,
+- 입을 때 입은 옷에 저절로 맞춰진다: 띠는 세운 깃의 바깥을 감싸고 접힌 깃에서는 깃 밑으로 들어간다. 늘어진 것은 셔츠와 겉옷 사이에 놓여 앞이 트인 곳으로만 보인다. 목도리(muffler)는 겉옷 위에 두르고, 스카프(scarf)는 고리만 깃 위에 두고 자락을 겉옷 안에 넣는다. 깃이 없는 옷에서는 목에 두고, ease가 커도 1.2cm까지만 뜬다.
+- 미리보기의 줄은 차례로 세운 깃 셔츠, 접힌 깃 셔츠, 셔츠와 재킷이고, with_clothes면 지금 입은 모습이 한 줄 더 붙는다. 칸은 앞, 뒤, 왼쪽, 오른쪽, 앉기, 팔 들기다. 결과의 with_clothes에 band_buried_percent(띠가 묻힌 정도), knot_gap_mm(매듭과 띠의 거리), cloth_poke_percent(셔츠가 뚫은 정도), over_coat_percent(겉옷 위로 나온 정도)가 있다.
+- 목걸이와 초커는 jewelry를 본다.`,
   layers: `좌우가 다른 옷, 여러 겹의 옷, 한복. garment의 spec에 더해 적는다. 나머지 값은 garment에 있다.
 spec: { left, right: { 그쪽만 다른 값 }(입은 사람 기준. 적지 않은 값은 공통 값을 따른다). 상의, 겉옷, 원피스는 sleeve shoulder length color pattern trim, 치마는 length color pattern trim, 바지는 length ease color pattern trim,
   shoulder: on off(off면 그쪽 어깨와 소매가 없고 목선이 반대쪽 어깨에서 겨드랑이로 비스듬하다. 양쪽 모두면 어깨 없는 옷. neck, collar, open과 함께 쓰지 않는다),
