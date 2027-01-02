@@ -135,6 +135,9 @@ test('Claude Code가 스스로 허락하는 길을 막는다: 웹은 언제나 �
   assert.deepEqual([basic, off, on].map(p => [p.deny.includes('Read'), p.blockReadsOutsideWorkingDirectories]), [[true, true], [true, true], [false, true]])
   for (const p of [off, on]) assert.ok(['WebSearch', 'WebFetch'].every(x => p.ask.includes(x)))
   assert.ok(!on.ask.includes('Read'), '허용한 읽기는 묻지 않는다')
+  const flat = await rules({ files: true, flat: ['/a/b'], ...web })
+  assert.deepEqual(flat.deny, [...on.deny, 'Read(//a/b/*/*)'], '하위 폴더를 막는다')
+  assert.match((await d.go('안녕', { reach: { files: true, flat: ['/a/(b)'], ...web } })).error!, /시작하지 않았습니다/)
 })
 
 test('켜 달라고 하지 않은 도구가 있으면 시작하지 않는다', async t => {

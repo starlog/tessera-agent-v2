@@ -7,7 +7,7 @@ import { t, type Lang } from '../words.ts'
 import { levelFor, type Access } from './access.ts'
 import type { Approvals } from './approvals.ts'
 import type { Asks } from './asks.ts'
-import { calm, foreignTitle, READING, strays } from './foreign.ts'
+import { calm, dives, foreignTitle, READING, strays } from './foreign.ts'
 import { readRules } from './read-rules.ts'
 import { redact } from './redact.ts'
 import { strings } from './powers.ts'
@@ -98,6 +98,7 @@ export function openGate({ approvals, asks, permissions, cwd, access, connection
         if (reading ? Array.isArray(p?.deny) && p.deny.includes(tool) : ruleOf(p, tool) === 'deny') throw new BadTool('막아 둔 도구입니다')
         if (tool.startsWith(`mcp__${SERVER}__`)) throw new BadTool('비서의 도구는 바로 부르세요. 승인은 그때 묻습니다')
         if (strays(cwd, tool, values, strings(p?.additionalDirectories), readRules(p).blocks)) throw new BadTool('일하는 폴더 안의 파일만 볼 수 있습니다. 주인에게 필요한 파일을 그 폴더에 넣어 달라고 하세요')
+        if (dives(cwd, tool, values, powers().folders)) throw new BadTool('하위 폴더는 막혀 있습니다. 주인이 허락한 폴더 바로 안의 파일만 쓸 수 있습니다')
         const level = levelFor(access(), tool, connections())
         if (level === 'off') throw new BadTool('주인이 허락하지 않은 도구입니다. 주인에게 묻지도 않았습니다. 필요하면 비서를 켜 둔 컴퓨터의 대시보드에서 접근 수준을 바꾸면 된다고 알리세요')
         const detail = tool === 'Bash' ? `${values.description ? `${values.description}\n` : ''}${values.command}` : plainDetail(undefined, input ?? {})

@@ -1,7 +1,7 @@
 // 비서의 도구가 아닌 것: 에이전트에 내장된 도구와 주인이 연결한 도구
 import fs from 'node:fs'
 import path from 'node:path'
-import { strange, within } from '../files.ts'
+import { below, strange, within, type Folder } from '../files.ts'
 
 /** 주인이 게임에서 미리 승인할 수 있는 일의 이름. 세계의 일만 있다. 이 컴퓨터와 웹, 연결의 일은 대시보드의 접근 수준에서 고른다. 서버(tessera의 public/js/agentdata.js)의 PRE와 같다 */
 export const PRE = ['say', 'place', 'renew', 'object_edit', 'items_delete', 'screenshot', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'land_radio', 'farm_do', 'room_furnish', 'texture_save']
@@ -46,6 +46,12 @@ export function calm(cwd: string, tool: string, input: Record<string, unknown>, 
   const roots = open.flatMap(d => { try { return [fs.realpathSync(d)] } catch { return [] } })
   const file = input.file_path ?? input.notebook_path, at = spots(fs.realpathSync(cwd), tool, input).at.map(real)
   return (file ? at.slice(1) : at).every(f => roots.some(r => within(r, f)))
+}
+/** 하위 폴더를 막은 폴더의 하위 폴더를 보려는가. 찾는 식(glob)에 걸리는 것은 엔진의 규칙(Reach.flat)이 거른다 */
+export function dives(cwd: string, tool: string, input: Record<string, unknown>, folders: Folder[]): boolean {
+  if (!READING.includes(tool)) return false
+  const { at, globs } = spots(fs.realpathSync(cwd), tool, input), flat = folders.filter(f => f.flat).map(f => ({ ...f, path: real(f.path) }))
+  return at.slice(0, at.length - globs.length).map(real).some(f => below(flat, f))
 }
 /** Claude Code의 파일 도구가 허락한 폴더(일하는 폴더와 more) 밖이나 비밀 파일을 보려는가. blocks는 settings.json에서 막은 경로인지 본다. 주인의 계정을 빼앗은 사람이 스스로 승인할 수 있으므로 묻지 않고 거절한다 */
 export function strays(cwd: string, tool: string, input: Record<string, unknown>, more: string[] = [], blocks: (rel: string) => boolean = () => false): boolean {

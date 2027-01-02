@@ -129,6 +129,16 @@ test('읽을 폴더: 넓거나 숨은 곳과 비서의 것은 열지 않고, 규
   assert.deepEqual(JSON.parse(fs.readFileSync(store, 'utf8')), { '/이미/없는/곳': { can: [], ask: ['read', 'delete'] }, [code]: { can: ['write', 'delete'], ask: ['read', 'delete'] } })
   const powers = openPowers(settings, store, [own], () => careful)
   assert.deepEqual(powers().folders, [F('/이미/없는/곳'), F(code, 'write', 'delete')])
+  // 하위 폴더를 막은 것은 따로 적고, 겹치는 폴더와는 함께 두지 않는다
+  const flat = { path: code, can: ['write'], ask: [], flat: true }, odd = at('a(b)')
+  for (const L of [[flat, F(inner)], [F(code), { ...F(inner), flat: true }]]) assert.throws(() => save(L), /겹치지 않아야/)
+  assert.throws(() => save([{ ...F(odd), flat: true }]), /하위 폴더를 막을 수 없습니다/)
+  assert.throws(() => save([{ ...flat, flat: 'x' }]), /읽을 수 없습니다/)
+  const before = now().rev
+  assert.notEqual(save([F('/이미/없는/곳'), flat]).rev, before)
+  assert.deepEqual([powers().folders[1], now().folders[1], JSON.parse(fs.readFileSync(store, 'utf8'))[code]], [flat, flat, { can: ['write'], ask: [], flat: true }])
+  save([F('/이미/없는/곳'), { ...flat, flat: false }])
+  assert.equal(powers().folders[1]!.flat, undefined)
   // 옛 모양으로 적힌 것은 일하는 폴더를 따르고, 모르는 모양은 묻는다
   for (const [v, slow, ask] of [[['write'], false, []], [['write'], true, ['read', 'write', 'delete']], [{ can: ['write'] }, false, ['read', 'write', 'delete']]] as const) {
     careful = slow
