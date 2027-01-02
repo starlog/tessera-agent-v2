@@ -17,7 +17,7 @@ import type { Bridge } from './bridge.ts'
 
 export interface ToolJob {
   /** game: 눌러 쓰는 물건에서 차례만 둔다. usergame: 참가한 이용자의 게임에서 차례만 둔다. pet: 반려동물에게 한 말만 듣는다 */
-  mode: 'work' | 'chat' | 'game' | 'usergame' | 'pet'
+  mode: 'work' | 'chat' | 'game' | 'usergame' | 'pet' | 'seat'
   signal: AbortSignal
   /** 모델이 그림을 볼 수 있는가 */
   images: boolean
@@ -75,12 +75,13 @@ export function openToolbox(o: ToolboxOptions) {
     if (!job) return []
     const { mode, files } = job
     if (mode === 'pet') return tools.filter(t => t.pet)
+    if (mode === 'seat') return tools.filter(t => t.seat)
     if (mode === 'game') return tools.filter(t => t.game)
     if (mode === 'usergame') return tools.filter(t => t.usergame)
     if (mode === 'chat') return tools.filter(t => t.chat)
     const local = o.access().files !== 'off'
     const can = new Set(files ? o.powers().folders.flatMap(f => f.can) : [])
-    return tools.filter(t => t.chat !== 'only' && !t.pet && (!t.local || local) && (!t.bare || !files) && (!t.needs || can.has(t.needs)))
+    return tools.filter(t => t.chat !== 'only' && !t.pet && !t.seat && (!t.local || local) && (!t.bare || !files) && (!t.needs || can.has(t.needs)))
   }
 
   async function call(name: string, input: unknown, gone?: AbortSignal): Promise<ToolResult> {
@@ -96,7 +97,7 @@ export function openToolbox(o: ToolboxOptions) {
       await o.before?.()
       const lang = now.lang?.() ?? 'ko'
       const ctx: ToolContext = { server, memory, cwd: o.cwd, files: o.files, reads: o.reads, signal, log: o.log, tr: (key, ...v) => t(lang, key, ...v), tongue: tongueOf(lang), ai: (key, ...v) => ai(tongueOf(lang), key, ...v), handedOver: () => { handed = true } }
-      const to: Asker = { talk: o.talk, mode: now.mode === 'chat' || now.mode === 'pet' ? 'chat' : 'work', server: o.server, signal, lang, onWait: now.onWait }
+      const to: Asker = { talk: o.talk, mode: now.mode === 'chat' || now.mode === 'pet' || now.mode === 'seat' ? 'chat' : 'work', server: o.server, signal, lang, onWait: now.onWait }
       const ready = await tool.open(input, ctx)
       try { await o.gate.pass(tool, ready, to) } catch (e) {
         if (e instanceof BadTool) return say(e.message, true)

@@ -1,7 +1,7 @@
 // 끝난 일의 기록. 말의 내용은 적지 않는다
 import { loadJson, saveJson } from '../store.ts'
 
-export interface Done { at: number; talk: string; end: string; sec: number; tools: number; input: number; output: number; engine: string; model?: string; /** input 가운데 캐시에서 읽은 것 */ cached?: number; /** 놀이의 차례(gametalk.ts) */ game?: true; /** 반려동물에게 한 말(petdesk.ts) */ pet?: true }
+export interface Done { at: number; talk: string; end: string; sec: number; tools: number; input: number; output: number; engine: string; model?: string; /** input 가운데 캐시에서 읽은 것 */ cached?: number; /** 놀이의 차례(gametalk.ts) */ game?: true; /** 반려동물에게 한 말(petdesk.ts) */ pet?: true; /** 자세의 요청(seatdesk.ts) */ seat?: true }
 export interface Day { at: number; jobs: number; done: number; errors: number; sec: number; input: number; output: number; /** 읽은 토큰 가운데 캐시의 몫(0~1). 캐시를 알 수 있는 일만 센다. 없으면 적지 않는다 */ cached?: number }
 const MOST = 10_000
 

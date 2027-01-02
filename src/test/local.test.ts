@@ -288,11 +288,11 @@ test('하겠다고만 하고 끝내면 세 번까지 되돌려 시킨다. 일을
 })
 
 test('도구 묶음: 처음에는 자주 쓰는 것만 보내고, 열거나 도움말을 읽거나 부르면 보인다', async t => {
-  const own = studio.filter(x => x.chat !== 'only' && !x.needs && !x.pet).map((x): LocalTool => ({ name: x.name, about: x.about, schema: x.schema, call: async () => ok }))
+  const own = studio.filter(x => x.chat !== 'only' && !x.needs && !x.pet && !x.seat).map((x): LocalTool => ({ name: x.name, about: x.about, schema: x.schema, call: async () => ok }))
   const names = (r: ReturnType<typeof shelf>) => r.shown().map(x => x.name), size = (L: LocalTool[]) => JSON.stringify(L.map(x => ({ name: x.name, description: x.about, input_schema: x.schema }))).length
   let r = shelf(own)
   const all = size(own), first = size(r.shown())
-  assert.ok(first < 7150 && first < all * .6, `처음 ${first}자, 모두 ${all}자`)
+  assert.ok(first < 7200 && first < all * .6, `처음 ${first}자, 모두 ${all}자`)
   for (const n of ['look', 'remind', 'land_music', 'land_decorate', 'file_read', OPEN]) assert.ok(names(r).includes(n), n)
   assert.ok(!names(r).includes('model_make'))
   assert.match(r.shown().at(-1)!.about, /model_make/)

@@ -78,10 +78,10 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
 
 // ---------- 목록 ----------
 test('도구 목록은 대화마다 읽히므로 짧다. 자세한 것은 help에 있다', () => {
-  const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare && !t.pet), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
+  const list = tools.filter(t => t.chat !== 'only' && !t.needs && !t.bare && !t.pet && !t.seat), topics = [...Object.keys(HELP), ...SCRIPT_TOPICS]
   for (const t of tools.filter(t => t.chat !== 'only')) assert.ok(t.about.length <= 130, `${t.name} ${t.about.length}자. 자세한 것은 help로 옮긴다`)
   const size = JSON.stringify(list.map(t => ({ name: t.name, description: t.about, inputSchema: t.schema }))).length
-  assert.ok(size < 15900, `도구 목록 ${size}자`)
+  assert.ok(size < 16700, `도구 목록 ${size}자`)
   for (const t of tools) for (const m of JSON.stringify([t.about, t.schema]).matchAll(/help의 ([a-z_]+(?:, [a-z_]+)*)/g)) for (const k of m[1]!.split(', ')) assert.ok(topics.includes(k), `${t.name}이 없는 주제 ${k}를 가리킨다`)
   for (const k of POINTS) assert.match(HELP.wear!, new RegExp(`\\b${k}\\b`), k)
   for (const k of HUD_POINTS) assert.match(HELP.hud!, new RegExp(`\\b${k}\\b`), k)
@@ -93,7 +93,7 @@ test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 
   assert.equal(new Set(names).size, names.length)
   assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier', 'workdir', 'picture'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
   for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'object_download']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
-  const ALWAYS = ['perms_set', 'market'] // 미리 승인할 수 없고 언제나 묻는다
+  const ALWAYS = ['perms_set', 'market', 'seat_save'] // 미리 승인할 수 없고 언제나 묻는다
   for (const k of ALWAYS) assert.ok(!PRE.includes(k), k)
   for (const t of tools.filter(t => t.rule === 'ask' && !t.local && !ALWAYS.includes(t.name))) assert.ok(PRE.includes(t.name), `${t.name}을 PRE에 적지 않았다`)
   assert.deepEqual(tools.filter(t => t.local).map(t => t.name).toSorted(), ['file_delete', 'file_edit', 'file_list', 'file_read', 'file_run', 'file_upload', 'file_write', 'object_download'])
@@ -138,7 +138,7 @@ test('도움말은 두 단계다: 주제마다 짧고, body_read는 고른 묶�
   const some = scriptPart({ help: { 문법: 1, 걷기: 1, 신호: 1 } }, 'script') as { help: object; more: string }
   assert.deepEqual(some.help, { 문법: 1 }, '가끔 쓰는 것은 따로 읽는다')
   for (const x of [...SCRIPT_TOPICS.slice(1), 'walkTo', 'signal', 'setFinish', 'setParticles']) assert.ok(some.more.includes(x), `${x}가 있다는 것을 script에서 알린다`)
-  const told = Object.values(HELP).join('\n') + ['work', 'pet'].map(k => fs.readFileSync(new URL(`../prompts/${k}.md`, import.meta.url), 'utf8')).join('\n')
+  const told = Object.values(HELP).join('\n') + ['work', 'pet', 'seat'].map(k => fs.readFileSync(new URL(`../prompts/${k}.md`, import.meta.url), 'utf8')).join('\n')
   for (const t of tools) if (t.chat !== 'only' && !t.bare) assert.match(told, new RegExp(`(?<![a-z_])${t.name}(?![a-z_])`), `${t.name}을 언제 쓰는지 도움말이나 지시에 적지 않았다`)
   const sim = { help: { 문법: 1, '마을 주민': 1, '공용 텃밭': 1, 가게: 1 } }
   assert.deepEqual([scriptPart(sim, 'script').help, scriptPart(sim, 'script_sim'), scriptPart(sim, 'script_shop')], [{ 문법: 1 }, { '마을 주민': 1, '공용 텃밭': 1 }, { 가게: 1 }], '관리자가 맡은 심의 것은 따로 읽는다')

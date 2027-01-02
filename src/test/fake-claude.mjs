@@ -50,7 +50,7 @@ async function answer(text) {
   if (E.FAKE_SCENE === 'fail') return end('한도를 다 썼습니다', true)
   if (E.FAKE_SCENE === 'tool') return end(textOf(await call('studio', 'say', { text: '안녕' })))
   if (E.FAKE_SCENE === 'echo') { await wait(60); return end(heard.join(' / ')) }
-  const pet = /(?:주인이 한 말|What the owner said): (".*")$/.exec(text) // 반려동물에게 한 말(petdesk.ts)
+  const pet = /(?:주인이 한 말|What the owner said|주인의 요청|What the owner asked for): (".*")$/.exec(text) // 반려동물에게 한 말(petdesk.ts)
   if (pet) return answer(JSON.parse(pet[1]))
   if (text.startsWith('세계 ')) return end(textOf(await call('studio', ...JSON.parse(text.slice(3)))))
   if (text.startsWith('묻기 ')) { const [tool_name, input] = JSON.parse(text.slice(3)); if (!config.approval) return end('물을 곳이 없습니다'); return end(textOf(await call('approval', 'request', { tool_name, input }))) }

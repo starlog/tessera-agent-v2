@@ -65,6 +65,10 @@ import file_run from './file_run.ts'
 import hand_over from './hand_over.ts'
 import pet_motion from './pet_motion.ts'
 import pet_order from './pet_order.ts'
+import seat_read from './seat_read.ts'
+import seat_try from './seat_try.ts'
+import seat_save from './seat_save.ts'
+import seat_pick from './seat_pick.ts'
 import type { Tool } from './tool.ts'
 
 export const tools: Tool[] = [
@@ -72,9 +76,9 @@ export const tools: Tool[] = [
   items_delete, items_restore, items_folder, perms_set, market, wear, image_draw, texture_save, model_make, object_make, object_read, object_download,
   object_edit, script_test, motion_make, perform, pet_motion, body_read, garment_make, avatar_make, clothes_make,
   note_make, place, placed, hud, scene_view, screenshot, photo_read, photo_show, photo_save, move, renew, take_back,
-  script_log, room_plan, room_furnish, land_decorate, land_read, land_shape, land_assets, land_return, farm_do, land_music,
+  script_log, seat_read, seat_try, seat_save, room_plan, room_furnish, land_decorate, land_read, land_shape, land_assets, land_return, farm_do, land_music,
   remind, remember, forget, world_news, discover, play, file_list, file_read, file_upload, file_write, file_edit,
-  file_delete, file_run, hand_over, pet_order,
+  file_delete, file_run, hand_over, pet_order, seat_pick,
 ]
 
 /** 일하는 동안 보일 말 */

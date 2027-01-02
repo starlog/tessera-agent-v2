@@ -9,7 +9,7 @@ export async function fakeServer() {
   const w = {
     url: '', run: '', hellos: 0, waits: 0,
     got: [] as any[], files: [] as { kind: unknown; name: string; talk: unknown; run: unknown; bytes: Buffer }[],
-    msgs: [] as any[], answers: [] as any[], stops: [] as string[], drops: [] as string[], check: false, link: null as any, pets: [] as any[],
+    msgs: [] as any[], answers: [] as any[], stops: [] as string[], drops: [] as string[], check: false, link: null as any, pets: [] as any[], seats: [] as any[],
     memories: [] as any[], owned: undefined as any, asked: null as any,
     /** 요청을 먼저 볼 함수. [상태, 답]을 돌려주면 그것을 보낸다 */
     before: null as ((m: any) => [number, object] | 'cut' | undefined) | null,
@@ -21,8 +21,8 @@ export async function fakeServer() {
     said: (talk: string) => w.all('say', talk).map(m => m.text as string),
     close: () => { s.closeAllConnections(); return new Promise(ok => s.close(ok)) },
   }
-  const news = () => ({ msgs: w.msgs, answers: w.answers, stops: w.stops, drops: w.drops, ...(w.check && { check: true }), ...(w.pets.length && { pets: w.pets }), ...(w.link && { link: w.link }) })
-  const any = () => w.msgs.length + w.answers.length + w.stops.length + w.drops.length > 0 || w.check || !!w.link || w.pets.length > 0
+  const news = () => ({ msgs: w.msgs, answers: w.answers, stops: w.stops, drops: w.drops, ...(w.check && { check: true }), ...(w.pets.length && { pets: w.pets }), ...(w.seats.length && { seats: w.seats }), ...(w.link && { link: w.link }) })
+  const any = () => w.msgs.length + w.answers.length + w.stops.length + w.drops.length > 0 || w.check || !!w.link || w.pets.length > 0 || w.seats.length > 0
 
   async function reply(m: any): Promise<[number, object]> {
     if (m.op === 'hello') { w.hellos++; w.run = `run${w.hellos}`; return [200, { run: w.run, name: '달래', link: { off: [], warm: 5, n: 0 } }] }
@@ -37,6 +37,7 @@ export async function fakeServer() {
     w.stops = w.stops.filter(x => !(a.stops ?? []).includes(x))
     w.drops = w.drops.filter(x => !(a.drops ?? []).includes(x))
     if (a.check) w.check = false
+    w.seats = w.seats.filter(x => !(a.seats ?? []).includes(x.id))
     w.pets = w.pets.filter(x => !(a.pets ?? []).includes(x.id))
     if (w.link && a.link === w.link.n) w.link = null
     for (let i = 0; i < w.quiet / 5 && !any() && m.run === w.run; i++) await pause(5)
