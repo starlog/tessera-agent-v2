@@ -35,7 +35,7 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
   for (const d of [cwd, yard]) fs.mkdirSync(d)
   const w = {
     dir, cwd, yard, made: [] as { do: string; args: any }[], asked: [] as Question[], files: [] as { kind: string; name: string; bytes: Buffer; more: unknown }[], logs: [] as unknown[][],
-    replies: {} as Record<string, Reply | Error>, decide: true as Decide, can: [] as Power[], ask: [] as Asked[], flat: false, permissions: undefined as Permissions | undefined, broken: false, lastId: '',
+    replies: {} as Record<string, Reply | Error>, decide: true as Decide, can: [] as Power[], ask: [] as Asked[], flat: false, autoRun: false, permissions: undefined as Permissions | undefined, broken: false, lastId: '',
     access: { level: 'custom', files: 'allow', search: 'ask', fetch: 'ask', links: { Slack: { read: 'ask', write: 'ask' } } } as Access,
   }
   const approvals = openApprovals()
@@ -59,7 +59,7 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
       return { id }
     },
   }
-  const powers = () => ({ folders: [{ path: yard, can: w.can, ask: w.ask, flat: w.flat }], blocks: [] }), bridge = await openBridge()
+  const powers = () => ({ folders: [{ path: yard, can: w.can, ask: w.ask, flat: w.flat, autoRun: w.autoRun }], blocks: [] }), bridge = await openBridge()
   // 대시보드에서 묻는 것. local을 붙여 asked에 함께 모은다
   const asks = openAsks(), seen = new Set<string>()
   asks.serve(true)
@@ -92,7 +92,7 @@ test('도구마다 이름이 하나이고, 묻는 도구에는 미리 승인할 
   const names = tools.map(t => t.name)
   assert.equal(new Set(names).size, names.length)
   assert.deepEqual(fs.readdirSync(new URL('../tools/', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).filter(f => !['index', 'tool', 'mcp', 'seen', 'choices', 'atelier', 'workdir', 'picture'].includes(f)).toSorted(), names.toSorted(), '만든 파일을 index.ts에 적지 않았다')
-  for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'file_run', 'object_download']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
+  for (const x of ['say', 'place', 'renew', 'texture_save', 'file_upload', 'items_delete', 'room_furnish', 'land_decorate', 'land_shape', 'land_return', 'land_music', 'object_edit', 'farm_do', 'screenshot', 'object_download']) assert.equal(tools.find(t => t.name === x)?.rule, 'ask', x)
   const ALWAYS = ['perms_set', 'market'] // 미리 승인할 수 없고 언제나 묻는다
   for (const k of ALWAYS) assert.ok(!PRE.includes(k), k)
   for (const t of tools.filter(t => t.rule === 'ask' && !t.local && !ALWAYS.includes(t.name))) assert.ok(PRE.includes(t.name), `${t.name}을 PRE에 적지 않았다`)
@@ -657,6 +657,24 @@ test('파일 도구: 주인이 허락한 것만 보이고, 실행은 승인을 �
   assert.match(w.asked[0]!.detail, /echo 1/)
   w.box.begin({ ...w.job, files: false })
   assert.deepEqual(seen(), [])
+})
+
+test('명령 실행: 폴더에서 허용했을 때만 묻지 않고, 비밀 값은 그래도 거절한다', async t => {
+  const w = await room(t), go = (command: string) => w.say('file_run', { dir: w.yard, command })
+  w.can = ['run']
+  w.decide = false
+  assert.match(await go('echo 1'), /허락하지 않았습니다/)
+  w.autoRun = true
+  w.access = { ...w.access, files: 'ask' }
+  const said = await go('echo 안녕')
+  if (process.platform === 'darwin') assert.match(said, /안녕/)
+  assert.equal(w.asked.length, 1, '일하는 폴더를 묻기로 해도 이 폴더의 명령은 허용이다')
+  assert.match(await go(`echo ${KEY}`), /그 값을 빼고/)
+  w.permissions = { ask: ['mcp__studio__file_run'] }
+  assert.match(await go('echo 1'), /허락하지 않았습니다/)
+  assert.equal(w.asked.length, 2)
+  w.can = []
+  assert.match(await go('echo 1'), /여기서는 쓸 수 없는/)
 })
 
 test('일하는 폴더 읽기: 파일을 못 읽는 AI에게만 주고, 밖과 비밀과 막은 것은 보이지 않는다', async t => {

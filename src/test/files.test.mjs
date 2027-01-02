@@ -89,3 +89,11 @@ test('실행하기: 하위 폴더를 막으면 명령으로도 읽거나, 옮기
   assert.equal(read('dir/b.txt'), 'b'); assert.ok(!fs.existsSync(at('h'))); assert.throws(() => F.ask({ dir: at('dir'), command: 'ls' }), /하위 폴더는 막혀/);
   const ok = await go('cat a.txt && echo 새 > n.txt && mv n.txt m.txt && cat m.txt && /bin/rm m.txt'); assert.equal(ok.exit, 0, ok.output); assert.match(ok.output, /새/);
 });
+
+test('묻지 않는 명령은 그것을 허용한 안쪽 폴더에 갇힌다. 묻기로 한 바깥 폴더에는 닿지 못한다', { skip: process.platform !== 'darwin' }, async t => {
+  const { dir, root, at } = yard(t, []), all = ['write', 'delete', 'run'], F = openFiles({ powers: () => ({ folders: [{ path: root, can: all, ask: all }, { path: at('dir'), can: all, ask: [], autoRun: true }], blocks: [] }), trash: path.join(dir, 'trash') });
+  assert.deepEqual([F.asksRun(root), F.asksRun(at('dir'))], [true, false]);
+  assert.equal((await F.run({ dir: at('dir'), command: 'echo x > in.txt' })).exit, 0);
+  assert.notEqual((await F.run({ dir: at('dir'), command: 'echo x > ../out.txt' })).exit, 0); assert.notEqual((await F.run({ dir: at('dir'), command: 'cat ../a.txt' })).exit, 0);
+  assert.ok(!fs.existsSync(at('out.txt')));
+});

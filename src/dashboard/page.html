@@ -97,7 +97,7 @@ th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);wh
 <div id="files-box">
 <div class="scroll"><table id="folders"><thead><tr><th>폴더</th><th>읽기</th><th>쓰기</th><th>지우기</th><th>명령 실행</th><td></td></tr></thead><tbody></tbody></table></div>
 <button type="button" id="folder-add">폴더 더하기</button>
-<ul class="soft tips"><li>적지 않은 폴더는 볼 수 없습니다.</li><li>‘하위 폴더도 허용’을 끄면 그 폴더 바로 안의 파일만 씁니다.</li><li>‘묻고 허용’은 할 때마다 이 화면에서 허락을 받습니다. 명령은 늘 묻습니다.</li><li>지운 파일과 덮어쓰기 전의 파일은 휴지통(일하는 폴더의 .tessera/v2/trash)에 남습니다.</li><li id="run-note">명령은 네트워크와 폴더 밖 쓰기가 막힌 채로 돕니다.</li><li>Ollama와 LM Studio는 일하는 폴더만 읽습니다.</li></ul>
+<ul class="soft tips"><li>적지 않은 폴더는 볼 수 없습니다.</li><li>‘하위 폴더도 허용’을 끄면 그 폴더 바로 안의 파일만 씁니다.</li><li>‘묻고 허용’은 할 때마다 이 화면에서 허락을 받습니다.</li><li>명령 실행을 ‘허용’하면, 쓰기와 지우기가 ‘묻고 허용’이어도 명령은 묻지 않고 파일을 바꾸거나 지웁니다. 이것은 휴지통에 남지 않습니다.</li><li>지운 파일과 덮어쓰기 전의 파일은 휴지통(일하는 폴더의 .tessera/v2/trash)에 남습니다.</li><li id="run-note">명령은 네트워크와 폴더 밖 쓰기가 막힌 채로 돕니다.</li><li>Ollama와 LM Studio는 일하는 폴더만 읽습니다.</li></ul>
 <details id="blocks-box"><summary>폴더 안에서 막을 경로 <span id="blocks-count" class="soft"></span></summary>
 <label class="f"><span>한 줄에 하나씩, 폴더 안에서의 경로로 적습니다. 위의 모든 폴더에 적용됩니다.</span><textarea id="blocks" rows="3" autocomplete="off" spellcheck="false" placeholder="data/**"></textarea></label>
 <p class="soft">늘 막는 것: <span id="locked"></span></p>
@@ -514,7 +514,7 @@ $('access-form').onsubmit = async e => {
 $('access-undo').onclick = async () => { touched = false; shown = ''; sayAccess(''); await tick(); showAccess(); markTabs() }
 
 // ---------- 이 컴퓨터의 파일: 폴더마다 무엇을 하게 할지 ----------
-const WHAT = [['read', tr('읽기'), ['allow', 'ask']], ['write', tr('쓰기'), ['allow', 'ask', 'off']], ['delete', tr('지우기'), ['allow', 'ask', 'off']], ['run', tr('명령 실행'), ['ask', 'off']]]
+const WHAT = [['read', tr('읽기'), ['allow', 'ask']], ['write', tr('쓰기'), ['allow', 'ask', 'off']], ['delete', tr('지우기'), ['allow', 'ask', 'off']], ['run', tr('명령 실행'), ['allow', 'ask', 'off']]]
 let rev = '', workRead = 'ask'
 const filesOn = () => document.querySelector('[name=files]:checked')?.value === 'on'
 function levelBox(kind, what, values, now, where) {
@@ -527,7 +527,7 @@ function levelBox(kind, what, values, now, where) {
   td.append(s)
   return td
 }
-function folderRow({ path = '', can = [], ask = ['read', 'write', 'delete'], flat = false } = {}) {
+function folderRow({ path = '', can = [], ask = ['read', 'write', 'delete'], flat = false, autoRun = false } = {}) {
   const row = el('tr'), td = el('td'), i = el('input'), end = el('td'), x = el('button', tr('빼기'))
   Object.assign(i, { value: path, placeholder: '~/src/world', spellcheck: false, autocomplete: 'off' })
   i.setAttribute('aria-label', tr('폴더의 전체 경로'))
@@ -540,7 +540,7 @@ function folderRow({ path = '', can = [], ask = ['read', 'write', 'delete'], fla
   td.append(i, deep)
   end.append(x)
   row.append(td, ...WHAT.map(([k, what, values]) => {
-    const box = levelBox(k, what, values, k !== 'read' && !can.includes(k) ? 'off' : k === 'run' || ask.includes(k) ? 'ask' : 'allow', path)
+    const box = levelBox(k, what, values, k !== 'read' && !can.includes(k) ? 'off' : (k === 'run' ? !autoRun : ask.includes(k)) ? 'ask' : 'allow', path)
     if (k === 'run' && !S.folders.canRun) box.firstChild.disabled = true
     return box
   }), end)
@@ -549,7 +549,7 @@ function folderRow({ path = '', can = [], ask = ['read', 'write', 'delete'], fla
 function foldersOf() {
   const rows = [...document.querySelectorAll('#folders tbody tr')].slice(1).map(row => {
     const v = Object.fromEntries([...row.querySelectorAll('select')].map(s => [s.dataset.kind, s.value]))
-    return { path: row.querySelector('input').value, flat: !row.querySelector('.deep input').checked, can: ['write', 'delete', 'run'].filter(k => v[k] !== 'off'), ask: ['read', 'write', 'delete'].filter(k => v[k] !== 'allow') }
+    return { path: row.querySelector('input').value, flat: !row.querySelector('.deep input').checked, can: ['write', 'delete', 'run'].filter(k => v[k] !== 'off'), ask: ['read', 'write', 'delete'].filter(k => v[k] !== 'allow'), autoRun: v.run === 'allow' }
   })
   return { folders: rows, blocks: $('blocks').value.split('\n') }
 }

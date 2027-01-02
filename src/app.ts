@@ -95,7 +95,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       press: async (a, lang) => ({ said: say(lang, await brainOf(a.who).press(a.engine, a.id, a.options)) }),
       folders(a) {
         const r = folders.save(a), name = { write: '쓰기', delete: '지우기', run: '실행하기' }
-        log(`비서가 쓸 폴더를 바꿨습니다: ${r.folders.map(x => `${x.path}(${[...(x.flat ? ['하위 폴더 빼고'] : []), `읽기${x.ask.includes('read') ? '(묻기)' : ''}`, ...x.can.map(k => name[k] + (k === 'run' || x.ask.includes(k) ? '(묻기)' : ''))].join(', ')})`).join(', ') || '없음'}. 막은 경로 ${r.blocks.length}개`)
+        log(`비서가 쓸 폴더를 바꿨습니다: ${r.folders.map(x => `${x.path}(${[...(x.flat ? ['하위 폴더 빼고'] : []), `읽기${x.ask.includes('read') ? '(묻기)' : ''}`, ...x.can.map(k => name[k] + ((k === 'run' ? !x.autoRun : x.ask.includes(k)) ? '(묻기)' : ''))].join(', ')})`).join(', ') || '없음'}. 막은 경로 ${r.blocks.length}개`)
         return { rev: r.rev }
       },
       access(a) {
