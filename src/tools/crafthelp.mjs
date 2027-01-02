@@ -384,7 +384,8 @@ spec: { kind:"cape", type: cape 등 뒤로 늘어뜨리는 망토(기본) | shaw
 예: 벨벳 망토 { kind:"cape", color:"#7a1f2b", lining:"#d9b45e", trim:"#d9b45e", fabric:"velvet" }
 예: 줄무늬 판초 { kind:"cape", type:"poncho", color:"#a8552f", pattern:{ kind:"stripes", color:"#f0dfb8", size:8 }, fabric:"tweed" }
 예: 많이 날리는 긴 망토 { kind:"cape", color:"#1f2a4a", lining:"#8fa6d9", flare:0.6, sway:0.8 }
-- 입을 때 어깨와 목둘레가 속에 입은 옷의 겉으로 저절로 맞춰진다. 옷을 바꿔 입어도 다시 짓지 않는다. 옷에 묻힐까 봐 ease를 키우지 않는다. buried_percent는 긴소매 보디수트(suit), 셔츠(shirt), 두꺼운 윗옷(thick)이 망토의 어깨를 뚫은 정도이고 3을 넘으면 넣지 않는다.
+- 입을 때 어깨와 목둘레가 속에 입은 옷의 겉으로 저절로 맞춰진다. 옷을 바꿔 입어도 다시 짓지 않는다. 옷에 묻힐까 봐 ease를 키우지 않는다. buried_percent는 긴소매 보디수트(suit), 셔츠(shirt), 두꺼운 윗옷(thick)이 망토, 숄, 판초의 어깨를 뚫은 정도이고 3을 넘으면 넣지 않는다. 속옷 없음(none)은 잴 수 없어 null이고 까닭은 buried_note에 있다.
+- hole_cm2는 속옷마다 손 모으기(clasp), 걷기(walk), 앉기(sit), 팔 들기(cheer)에서 속옷이나 팔이 겉옷을 뚫은 가장 큰 구멍의 넓이(cm²)이고, largest_hole은 그중 가장 큰 것의 넓이, 깊이(cm), 부위, 자세, 속옷, 몸이다. 1cm²보다 넓고 0.3cm보다 깊은 구멍이 있으면 넣지 않는다. warnings에 남자 몸의 구멍이 적혀 있으면 주인에게 알린다.
 - 서 있을 때는 sway와 상관없이 거의 멈춰 있고, 걷거나 뛰거나 돌면 속도에 맞춰 날린다. length가 waist나 hip이면 늘어지는 자락이 없어 sway를 적지 않는다. 이미 지은 망토는 다시 짓지 말고 입은 채로 wear에 sway만 적는다(help의 wear).
 - 갑옷이나 두꺼운 옷 위에 걸치면 ease를 loose나 4 이상으로 늘린다.`,
   folk: `전통 의상: 기모노, 유카타, 하카마, 치파오, 사리, 킬트. garment_make에 kind "folk"를 적는다. hakama와 kilt는 하의, 나머지는 원피스 자리에 한 벌로 입는다. 한복은 layers를 읽는다.
@@ -418,7 +419,8 @@ spec: { kind:"underwear", type: bra | camisole (상의 자리) | briefs | boxers
 예: 브라 { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
 예: 넉넉한 캐미솔 { kind:"underwear", type:"camisole", ease:"loose", color:"#e8dfd2", trim:"#b89a78" }
 예: 체크 사각팬티 { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
-상의나 하의 자리를 쓰므로 같은 자리의 옷과 함께 입지 못하고, 입으면 바뀐다. 겉옷(outer)은 위에 입을 수 있다. 비치거나 더 작게 지을 수는 없다. 주인이 그렇게 해 달라고 하면 안 된다고 말한다.`,
+상의나 하의 자리를 쓰므로 같은 자리의 옷과 함께 입지 못하고, 입으면 바뀐다. 겉옷(outer)은 위에 입을 수 있다. 비치거나 더 작게 지을 수는 없다. 주인이 그렇게 해 달라고 하면 안 된다고 말한다.
+- 브라와 캐미솔의 largest_hole은 살이 옷을 뚫은 가장 큰 구멍이다(넓이 cm², 깊이 cm, 부위, 자세). 1cm²보다 넓고 0.1cm보다 깊으면 넣지 않는다.`,
   swimwear: `수영복. garment_make에 kind "swimwear"를 적는다.
 spec: { kind:"swimwear", type: onepiece 원피스 수영복(원피스 자리) | rashguard 래시가드(상의 자리) | trunks 수영 반바지(하의 자리) (꼭 적는다),
   leg: 가랑이 길이 cm(onepiece 0~12, trunks 6~28), neck: 목둘레(onepiece), sleeve: 소매(rashguard), collar: none | stand | high(rashguard), color, trim, pattern }

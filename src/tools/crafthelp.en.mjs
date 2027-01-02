@@ -381,7 +381,8 @@ spec: { kind:"cape", type: cape hanging down the back (default) | shawl short an
 Example: velvet cape { kind:"cape", color:"#7a1f2b", lining:"#d9b45e", trim:"#d9b45e", fabric:"velvet" }
 Example: striped poncho { kind:"cape", type:"poncho", color:"#a8552f", pattern:{ kind:"stripes", color:"#f0dfb8", size:8 }, fabric:"tweed" }
 Example: long cape that blows a lot { kind:"cape", color:"#1f2a4a", lining:"#8fa6d9", flare:0.6, sway:0.8 }
-- When worn, its shoulders and neckline fit themselves over the clothes underneath. Changing those clothes does not need a new cape. Do not raise ease to keep it from sinking in. buried_percent is how much a long-sleeved bodysuit (suit), a shirt (shirt) and a thick top (thick) poke through the shoulders of the cape, and above 3 it is not added.
+- When worn, its shoulders and neckline fit themselves over the clothes underneath. Changing those clothes does not need a new cape. Do not raise ease to keep it from sinking in. buried_percent is how much a long-sleeved bodysuit (suit), a shirt (shirt) and a thick top (thick) poke through the shoulders of the cape, shawl or poncho, and above 3 it is not added. With nothing underneath (none) it cannot be measured, so it is null and buried_note says why.
+- hole_cm2 is, for each of those clothes, the area (cm²) of the largest hole where the clothes or the arms poke through with hands folded (clasp), walking (walk), sitting (sit) and arms raised (cheer). largest_hole is the biggest of them: area, depth (cm), part, pose, clothes and body. A hole wider than 1 cm² and deeper than 0.3 cm means it is not added. If warnings mentions holes on a male body, tell your owner.
 - While standing it stays almost still at any sway; walking, running or turning makes it blow with the speed. With length waist or hip nothing hangs, so do not give sway. For a cape already made, do not make it again: give only sway to wear while it is worn (help's wear).
 - Over armor or thick clothes, raise ease to loose or to 4 or more.`,
   folk: `Traditional clothes: kimono, yukata, hakama, cheongsam, sari and kilt. Write kind "folk" in garment_make. hakama and kilt are bottoms; the others are worn as one piece in the dress slot. For hanbok read layers.
@@ -415,7 +416,8 @@ spec: { kind:"underwear", type: bra | camisole (top slot) | briefs | boxers (bot
 Example: bra { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
 Example: loose camisole { kind:"underwear", type:"camisole", ease:"loose", color:"#e8dfd2", trim:"#b89a78" }
 Example: checked boxers { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
-It uses the top or bottom slot, so it cannot be worn with other clothes in the same slot; putting it on replaces them. Outerwear (outer) can go over it. It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.`,
+It uses the top or bottom slot, so it cannot be worn with other clothes in the same slot; putting it on replaces them. Outerwear (outer) can go over it. It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.
+- For a bra or camisole, largest_hole is the biggest place where skin pokes through (area in cm², depth in cm, part, pose). Wider than 1 cm² and deeper than 0.1 cm means it is not added.`,
   swimwear: `Swimwear. Write kind "swimwear" in garment_make.
 spec: { kind:"swimwear", type: onepiece (one-piece swimsuit, dress slot) | rashguard (top slot) | trunks (bottom slot) (required),
   leg: leg length in cm (onepiece 0-12, trunks 6-28), neck: neckline (onepiece), sleeve: sleeves (rashguard), collar: none | stand | high (rashguard), color, trim, pattern }
