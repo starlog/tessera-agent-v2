@@ -44,6 +44,7 @@ button.main{background:var(--blue);border-color:var(--blue);color:var(--on);font
 #folders{font-size:15px;min-width:760px}#folders th,#folders td{padding:8px 6px;text-align:left;border:0;border-top:1px solid var(--rule);vertical-align:middle}#folders thead>tr>*{border:0;padding-block:4px;font-size:14px;color:var(--soft);font-weight:500}
 #folders tr>:first-child{padding-left:0;width:38%;font-weight:500;white-space:normal;color:inherit}#folders small{display:block;color:var(--soft);font-weight:400}#folders td:last-child:not([colspan]){padding-right:0;text-align:right;width:1%}
 #folders select{min-width:104px}#folders select[data-v=ask]{border-color:var(--blue)}#folders select[data-v=allow]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--bg));font-weight:600}
+#folders .deep{display:flex;align-items:center;gap:8px;min-height:36px;font-weight:400;font-size:14px;color:var(--soft);cursor:pointer}#folders .deep input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
 #folder-add{margin-top:8px}.tips{margin:16px 0;list-style:disc;padding-left:20px}.tips li{display:list-item;border:0;padding:2px 0}details summary{cursor:pointer;min-height:44px;padding:10px 0}details p{margin-top:4px}
 textarea{display:block;resize:vertical;font:14px/1.6 ui-monospace,Menlo,monospace}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -96,7 +97,7 @@ th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);wh
 <div id="files-box">
 <div class="scroll"><table id="folders"><thead><tr><th>폴더</th><th>읽기</th><th>쓰기</th><th>지우기</th><th>명령 실행</th><td></td></tr></thead><tbody></tbody></table></div>
 <button type="button" id="folder-add">폴더 더하기</button>
-<ul class="soft tips"><li>적지 않은 폴더는 볼 수 없습니다.</li><li>‘묻고 허용’은 할 때마다 이 화면에서 허락을 받습니다. 명령은 늘 묻습니다.</li><li>지운 파일과 덮어쓰기 전의 파일은 휴지통(일하는 폴더의 .tessera/v2/trash)에 남습니다.</li><li id="run-note">명령은 네트워크와 폴더 밖 쓰기가 막힌 채로 돕니다.</li><li>Ollama와 LM Studio는 일하는 폴더만 읽습니다.</li></ul>
+<ul class="soft tips"><li>적지 않은 폴더는 볼 수 없습니다.</li><li>‘하위 폴더도 허용’을 끄면 그 폴더 바로 안의 파일만 씁니다.</li><li>‘묻고 허용’은 할 때마다 이 화면에서 허락을 받습니다. 명령은 늘 묻습니다.</li><li>지운 파일과 덮어쓰기 전의 파일은 휴지통(일하는 폴더의 .tessera/v2/trash)에 남습니다.</li><li id="run-note">명령은 네트워크와 폴더 밖 쓰기가 막힌 채로 돕니다.</li><li>Ollama와 LM Studio는 일하는 폴더만 읽습니다.</li></ul>
 <details id="blocks-box"><summary>폴더 안에서 막을 경로 <span id="blocks-count" class="soft"></span></summary>
 <label class="f"><span>한 줄에 하나씩, 폴더 안에서의 경로로 적습니다. 위의 모든 폴더에 적용됩니다.</span><textarea id="blocks" rows="3" autocomplete="off" spellcheck="false" placeholder="data/**"></textarea></label>
 <p class="soft">늘 막는 것: <span id="locked"></span></p>
@@ -527,13 +528,17 @@ function levelBox(kind, what, values, now, where) {
   td.append(s)
   return td
 }
-function folderRow({ path = '', can = [], ask = ['read', 'write', 'delete'] } = {}) {
+function folderRow({ path = '', can = [], ask = ['read', 'write', 'delete'], flat = false } = {}) {
   const row = el('tr'), td = el('td'), i = el('input'), end = el('td'), x = el('button', tr('빼기'))
   Object.assign(i, { value: path, placeholder: '~/src/world', spellcheck: false, autocomplete: 'off' })
   i.setAttribute('aria-label', tr('폴더의 전체 경로'))
   x.type = 'button'
   x.onclick = () => { row.remove(); change() }
-  td.append(i)
+  const deep = el('label', '', 'deep'), box = el('input')
+  box.type = 'checkbox'
+  box.checked = !flat
+  deep.append(box, el('span', tr('하위 폴더도 허용')))
+  td.append(i, deep)
   end.append(x)
   row.append(td, ...WHAT.map(([k, what, values]) => {
     const box = levelBox(k, what, values, k !== 'read' && !can.includes(k) ? 'off' : k === 'run' || ask.includes(k) ? 'ask' : 'allow', path)
@@ -545,7 +550,7 @@ function folderRow({ path = '', can = [], ask = ['read', 'write', 'delete'] } = 
 function foldersOf() {
   const rows = [...document.querySelectorAll('#folders tbody tr')].slice(1).map(row => {
     const v = Object.fromEntries([...row.querySelectorAll('select')].map(s => [s.dataset.kind, s.value]))
-    return { path: row.querySelector('input').value, can: ['write', 'delete', 'run'].filter(k => v[k] !== 'off'), ask: ['read', 'write', 'delete'].filter(k => v[k] !== 'allow') }
+    return { path: row.querySelector('input').value, flat: !row.querySelector('.deep input').checked, can: ['write', 'delete', 'run'].filter(k => v[k] !== 'off'), ask: ['read', 'write', 'delete'].filter(k => v[k] !== 'allow') }
   })
   return { folders: rows, blocks: $('blocks').value.split('\n') }
 }

@@ -11,7 +11,8 @@ export const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter(x 
 /** powers.json에 적은 것을 읽는다. 적은 것이 없거나 옛 모양(할 수 있는 일의 배열)이면 묻는지는 일하는 폴더를 따른다(careful). 모르는 모양이면 묻는다 */
 export function folderOf(at: string, all: Record<string, any>, careful: boolean): Folder {
   const v = Object.hasOwn(all, at) ? all[at] : [], old = Array.isArray(v), can = strings(old ? v : v?.can)
-  return { path: at, can: ALL.filter(k => can.includes(k)), ask: ASKED.filter(k => (old ? careful : !Array.isArray(v?.ask) || v.ask.includes(k))) }
+  const flat = !old && v?.flat !== undefined && v.flat !== false // 적지 않았으면 전처럼 하위 폴더도 된다
+  return { path: at, can: ALL.filter(k => can.includes(k)), ask: ASKED.filter(k => (old ? careful : !Array.isArray(v?.ask) || v.ask.includes(k))), ...(flat && { flat }) }
 }
 
 /** 이 폴더에 쓰기나 실행을 허락해도 되는가 */

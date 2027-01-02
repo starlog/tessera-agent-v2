@@ -35,7 +35,7 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
   for (const d of [cwd, yard]) fs.mkdirSync(d)
   const w = {
     dir, cwd, yard, made: [] as { do: string; args: any }[], asked: [] as Question[], files: [] as { kind: string; name: string; bytes: Buffer; more: unknown }[], logs: [] as unknown[][],
-    replies: {} as Record<string, Reply | Error>, decide: true as Decide, can: [] as Power[], ask: [] as Asked[], permissions: undefined as Permissions | undefined, broken: false, lastId: '',
+    replies: {} as Record<string, Reply | Error>, decide: true as Decide, can: [] as Power[], ask: [] as Asked[], flat: false, permissions: undefined as Permissions | undefined, broken: false, lastId: '',
     access: { level: 'custom', files: 'allow', search: 'ask', fetch: 'ask', links: { Slack: { read: 'ask', write: 'ask' } } } as Access,
   }
   const approvals = openApprovals()
@@ -59,7 +59,7 @@ async function room(t: TestContext, more: Partial<ToolJob> = {}) {
       return { id }
     },
   }
-  const powers = () => ({ folders: [{ path: yard, can: w.can, ask: w.ask }], blocks: [] }), bridge = await openBridge()
+  const powers = () => ({ folders: [{ path: yard, can: w.can, ask: w.ask, flat: w.flat }], blocks: [] }), bridge = await openBridge()
   // 대시보드에서 묻는 것. local을 붙여 asked에 함께 모은다
   const asks = openAsks(), seen = new Set<string>()
   asks.serve(true)
@@ -782,6 +782,29 @@ test('폴더마다, 일마다 따로 묻는다', async t => {
   assert.deepEqual([await look('Read', { file_path: file }), await look('Grep', { pattern: 'x', path: w.yard }), await look('Glob', { pattern: `${w.yard}/**` , path: w.yard })], [true, true, true])
   assert.deepEqual([await look('Read', { file_path: path.join(w.cwd, 'a') }), await look('Grep', { pattern: 'x' }), await look('Read', { file_path: link })], [false, false, false], '일하는 폴더는 묻고, 밖을 가리키는 바로가기는 거절한다')
   assert.equal(w.asked.length, 4)
+})
+
+test('하위 폴더를 막으면 바로 안의 파일만 읽고 쓴다. 묻지도 않는다', async t => {
+  const w = await room(t), sub = path.join(w.yard, 'sub'), deep = path.join(sub, 'a.txt'), top = path.join(w.yard, 'a.txt'), link = path.join(w.yard, 'link')
+  fs.mkdirSync(sub)
+  for (const f of [deep, top]) fs.writeFileSync(f, '글')
+  fs.symlinkSync(sub, link)
+  w.can = ['write', 'delete']
+  w.ask = ['read', 'write', 'delete']
+  w.permissions = { additionalDirectories: [w.yard] }
+  const look = async (tool: string, input: object) => (await w.gate.foreign({ tool, input }, { talk: 't1', mode: 'work', server: w.server, signal: w.job.signal })).ok
+  assert.ok(await look('Read', { file_path: deep }), '막지 않으면 된다')
+  w.flat = true
+  w.asked.length = 0
+  for (const [tool, input] of [['Read', { file_path: deep }], ['Read', { file_path: path.join(link, 'a.txt') }], ['Grep', { pattern: 'x', path: sub }], ['Glob', { pattern: '*', path: link }]] as const) assert.equal(await look(tool, input), false, JSON.stringify(input))
+  for (const p of [deep, path.join(w.yard, 'new/a.txt')]) assert.match(await w.say('file_write', { path: p, content: 'x' }), /하위 폴더는 막혀/)
+  for (const p of [deep, sub]) assert.match(await w.say('file_delete', { path: p }), /하위 폴더는 막혀/)
+  assert.deepEqual([w.asked.length, fs.readFileSync(deep, 'utf8')], [0, '글'])
+  assert.deepEqual([await look('Read', { file_path: top }), await look('Grep', { pattern: 'x', path: w.yard }), await look('Glob', { pattern: '**/*', path: w.yard })], [true, true, true])
+  await w.say('file_write', { path: top, content: '새 글' })
+  assert.equal(fs.readFileSync(top, 'utf8'), '새 글')
+  await w.say('file_delete', { path: link })
+  assert.deepEqual([fs.existsSync(link), fs.existsSync(deep)], [false, true], '바로가기만 지운다')
 })
 
 test('기본 수준에서는 폴더를 열어 두었어도 파일 도구가 없다', async t => {

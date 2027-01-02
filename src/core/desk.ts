@@ -1,4 +1,5 @@
 // 맡은 일을 줄 세우고 엔진에 맡긴다. 대화 하나는 한 번에 한 가지 일만 한다
+import fs from 'node:fs'
 import { ai, aiSay, changed, tongue, tongueOf, type Tongue } from '../aiwords.ts'
 import type { Engine, Events, Job, Result, ServerSpec, Toolbox, Usage } from '../engines/types.ts'
 import type { openFiles, Powers } from '../files.ts'
@@ -152,6 +153,7 @@ export function openDesk(o: DeskOptions) {
     talks.leave(talk, asked) // 세션에 적히기 전에 꺼져도 잃지 않는다
     talks.save(talk)
 
+    const flat = [...new Set(o.powers().folders.filter(f => f.flat).flatMap(f => { try { return [f.path, fs.realpathSync.native(f.path)] } catch { return [f.path] } }))]
     const { servers, account } = o.links(), allowed = Object.fromEntries(Object.entries(servers).filter(([k]) => linked(access, k)))
     await perform(t, {
       mode: open ? 'chat' : 'work', most: open ? Math.min(CHAT_TIME, o.time) : o.time, session: rec.sessions[engine.name],
@@ -159,7 +161,7 @@ export function openDesk(o: DeskOptions) {
       system: main + (open ? '' : tellAccess(access, to)) + tongue(t.lang),
       refuse: open && !engine.can.chat ? `${engine.name}은 채팅에서 쓸 수 없는 AI입니다. 비서 창에서 말을 걸어 주세요`
         : access.level === 'basic' && !engine.can.chat ? `${engine.name}은 기본 접근 수준에서 쓸 수 없는 AI입니다. 대시보드에서 맞춤으로 바꾸거나 다른 AI를 고르세요` : '',
-      more: access.level === 'custom' ? { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' ? { ask: 'all' as const } : o.powers().folders.some(f => f.ask.includes('read')) && { ask: 'some' as const }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } } : {},
+      more: access.level === 'custom' ? { servers: allowed, reach: { files: access.files !== 'off', ...(access.files === 'ask' ? { ask: 'all' as const } : o.powers().folders.some(f => f.ask.includes('read')) && { ask: 'some' as const }), ...(flat.length && { flat }), search: access.search !== 'off', fetch: access.fetch !== 'off', links: { use: account.filter(n => linked(access, n)), off: account.filter(n => !linked(access, n)) } } } : {},
       keep(r, good) {
         if (r.session) rec.sessions[engine.name] = r.session
         if (good) {

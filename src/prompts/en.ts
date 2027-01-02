@@ -213,6 +213,7 @@ export const EN: Record<string, string> = {
   '{0}가 허락된 폴더가 아닙니다. {1}': 'This folder is not allowed for {0*}. {1*}',
   '되는 곳: {0}': 'Allowed places: {0}',
   '주인이 대시보드의 권한에서 폴더에 허락해야 합니다': 'The owner has to allow it for the folder under Permissions in the dashboard',
+  '하위 폴더는 막혀 있습니다. 주인이 허락한 폴더 바로 안의 파일만 쓸 수 있습니다': 'Subfolders are blocked. You can use only files directly inside the folder the owner allowed',
   '막아 둔 경로입니다': 'This path is blocked',
   '파일의 경로를 적으세요': 'Give the path of the file',
   '1MB까지 쓸 수 있습니다': 'You can write up to 1MB',

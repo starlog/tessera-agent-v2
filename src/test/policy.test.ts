@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readRules } from '../policy/read-rules.ts'
+import { flatRules, readRules } from '../policy/read-rules.ts'
 import { redact } from '../policy/redact.ts'
 
 test('카드 번호, 주민등록번호, 토큰을 가리고 주문 번호는 둔다', () => {
@@ -20,4 +20,12 @@ test('읽기 규칙: 경로마다 막고, 뜻을 모르면 통째로 막는다',
     assert.equal(all.rule, 'deny', v)
     assert.ok(all.blocks('아무것'), v)
   }
+})
+
+test('하위 폴더를 막는 규칙: 전체 경로로 적고, 이름이 나뉜 한글도 막고, 적을 수 없는 이름은 알린다', () => {
+  assert.deepEqual(flatRules('/a/b c', false), ['Read(//a/b c/*/*)'])
+  assert.deepEqual(flatRules('/가', false), ['Read(//가/*/*)', `Read(//${'가'.normalize('NFD')}/*/*)`])
+  assert.deepEqual(flatRules('C:\\src\\x', true), ['Read(//c/src/x/*/*)'])
+  for (const f of ['/a/(b)', '/a/b*', '/a/[b]', '/a\\b']) assert.equal(flatRules(f, false), undefined, f)
+  assert.equal(flatRules('\\\\nas\\x', true), undefined)
 })
