@@ -18,7 +18,7 @@ export async function found(server: TalkServer, object: string): Promise<Seen> {
 export default tool({
   name: 'object_edit',
   about: '놓인 주인의 물체를 고친다. 인벤토리의 상자는 item으로 안에 든 것만',
-  input: obj({ object: opt(str()), item: opt(str('인벤토리의 것')), set: opt(any('help의 object_edit')), undo: opt(yes()) }),
+  input: obj({ object: opt(str()), item: opt(str()), set: opt(any('help의 object_edit')), undo: opt(yes()) }),
   rule: 'ask',
   title: '내 물건 고치기',
   doing: '물건을 고치려는 참이에요',
