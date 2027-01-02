@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test --test-timeout=90000 \"src/test/*.test.{ts,mjs}\"",
+    "test": "node src/test/run.mjs",
     "typecheck": "tsc"
   },
   "devDependencies": {
