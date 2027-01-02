@@ -20,7 +20,6 @@ export const WORDS: Record<string, Row> = {
   '가구에 앉은 모습을 맞춰 보고 있어요': ['家具に座った姿を合わせています', 'Trying out how you sit', '正在试坐并调整姿势', 'Estoy probando la postura en el mueble'],
   '가구에 자세 저장하기': ['家具に姿勢を保存', 'Save a pose to furniture', '将姿势保存到家具', 'Guardar la postura en el mueble'],
   '가구에 자세를 저장하려는 참이에요': ['家具に姿勢を保存しようとしています', 'About to save the pose to the furniture', '准备将姿势保存到家具', 'Estoy a punto de guardar la postura en el mueble'],
-  '앉은 자세': ['座る姿勢', 'Sitting pose', '坐姿', 'Postura sentada'],
   '반려동물에게 시키기': ['ペットに指示する', 'Tell the pet what to do', '吩咐宠物', 'Pedir algo a la mascota'],
   '반려동물의 말을 듣고 있어요': ['ペットへの言葉を聞いています', 'Listening for the pet', '正在听你对宠物说的话', 'Estoy escuchando lo que le dices a la mascota'],
   '반려동물에게 쓸 수 없는 AI입니다. 다른 AI를 고르세요': ['ペットには使えないAIです。別のAIを選んでください', 'This AI can’t be used for the pet. Choose another AI', '该 AI 不能用于宠物。请选择其他 AI', 'Esta IA no se puede usar con la mascota. Elige otra'],
@@ -335,6 +334,7 @@ export const WORDS: Record<string, Row> = {
 export const SCREEN: Record<string, Row> = {
   '누구의 AI를 고를까요': ['だれのAIを選びますか', 'Whose AI are you choosing?', '要为谁选择 AI', '¿Para quién eliges la IA?'],
   '비서': ['アシスタント', 'Assistant', '助理', 'Asistente'],
+  '앉은 자세': ['座る姿勢', 'Sitting pose', '坐姿', 'Postura sentada'],
   '반려동물': ['ペット', 'Pet', '宠物', 'Mascota'],
   '반려동물이 AI를 쓰게 하기': ['ペットにAIを使わせる', 'Let the pet use AI', '允许宠物使用 AI', 'Permitir que la mascota use la IA'],
   '게임의 활동 → 반려동물에서 말을 걸면 이 AI가 알아듣고 동작을 고릅니다. 비서의 대화, 기억, 파일은 볼 수 없습니다.': ['ゲームの「アクティビティ → ペット」で話しかけると、このAIが聞き取って動作を選びます。アシスタントの会話、記憶、ファイルは見られません。', 'When you talk to your pet in the game under Activities → Pets, this AI works out what you mean and picks the actions. It can’t see the assistant’s conversations, memories or files.', '在游戏的“活动 → 宠物”中说话时，由此 AI 理解并选择动作。它看不到助理的对话、记忆和文件。', 'Cuando le hablas a tu mascota en el juego, en Actividades → Mascotas, esta IA entiende lo que dices y elige las acciones. No puede ver las conversaciones, los recuerdos ni los archivos del asistente.'],
