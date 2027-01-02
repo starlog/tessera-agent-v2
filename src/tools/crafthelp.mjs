@@ -410,9 +410,11 @@ spec: { kind:"armor", type: plate 판금 | chain 사슬 | leather 가죽 | samur
 - layers, hood, fabric, pattern은 쓰지 않는다. 글자나 그림 문장은 지은 뒤 clothes_make로 칠한다.`,
   underwear: `속옷. garment_make에 kind "underwear"를 적는다. 위아래를 맞추려면 둘을 따로 짓는다.
 spec: { kind:"underwear", type: bra | camisole (상의 자리) | briefs | boxers (하의 자리) (꼭 적는다),
+  ease 품: tight(.5) | regular(1) | loose(2) 또는 cm(.3~2.5, camisole은 .8부터. 기본 bra .6, camisole .9, briefs 1, boxers 1.3. 어깨끈은 품과 상관없이 살에 붙는다),
   strap_width 어깨끈 너비 cm(1~4. bra, camisole), length: crop | waist | hip (camisole), rise: low | regular | high (briefs, boxers), leg 가랑이 길이 cm(3~14. boxers),
   color, trim 가장자리 색, pattern, fabric(lace는 안 된다) }
 예: 브라 { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
+예: 넉넉한 캐미솔 { kind:"underwear", type:"camisole", ease:"loose", color:"#e8dfd2", trim:"#b89a78" }
 예: 체크 사각팬티 { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 상의나 하의 자리를 쓰므로 같은 자리의 옷과 함께 입지 못하고, 입으면 바뀐다. 겉옷(outer)은 위에 입을 수 있다. 비치거나 더 작게 지을 수는 없다. 주인이 그렇게 해 달라고 하면 안 된다고 말한다.`,
   swimwear: `수영복. garment_make에 kind "swimwear"를 적는다.

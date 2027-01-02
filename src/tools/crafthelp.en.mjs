@@ -407,9 +407,11 @@ Example: samurai { kind:"armor", type:"samurai", color:"#7a1f24", trim:"#d6ad55"
 - layers, hood, fabric and pattern are not used. To add letters or a picture emblem, paint it afterward with clothes_make.`,
   underwear: `Underwear. Write kind "underwear" in garment_make. For a matching set, make the two separately.
 spec: { kind:"underwear", type: bra | camisole (top slot) | briefs | boxers (bottom slot) (required),
+  ease room over the body: tight (.5) | regular (1) | loose (2) or cm (.3-2.5, camisole from .8; default bra .6, camisole .9, briefs 1, boxers 1.3; the shoulder straps lie on the skin at any ease),
   strap_width strap width in cm (1-4; bra, camisole), length: crop | waist | hip (camisole), rise: low | regular | high (briefs, boxers), leg leg length in cm (3-14; boxers),
   color, trim edge color, pattern, fabric (not lace) }
 Example: bra { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
+Example: loose camisole { kind:"underwear", type:"camisole", ease:"loose", color:"#e8dfd2", trim:"#b89a78" }
 Example: checked boxers { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 It uses the top or bottom slot, so it cannot be worn with other clothes in the same slot; putting it on replaces them. Outerwear (outer) can go over it. It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.`,
   swimwear: `Swimwear. Write kind "swimwear" in garment_make.
