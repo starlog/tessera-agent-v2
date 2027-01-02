@@ -139,6 +139,20 @@ test('읽을 폴더: 넓거나 숨은 곳과 비서의 것은 열지 않고, 규
   assert.deepEqual([powers().folders[1], now().folders[1], JSON.parse(fs.readFileSync(store, 'utf8'))[code]], [flat, flat, { can: ['write'], ask: [], flat: true }])
   save([F('/이미/없는/곳'), { ...flat, flat: false }])
   assert.equal(powers().folders[1]!.flat, undefined)
+  // 명령은 허용이라고 적었을 때만 묻지 않는다. 늘 묻던 때에 적은 것은 그대로 묻는다
+  if (process.platform === 'darwin') {
+    const runs = { path: code, can: ['run'], ask: [], autoRun: true }, asks = { path: inner, can: ['run'], ask: [] }
+    assert.throws(() => save([runs, asks]), /더 막을 수 없습니다/)
+    assert.throws(() => save([{ ...runs, autoRun: 'x' }]), /읽을 수 없습니다/)
+    save([F('/이미/없는/곳'), runs])
+    assert.deepEqual([powers().folders[1], now().folders[1]], [runs, runs])
+    save([F('/이미/없는/곳'), { ...runs, can: [] }])
+    assert.equal(powers().folders[1]!.autoRun, undefined, '막으면 허용도 남지 않는다')
+    for (const v of [['run'], { can: ['run'], ask: [] }, { can: ['run'], ask: [], autoRun: 'true' }]) {
+      fs.writeFileSync(store, JSON.stringify({ [code]: v }))
+      assert.equal(powers().folders[1]!.autoRun, undefined)
+    }
+  }
   // 옛 모양으로 적힌 것은 일하는 폴더를 따르고, 모르는 모양은 묻는다
   for (const [v, slow, ask] of [[['write'], false, []], [['write'], true, ['read', 'write', 'delete']], [{ can: ['write'] }, false, ['read', 'write', 'delete']]] as const) {
     careful = slow

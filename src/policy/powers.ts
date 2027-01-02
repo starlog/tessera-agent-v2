@@ -12,7 +12,8 @@ export const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter(x 
 export function folderOf(at: string, all: Record<string, any>, careful: boolean): Folder {
   const v = Object.hasOwn(all, at) ? all[at] : [], old = Array.isArray(v), can = strings(old ? v : v?.can)
   const flat = !old && v?.flat !== undefined && v.flat !== false // 적지 않았으면 전처럼 하위 폴더도 된다
-  return { path: at, can: ALL.filter(k => can.includes(k)), ask: ASKED.filter(k => (old ? careful : !Array.isArray(v?.ask) || v.ask.includes(k))), ...(flat && { flat }) }
+  const autoRun = !old && v?.autoRun === true && can.includes('run')
+  return { path: at, can: ALL.filter(k => can.includes(k)), ask: ASKED.filter(k => (old ? careful : !Array.isArray(v?.ask) || v.ask.includes(k))), ...(flat && { flat }), ...(autoRun && { autoRun }) }
 }
 
 /** 이 폴더에 쓰기나 실행을 허락해도 되는가 */

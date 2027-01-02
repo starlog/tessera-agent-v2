@@ -12,10 +12,10 @@ import { t } from './words.ts'
 export class BadFile extends Error {}
 
 export type Power = 'write' | 'delete' | 'run'
-/** 할 때마다 물을 수 있는 일. 실행하기는 늘 묻는다 */
+/** 할 때마다 물을 수 있는 일. 실행하기는 Folder.autoRun에 따로 적는다 */
 export type Asked = 'read' | 'write' | 'delete'
-/** ask: 하기 전에 대시보드에서 묻는 일. flat: 하위 폴더는 막고 바로 안의 파일만 쓴다 */
-export interface Folder { path: string; can: Power[]; ask: Asked[]; flat?: boolean }
+/** ask: 하기 전에 대시보드에서 묻는 일. flat: 하위 폴더는 막고 바로 안의 파일만 쓴다. autoRun: 명령을 묻지 않고 실행한다. 늘 묻던 때에 적은 설정이 허용으로 읽히지 않게, 없으면 묻는다 */
+export interface Folder { path: string; can: Power[]; ask: Asked[]; flat?: boolean; autoRun?: boolean }
 /** 부를 때마다 새로 읽는다. 주인이 허락을 거두면 바로 따른다 */
 export type Powers = () => { folders: Folder[]; blocks: string[] }
 
@@ -173,7 +173,8 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
     const { folders, blocks } = powers()
     if (typeof given === 'string' && strange(given, folders.map(x => x.path))) no('막아 둔 경로입니다')
     const file = real(given)
-    const able = folders.filter(x => x.can.includes(need)), folder = able.find(x => within(x.path, file))
+    const able = folders.filter(x => x.can.includes(need)), fits = able.filter(x => within(x.path, file))
+    const folder = (need === 'run' && fits.find(x => x.autoRun)) || fits[0] // 묻지 않는 명령은 그것을 허용한 폴더에 가둔다. 묻기로 한 바깥 폴더에는 닿지 못한다
     if (!folder) return no(`${WORD[need]}가 허락된 폴더가 아닙니다. ${able.length ? `되는 곳: ${able.map(x => x.path).join(', ')}` : '주인이 대시보드의 권한에서 폴더에 허락해야 합니다'}`)
     const rel = path.relative(folder.path, file), rules = rulesOf(blocks)
     const bases = folders.map(x => x.path).filter(b => within(b, folder.path) || within(folder.path, b))
@@ -272,6 +273,12 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
       const link = need === 'delete' ? linkAt(given) : undefined // 바로가기는 그것만 지우므로 있는 자리를 본다
       const { file } = open(link ? path.dirname(link) : given, need)
       return powers().folders.filter(x => x.can.includes(need) && within(x.path, file)).every(x => x.ask.includes(need))
+    },
+
+    /** 이 폴더에서 명령을 실행하기 전에 물어야 하는가 */
+    asksRun(dir: unknown): boolean {
+      const { root } = open(dir, 'run')
+      return !powers().folders.some(x => x.path === root && x.can.includes('run') && x.autoRun)
     },
 
     /** 명령을 실행하기 전에 승인 화면에 보일 글 */
