@@ -320,7 +320,7 @@ spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants
 예: 셔츠 { kind:"top", sleeve:"long", collar:"shirt", ease:"loose", color:"#dfe8f2", buttons:"#ffffff" }
 예: 긴 외투 { kind:"outer", length:"calf", collar:"shirt", ease:"loose", color:"#8a6a48", buttons:"#221a14" }
 - 옷은 입는 몸에 맞게 늘어나고, 가린 살은 숨겨진다.
-- 미리보기: 윗줄은 앞, 아랫줄은 뒤, 왼쪽부터 서기, 앉기, 팔 들기, 걷기다. 원피스와 치마는 다섯째 칸에 무릎 꿇기의 앞뒤, 여섯째 칸에 그 옆(위 기도, 아래 큰절), 일곱째 칸에 소파(sofa)의 앞과 옆이 더 있다. poke_percent는 살이 뚫고 나온 정도이고 1.2를, spike_cm는 걸을 때 천이 튀어나온 길이이고 4를 넘으면 넣지 않는다(kneel은 알리기만). 품이나 길이를 바꾼다(살이 뚫으면 늘리고, 4.8cm보다 크면 줄인다). 발목까지 오는 치마가 걸을 때 뚫리면 품이 아니라 flare를 .4로, 넓은 소매가 튀어나오면 sleeve의 flare를 줄인다.
+- 미리보기: 윗줄은 앞, 아랫줄은 뒤, 왼쪽부터 서기, 앉기, 팔 들기, 걷기다. 원피스와 치마는 다섯째 칸에 무릎 꿇기의 앞뒤, 여섯째 칸에 그 옆(위 기도, 아래 큰절), 일곱째 칸에 소파(sofa)의 앞과 옆이 더 있다. poke_percent는 살이 뚫고 나온 정도이고 1.2를, spike_cm는 걸을 때 천이 튀어나온 길이이고 4를 넘으면 넣지 않는다(kneel은 알리기만). 품이나 길이를 바꾼다(살이 뚫으면 늘리고, 4.8cm보다 크면 줄인다). 발목까지 오는 치마가 걸을 때 뚫리면 품이 아니라 flare를 .4로, 넓은 소매가 튀어나오면 sleeve의 flare를 줄인다. armpit_cm2는 겨드랑이에 보이는 살의 넓이이고 .05를 넘으면 넣지 않는다. 소매의 품을 바꾼다.
 - 원피스와 치마의 crush_percent는 천이 눌리고(squashed) 늘고(stretched) 뒤집힌(folded) 넓이다. kneel에는 바닥 밑에 묻힌 넓이(under_floor)와 천을 꿰뚫은 정강이 수(legs_through)도 있다. 지나치면 warnings로 알리지만 저장은 된다. 앉으면 squashed 50까지는 보통이다.
 - 무릎 꿇어도 무릎을 덮으려면 length를 .45 이하로 한다.
 - 넓은 소매 끝은 앉을 때 무릎에 닿는다. 앉아도 다리를 가리는 치마는 knee보다 길다.
@@ -384,6 +384,7 @@ spec: { kind:"cape", type: cape 등 뒤로 늘어뜨리는 망토(기본) | shaw
 예: 벨벳 망토 { kind:"cape", color:"#7a1f2b", lining:"#d9b45e", trim:"#d9b45e", fabric:"velvet" }
 예: 줄무늬 판초 { kind:"cape", type:"poncho", color:"#a8552f", pattern:{ kind:"stripes", color:"#f0dfb8", size:8 }, fabric:"tweed" }
 예: 많이 날리는 긴 망토 { kind:"cape", color:"#1f2a4a", lining:"#8fa6d9", flare:0.6, sway:0.8 }
+- 입을 때 어깨와 목둘레가 속에 입은 옷의 겉으로 저절로 맞춰진다. 옷을 바꿔 입어도 다시 짓지 않는다. 옷에 묻힐까 봐 ease를 키우지 않는다. buried_percent는 긴소매 보디수트(suit), 셔츠(shirt), 두꺼운 윗옷(thick)이 망토의 어깨를 뚫은 정도이고 3을 넘으면 넣지 않는다.
 - 서 있을 때는 sway와 상관없이 거의 멈춰 있고, 걷거나 뛰거나 돌면 속도에 맞춰 날린다. length가 waist나 hip이면 늘어지는 자락이 없어 sway를 적지 않는다. 이미 지은 망토는 다시 짓지 말고 입은 채로 wear에 sway만 적는다(help의 wear).
 - 갑옷이나 두꺼운 옷 위에 걸치면 ease를 loose나 4 이상으로 늘린다.`,
   folk: `전통 의상: 기모노, 유카타, 하카마, 치파오, 사리, 킬트. garment_make에 kind "folk"를 적는다. hakama와 kilt는 하의, 나머지는 원피스 자리에 한 벌로 입는다. 한복은 layers를 읽는다.
@@ -411,9 +412,11 @@ spec: { kind:"armor", type: plate 판금 | chain 사슬 | leather 가죽 | samur
 - layers, hood, fabric, pattern은 쓰지 않는다. 글자나 그림 문장은 지은 뒤 clothes_make로 칠한다.`,
   underwear: `속옷. garment_make에 kind "underwear"를 적는다. 위아래를 맞추려면 둘을 따로 짓는다.
 spec: { kind:"underwear", type: bra | camisole (상의 자리) | briefs | boxers (하의 자리) (꼭 적는다),
+  ease 품: tight(.5) | regular(1) | loose(2) 또는 cm(.3~2.5, camisole은 .8부터. 기본 bra .6, camisole .9, briefs 1, boxers 1.3. 어깨끈은 품과 상관없이 살에 붙는다),
   strap_width 어깨끈 너비 cm(1~4. bra, camisole), length: crop | waist | hip (camisole), rise: low | regular | high (briefs, boxers), leg 가랑이 길이 cm(3~14. boxers),
   color, trim 가장자리 색, pattern, fabric(lace는 안 된다) }
 예: 브라 { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
+예: 넉넉한 캐미솔 { kind:"underwear", type:"camisole", ease:"loose", color:"#e8dfd2", trim:"#b89a78" }
 예: 체크 사각팬티 { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 상의나 하의 자리를 쓰므로 같은 자리의 옷과 함께 입지 못하고, 입으면 바뀐다. 겉옷(outer)은 위에 입을 수 있다. 비치거나 더 작게 지을 수는 없다. 주인이 그렇게 해 달라고 하면 안 된다고 말한다.`,
   swimwear: `수영복. garment_make에 kind "swimwear"를 적는다.
@@ -526,7 +529,7 @@ spec: { left, right: { 그쪽만 다른 값 }(입은 사람 기준. 적지 않�
 예: 한쪽 어깨 드레스 { kind:"dress", length:"calf", color:"#6b1f2e", sleeve:"none", right:{ shoulder:"off" }, slit:{ side:"left", height:35 } }
 예: 셔츠 위에 조끼 { layers:[ { kind:"top", sleeve:"long", collar:"shirt", color:"#ffffff" }, { kind:"outer", sleeve:"none", length:"hip", open:true, color:"#28324a" } ], gap:3 }
 예: 한복 { layers:[ { kind:"skirt", waistline:"chest", length:"ankle", pleats:{ count:36, shape:"soft" }, flare:0.6, color:"#b0304a" }, { kind:"top", length:"crop", sleeve:{ length:"long", curve:0.6 }, collar:{ shape:"hanbok" }, collar_color:"#b0304a", dongjeong_color:"#ffffff", closure:{ shape:"wrap", over:"left", overlap:8, tie:{ color:"#b0304a", length:60, width:5 } }, color:"#f3ead8" } ], gap:4 }
-- 좌우가 다른 옷, 여러 겹의 옷, closure가 있는 옷은 몸 다섯(주인, 기준 여자와 남자, 작은 몸, 큰 몸)에서 검사하고, 그림은 위에서부터 앞, 뒤, 왼쪽, 오른쪽이다. problems에는 layer(1이 가장 안쪽), side, body, pose, part, problem, fix가 있다. layer_poke_percent는 안쪽 겹이 바깥 겹을 뚫고 나온 정도이고 1.5를 넘으면 넣지 않는다. gap을 늘리거나 안쪽 겹의 품을 줄인다. 겹을 모두 합쳐 삼각형 60,000개까지다.
+- 좌우가 다른 옷, 여러 겹의 옷, closure가 있는 옷은 몸 다섯(주인, 기준 여자와 남자, 작은 몸, 큰 몸)에서 검사하고, 그림은 위에서부터 앞, 뒤, 왼쪽, 오른쪽이고 맨 오른쪽 칸은 손 모으기(clasp)다. problems에는 layer(1이 가장 안쪽), side, body, pose, part, problem, fix가 있다. layer_poke_percent는 안쪽 겹이 바깥 겹을 뚫고 나온 정도이고 1.5를 넘으면 넣지 않는다. gap을 늘리거나 안쪽 겹의 품을 줄인다. 겹을 모두 합쳐 삼각형 60,000개까지다.
 - 겹마다 따로 갈아입으려면 layers로 묶지 않고 상의와 겉옷을 따로 짓는다.
 - 여러 겹의 자리(slot): 상의만이거나 상의와 겉옷이면 top, 하의만이면 bottom, 겉옷만이면 outer, 하의나 원피스가 상의나 겉옷과 섞이면 onepiece다. top이면 바지를 따로 입을 수 있다.`,
   gloves: `장갑: garment_make에 kind "gloves"를 적는다. 손가락을 따라 움직인다.
