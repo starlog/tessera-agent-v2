@@ -417,7 +417,7 @@ Example: bra { kind:"underwear", type:"bra", color:"#2f3a4a", trim:"#c9cfd8" }
 Example: loose camisole { kind:"underwear", type:"camisole", ease:"loose", color:"#e8dfd2", trim:"#b89a78" }
 Example: checked boxers { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 It uses the top or bottom slot, so it cannot be worn with other clothes in the same slot; putting it on replaces them. Outerwear (outer) can go over it. It cannot be see-through or smaller than this. If the owner asks for that, say it is not possible.
-- largest_hole is the biggest place where skin pokes through (area in cm², depth in cm, part, pose). Wider than 1 cm² and deeper than 0.1 cm means it is not added.`,
+- For a bra or camisole, largest_hole is the biggest place where skin pokes through (area in cm², depth in cm, part, pose). Wider than 1 cm² and deeper than 0.1 cm means it is not added.`,
   swimwear: `Swimwear. Write kind "swimwear" in garment_make.
 spec: { kind:"swimwear", type: onepiece (one-piece swimsuit, dress slot) | rashguard (top slot) | trunks (bottom slot) (required),
   leg: leg length in cm (onepiece 0-12, trunks 6-28), neck: neckline (onepiece), sleeve: sleeves (rashguard), collar: none | stand | high (rashguard), color, trim, pattern }

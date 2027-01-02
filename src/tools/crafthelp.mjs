@@ -420,7 +420,7 @@ spec: { kind:"underwear", type: bra | camisole (상의 자리) | briefs | boxers
 예: 넉넉한 캐미솔 { kind:"underwear", type:"camisole", ease:"loose", color:"#e8dfd2", trim:"#b89a78" }
 예: 체크 사각팬티 { kind:"underwear", type:"boxers", color:"#5d7a94", pattern:{ kind:"check", color:"#ffffff", size:3 } }
 상의나 하의 자리를 쓰므로 같은 자리의 옷과 함께 입지 못하고, 입으면 바뀐다. 겉옷(outer)은 위에 입을 수 있다. 비치거나 더 작게 지을 수는 없다. 주인이 그렇게 해 달라고 하면 안 된다고 말한다.
-- largest_hole은 살이 옷을 뚫은 가장 큰 구멍이다(넓이 cm², 깊이 cm, 부위, 자세). 1cm²보다 넓고 0.1cm보다 깊으면 넣지 않는다.`,
+- 브라와 캐미솔의 largest_hole은 살이 옷을 뚫은 가장 큰 구멍이다(넓이 cm², 깊이 cm, 부위, 자세). 1cm²보다 넓고 0.1cm보다 깊으면 넣지 않는다.`,
   swimwear: `수영복. garment_make에 kind "swimwear"를 적는다.
 spec: { kind:"swimwear", type: onepiece 원피스 수영복(원피스 자리) | rashguard 래시가드(상의 자리) | trunks 수영 반바지(하의 자리) (꼭 적는다),
   leg: 가랑이 길이 cm(onepiece 0~12, trunks 6~28), neck: 목둘레(onepiece), sleeve: 소매(rashguard), collar: none | stand | high(rashguard), color, trim, pattern }
