@@ -9,6 +9,7 @@ import { copyFromV1 } from './core/from-v1.ts'
 import { daysOf, openHistory } from './core/history.ts'
 import { TONGUES } from './aiwords.ts'
 import { openPetDesk } from './core/petdesk.ts'
+import { openSeatDesk } from './core/seatdesk.ts'
 import { openPetMind } from './core/petmind.ts'
 import { openPrompts } from './core/prompts.ts'
 import { openReport } from './core/report.ts'
@@ -70,6 +71,9 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
   })
 
   const pets = openPetDesk({ client, history, prompts, bridge, gate, files, powers, access: access.now, reads, cwd: conf.cwd, log, on: petMind.on, mind: petMind.mind, busy: () => desk.state().tasks.length > 0, onDone(error) { petMind.done(error); report.plan() } })
+
+  // 자세의 요청은 비서의 AI가 듣는다. 이 컴퓨터의 모델이면 비서가 일하는 동안 기다린다
+  const seats = openSeatDesk({ client, history, prompts, bridge, gate, files, powers, access: access.now, reads, cwd: conf.cwd, log, busy: () => desk.state().tasks.length > 0, mind: () => brain.engine && { engine: brain.engine, model: brain.model(), wait: !brain.engine.limits } })
 
   // ---------- 대시보드 ----------
   const wire = { on: false, error: '' }
@@ -133,12 +137,12 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       await Promise.race([brain.picked, new Promise(ok => leaving.signal.addEventListener('abort', ok, { once: true }))])
     }
     // link: 옛 서버는 켜 둘 시간을 보내고 받았다고 할 때까지 되풀이한다. 받았다고만 하고 쓰지 않는다
-    const can = ['chat', 'pre', 'event', 'cue', 'link', 'access', 'pics', 'turn', 'gameturn', 'pet'], seen = new Set<string>() // 채팅에서 쓸 수 없는 AI면 desk가 까닭을 답한다. AI는 도중에 바뀔 수 있다
+    const can = ['chat', 'pre', 'event', 'cue', 'link', 'access', 'pics', 'turn', 'gameturn', 'pet', 'seat'], seen = new Set<string>() // 채팅에서 쓸 수 없는 AI면 desk가 까닭을 답한다. AI는 도중에 바뀔 수 있다
     let on = false, ack: object = {}, wait = slow
     while (!leaving.signal.aborted) try {
       if (!on) {
         const hi = await client.hello(can)
-        await Promise.all([desk.stopAll(), pets.stopAll()])
+        await Promise.all([desk.stopAll(), pets.stopAll(), seats.stopAll()])
         seen.clear() // 하던 일을 모두 그만두었으니, 서버가 다시 주는 말은 새로 한다
         ack = {}
         on = true
@@ -153,12 +157,13 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
       wire.on = true
       wire.error = ''
       // 받은 것은 다음 요청에서 받았다고 알린다. 답이 도중에 사라져도 서버가 다시 준다
-      ack = { msgs: r.msgs.map(m => [m.talk, m.n]), asks: r.answers.map(a => a.id), stops: r.stops, drops: r.drops, check: r.check === true, ...(r.pets?.length && { pets: r.pets.map(j => j.id) }), ...(r.link && { link: r.link.n }) }
+      ack = { msgs: r.msgs.map(m => [m.talk, m.n]), asks: r.answers.map(a => a.id), stops: r.stops, drops: r.drops, check: r.check === true, ...(r.pets?.length && { pets: r.pets.map(j => j.id) }), ...(r.seats?.length && { seats: r.seats.map(j => j.id) }), ...(r.link && { link: r.link.n }) }
       if (r.check) void report.check()
       for (const id of r.drops) desk.stop(id, 'drop')
       for (const id of r.stops) desk.stop(id, 'stop')
       for (const a of r.answers) approvals.answer(a)
       for (const j of r.pets ?? []) pets.take(j)
+      for (const j of r.seats ?? []) seats.take(j)
       for (const m of r.msgs) {
         const k = `${m.talk}:${m.n}`
         if (seen.has(k)) continue
@@ -174,7 +179,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
         log(e.message)
         on = false
         client.lost()
-        await Promise.all([desk.stopAll(), pets.stopAll()])
+        await Promise.all([desk.stopAll(), pets.stopAll(), seats.stopAll()])
         if (e.taken) { log('같은 키로 다른 연결 프로그램이 켜진 것 같습니다. 한곳에서만 켜 주세요'); return 3 }
       } else if (e instanceof ServerError && (e.status === 401 || e.status === 403)) {
         wait = SLOWEST
@@ -193,7 +198,7 @@ export async function openApp(conf: Config, print: (line: string) => void, { slo
     leaving.abort()
     clearInterval(timer)
     await dashboard.close()
-    await Promise.all([desk.close(), pets.close()])
+    await Promise.all([desk.close(), pets.close(), seats.close()])
     await client.bye()
     await Promise.all([brain.close(), petBrain.close()])
     await bridge.close()

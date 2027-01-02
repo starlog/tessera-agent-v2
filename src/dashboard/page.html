@@ -135,7 +135,8 @@ th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--rule);wh
 <label class="pick"><input type="radio" name="prompt" value="work" checked><span>비서 창</span><small id="own-work"></small></label>
 <label class="pick"><input type="radio" name="prompt" value="chat"><span>세계의 채팅</span><small id="own-chat"></small></label>
 <label class="pick"><input type="radio" name="prompt" value="game"><span>놀이의 차례</span><small id="own-game"></small></label>
-<label class="pick"><input type="radio" name="prompt" value="pet"><span>반려동물</span><small id="own-pet"></small></label></fieldset>
+<label class="pick"><input type="radio" name="prompt" value="pet"><span>반려동물</span><small id="own-pet"></small></label>
+<label class="pick"><input type="radio" name="prompt" value="seat"><span>앉은 자세</span><small id="own-seat"></small></label></fieldset>
 <fieldset id="prompt-lang"><legend>게임의 화면 언어</legend>
 <label class="pick"><input type="radio" name="prompt-lang" value="ko"><span>한국어일 때</span><small id="own-ko"></small></label>
 <label class="pick"><input type="radio" name="prompt-lang" value="en"><span>다른 언어일 때 (영어 지시)</span><small id="own-en"></small></label></fieldset>
@@ -370,7 +371,7 @@ function showPrompt() {
   const k = promptName(), p = prompts?.[k], text = drafts[k] ?? p?.text ?? '', dirty = drafts[k] !== undefined
   if ($('prompt').value !== text) $('prompt').value = text
   $('prompt').disabled = !p
-  $('prompt').setAttribute('aria-label', { work: tr('비서 창'), chat: tr('세계의 채팅'), game: tr('놀이의 차례'), pet: tr('반려동물') }[promptKind()])
+  $('prompt').setAttribute('aria-label', { work: tr('비서 창'), chat: tr('세계의 채팅'), game: tr('놀이의 차례'), pet: tr('반려동물'), seat: tr('앉은 자세') }[promptKind()])
   $('prompt').lang = promptLang()
   $('prompt-save').disabled = $('prompt-undo').disabled = !dirty
   $('prompt-reset').disabled = !p || text === p.base
@@ -383,7 +384,7 @@ function showPrompt() {
   $('prompt-more').hidden = promptKind() !== 'work'
   // 종류 옆에는 두 언어를 합친 것을, 언어 옆에는 지금 종류의 것을 보인다
   const mark = (id, names) => { $('own-' + id).textContent = names.some(x => drafts[x] !== undefined) ? tr('저장 안 됨') : names.some(x => prompts?.[x].own) ? tr('고침') : '' }
-  for (const x of ['work', 'chat', 'game', 'pet']) mark(x, [nameOf(x, 'ko'), nameOf(x, 'en')])
+  for (const x of ['work', 'chat', 'game', 'pet', 'seat']) mark(x, [nameOf(x, 'ko'), nameOf(x, 'en')])
   for (const x of ['ko', 'en']) mark(x, [nameOf(promptKind(), x)])
   if (S) markTabs()
 }
@@ -639,7 +640,7 @@ function draw() {
     $('none').hidden = S.history.length > 0
     $('history').replaceChildren(...S.history.toReversed().map(x => {
       const r = el('tr')
-      for (const v of [new Date(x.at).toLocaleString(LOCALE, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.pet ? tr('반려동물') : x.game ? `${x.talk} · ${tr('놀이')}` : x.talk, END[x.end] || x.end, dur(x.sec), tr('{0}번', x.tools), x.input && x.cached !== undefined ? tr('{0} (캐시 {1}%)', n(x.input), Math.round(x.cached / x.input * 100)) : n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
+      for (const v of [new Date(x.at).toLocaleString(LOCALE, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), x.pet ? tr('반려동물') : x.seat ? tr('앉은 자세') : x.game ? `${x.talk} · ${tr('놀이')}` : x.talk, END[x.end] || x.end, dur(x.sec), tr('{0}번', x.tools), x.input && x.cached !== undefined ? tr('{0} (캐시 {1}%)', n(x.input), Math.round(x.cached / x.input * 100)) : n(x.input), n(x.output), [kindOf(x.engine)?.title ?? x.engine, x.model].filter(Boolean).join(' · ')]) r.append(el('td', v))
       if (x.end === 'error') r.children[2].className = 'err'
       return r
     }))

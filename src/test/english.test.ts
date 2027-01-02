@@ -79,7 +79,9 @@ test('도구의 설명과 입력, AI에게 돌려보내는 까닭이 모두 영�
   all('schema.ts', /^입력$/)
   all('policy/gate.ts')
   all('core/events.ts')
-  all('core/petdesk.ts', /^(반려동물의 (답을|말: )|오류:$|여기서는 쓸 수 없는 도구|반려동물에게 쓸 수 없는|모델이 반려동물의)/)
+  all('core/petdesk.ts', /^(반려동물의 말$|반려동물에게 쓸 수 없는|모델이 반려동물의)/)
+  all('core/seatdesk.ts', /^(자세의 요청:?$|도구만 쓰게|모델이 도구를)/)
+  all('core/sidedesk.ts', /^(\{0\}: |오류:$|여기서는 쓸 수 없는 도구)/)
   all('core/toolbox.ts', /^도구 오류:$/)
   for (const f of ['manner', 'shelf', 'fit', 'converse']) all(`engines/local/${f}.ts`, /^모델이 같은 일을|번 넘게 써서/)
   assert.deepEqual(missing, [])
@@ -106,7 +108,7 @@ test('도움말: 주제와 숫자, 값의 이름이 한국어판과 같다', () 
 })
 
 test('지시: 두 언어의 짜임이 같고, 지시가 가리키는 알림의 글이 실제 알림과 같다', () => {
-  for (const k of ['work', 'chat', 'game', 'pet']) {
+  for (const k of ['work', 'chat', 'game', 'pet', 'seat']) {
     const ko = read(`prompts/${k}.md`), en = read(`prompts/${k}.en.md`), lines = (s: string, re: RegExp) => s.match(re)?.length ?? 0
     assert.doesNotMatch(k === 'pet' ? en.replace('"벤치"', '') : en, HANGUL) // 물체의 이름은 한국어로 저장되어 있어 한국어 낱말도 적게 한다
     for (const re of [/^#+ /gm, /^- /gm]) assert.equal(lines(en, re), lines(ko, re), `${k}: ${re}`)

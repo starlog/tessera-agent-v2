@@ -594,6 +594,15 @@ export const EN: Record<string, string> = {
   '동작이 너무 깁니다': 'The motion is too long',
   '{0}: 옷의 background에는 none을 쓸 수 없습니다. 바탕이 될 색을 적으세요': '{0*}: background cannot be none on clothes. Give the base color',
   'front에 무늬를 적어 주세요. help의 clothes를 보세요': 'Give a pattern in front. See help\'s clothes',
+  // ---------- 앉은 자세 ----------
+  '앉은 자세의 값을 정한다. fit과 cannot 가운데 하나만 적는다': 'Decides the values of the sitting pose. Give only one of fit, cannot',
+  'fit과 cannot 가운데 하나만 적으세요': 'Give only one of fit, cannot',
+  '가구와 지금 자세(JSON): {0}\n주인의 요청: {1}': 'The furniture and the pose now (JSON): {0}\nWhat the owner asked for: {1}',
+  '가구의 자리, 닿을 곳, 고를 수 있는 자세를 읽는다. help의 sitting': 'Read a piece of furniture\'s seats, places to touch and poses to choose from. help sitting',
+  '저장하지 않고 주인의 몸으로 앉혀 본다. 숫자와 그림': 'Seat the owner\'s body without saving. Numbers and a picture',
+  '가구에 앉는 자세를 저장한다. 주인이 시킬 때만': 'Save how people sit on furniture. Only when the owner tells you to',
+  'help의 sitting': 'help sitting',
+  'help의 sitting. null이면 지운다': 'help sitting. null removes it',
   // ---------- 반려동물 ----------
   '반려동물이 할 일을 정한다. now, teach, cannot 가운데 하나만 적는다': 'Decides what the pet does. Give only one of now, teach, cannot',
   'now, teach, cannot 가운데 하나만 적으세요': 'Give only one of now, teach, cannot',

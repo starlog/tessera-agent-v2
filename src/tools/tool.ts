@@ -70,6 +70,8 @@ interface Definition<I extends object, P> {
   usergame?(input: unknown): boolean
   /** 반려동물의 말을 듣는 세션(petdesk.ts)에서만 쓴다. 다른 곳에는 보이지 않는다 */
   pet?: true
+  /** 자세의 요청을 듣는 세션(seatdesk.ts)에서만 쓴다 */
+  seat?: true
   /** 주인이 폴더에 이것을 허락했을 때만 보인다 */
   needs?: Power
   /** 파일을 스스로 읽지 못하는 AI에게만 보인다 */
@@ -120,6 +122,7 @@ export interface Tool {
   game?: boolean
   usergame?(input: unknown): boolean
   pet?: true
+  seat?: true
   needs?: Power
   bare: boolean
   /** 세계 밖(이 컴퓨터의 파일)에 닿는다 */
@@ -146,7 +149,7 @@ export function tool<I extends object, P = undefined>(d: Definition<I, P>): Tool
   return {
     name: d.name, about: d.about, schema: d.input.json, rule: d.rule, title: d.title, doing: d.doing,
     named: d.named ?? false, reads: d.reads ?? false, destroys: d.destroys ?? false, bare: d.bare ?? false, local,
-    ...(d.chat && { chat: d.chat }), ...(d.game && { game: true }), ...(d.usergame && { usergame: d.usergame }), ...(d.pet && { pet: true as const }), ...(d.needs && { needs: d.needs }),
+    ...(d.chat && { chat: d.chat }), ...(d.game && { game: true }), ...(d.usergame && { usergame: d.usergame }), ...(d.pet && { pet: true as const }), ...(d.seat && { seat: true as const }), ...(d.needs && { needs: d.needs }),
     async open(raw, ctx) {
       const input = d.input.read(raw ?? {})
       if (d.named && !String((input as { name?: unknown }).name ?? '').trim()) throw new BadTool('name에 이름을 적으세요')

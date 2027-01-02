@@ -13,6 +13,8 @@ export class Disconnected extends ServerError {
 export interface Message { talk: string; n: number; text: string; open?: boolean; via?: boolean; before?: string[]; event?: string; how?: string; stay?: boolean; /** event가 turn일 때 차례가 된 물건 */ object?: string; name?: string; /** usergame이면 누른 물건이 아니라 참가한 이용자의 게임의 차례다. name은 게임의 이름이다 */ game?: string; /** 주인이 붙인 그림의 번호. photo_read로 본다 */ pics?: string[]; /** 주인의 화면 언어. 한국어이면 오지 않는다. 검사는 langOf가 한다 */ lang?: unknown }
 /** 주인이 반려동물에게 한 말. 답은 pet 요청으로 보낸다 */
 export interface PetJob { id: string; text: string; lang?: unknown; pet?: { kind?: string; trick?: string; /** 더 배울 수 있는 재주의 수 */ room?: number } }
+/** 자세 맞추기 창에서 말로 한 요청. 답은 seat 요청으로 보낸다. seat에는 지금 설정, 찾은 닿을 곳, 부품, 고를 수 있는 값이 있다 */
+export interface SeatJob { id: string; text: string; lang?: unknown; seat?: unknown }
 /** 서버가 막은 연결(off)을 보내더라도 읽지 않는다. 무엇을 쓸지는 이 컴퓨터에서만 정한다(policy/access.ts) */
 export interface News {
   msgs: Message[]
@@ -21,6 +23,7 @@ export interface News {
   drops: string[]
   check?: boolean
   pets?: PetJob[]
+  seats?: SeatJob[]
   link?: { n?: number }
 }
 
