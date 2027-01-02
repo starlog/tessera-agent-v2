@@ -302,7 +302,7 @@ The shape is that of the garment used as the pattern, and the original pattern a
 Necklaces, chokers, bracelets, anklets, armbands, rings, belts, earrings and glasses are made with garment_make (kind: accessory), and hats, crowns, helmets, animal-ear headbands, headphones, goggles, horns, halos and veils with garment_make (kind: hat). Attach them to my avatar by giving wear the item and point (where to attach; adjusting position, direction and size is in help's wear_point), and the owner attaches them from the inventory with "Attach…".`,
   garment: `Clothes in a new shape. For jumpsuits and overalls read suit, for capes and ponchos read cape, for kimono and cheongsam read folk, for armor read armor, for ties and mufflers read neckwear, for underwear read underwear, for swimwear read swimwear, for aprons, belts, masks, wings and bags read gear, for leg warmers, gaiters and knee pads read legwear, for tattoos, nails and makeup read skin, for hairpins, ribbons and binyeo read ornament, for hats read hat, for headphones, horns, veils, hijabs and the like read headwear, for shoes read shoes, for accessories that fit the body read jewelry, for hair read hair, and for gloves (kind:"gloves") read gloves. For socks read socks. The full list of measurements and values is in body_read's part "garment". What you do not give is set to suit the kind.
 spec: { kind: top | outer outerwear | dress | skirt | pants (required),
-  length: where the hem falls (crop waist hip thigh knee calf ankle, or the height from the floor in m; for tops 10 or more is cm from where the neck meets the shoulder), ease: looseness (tight regular loose oversize, or cm),
+  length: where the hem falls (crop waist hip thigh knee calf ankle floor, or the height from the floor in m; for tops 10 or more is cm from where the neck meets the shoulder), ease: looseness (tight regular loose oversize, or cm),
   sleeve: { length: none cap short elbow long or 0~2 (1 is the elbow, 2 the wrist), ease: cm, flare: cm the end widens, curve: how much the lower edge sags (baerae) 0~1 }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt hanbok, height: cm }, open: open at the front (outerwear), waist: how much the waist is taken in 0~1, waistline: natural high low (dress), natural chest (skirt, chest starts above the bust),
   pleats: just the number of pleats or { count: 0~40, depth: cm, shape: knife box soft } (skirt, dress), flare: how much it widens toward the bottom 0~1,
   color, pattern: { kind: plain stripes pinstripe check dots gradient floral argyle houndstooth camouflage, color, size: width of one repeat or motif in cm (not used with gradient) }, trim: color of the collar, cuffs and hem, collar_color, buttons: button color, belt: belt color,
@@ -310,6 +310,7 @@ spec: { kind: top | outer outerwear | dress | skirt | pants (required),
   hood: a hood (top, outer, dress only). Read hood for how to write it }
 For pockets, zippers, jacket lapels, puff sleeves and tiered skirts, read trims.
 For halter and sweetheart necklines, sailor and round collars, double-breasted buttons, mermaid and balloon skirts, peplums, ruffles and joggers, read cuts.
+For wedding dresses, ball gowns, sheer tulle and sleeves, lace, beads and waist ribbons, read gown.
 For different left and right, off-the-shoulder clothes, slits, several layers (layers), wrapped fronts with ties, and hanbok, read layers.
 Example: pleated skirt { kind:"skirt", length:"knee", pleats:{ count:24, shape:"knife" }, color:"#28324a", belt:"#c9a86a" }
 Example: shirt { kind:"top", sleeve:"long", collar:"shirt", ease:"loose", color:"#dfe8f2", buttons:"#ffffff" }
@@ -474,6 +475,24 @@ Example: daenggi { kind:"ornament", type:"daenggi", length:24 }
 - tiers: 2~5 tiered skirt (skirt, dress). Not with pleats.
 Example: jacket { kind:"outer", length:"hip", collar:"lapel", pockets:{ place:"hip", flap:true }, color:"#33384a", buttons:"#1c1c22" }
 Example: puff-sleeve dress { kind:"dress", length:"knee", sleeve:{ length:"short", puff:.8 }, tiers:3, flare:.5, color:"#e8b8c4" }`,
+  gown: `Wedding dresses and evening gowns. Add these to the spec of kind:"dress" (skirt values also work on skirt). Necklines and mermaid are in cuts, the other values in garment.
+- length: "floor" ends just above the ground, and the hem adjusts to the shoes worn. Use flare .4 or more. There is no train.
+- silhouette: "ballgown" swells right from the waist. gathers: 0~1 fine gathers at the waist. Neither goes with pleats or tiers. For an empire dress use waistline "high" with gathers .7.
+- overskirt: true or { sheer: .3~.85, layers: 1~3, length, flare, color, trim } see-through tulle over the skirt. The underskirt is always opaque, and the tulle can be at most 15cm longer than it. Not with peplum, pockets, slit or closure.
+- sheer (top, dress): "sleeve" | "yoke" above the chest (illusion neckline) | "both" or { at, amount: .3~.85, color, edge: plain scallop }. With yoke the bodice ends at the sweetheart line above the chest, and neck (round v square boat, depth up to 8) is the neckline of the sheer cloth. Only the collars none, stand, high. The bodice and skirt are never sheer. Not with hood, open, zipper, closure, shoulder or sleeves that differ left and right.
+- lace: lace flowers laid on. bodice the whole bodice | neckline | sleeve | hem, a list for several, or { at, color, size: cm 3~10 }. It continues onto sheer cloth and tulle. For lace all over use fabric "lace". White lace on white is faint from afar, so make color a little different.
+- beads: waist a three-row band | neckline | bodice | hem or { at, color, density: 0~1 }.
+- sash: waist ribbon. A color or { color, width: cm 2~12, bow: back front none, tails: ribbon ends in cm 0~80 }. Not with belt or beads at waist.
+- back: "buttons" fabric buttons down the back | "lacing" crossed laces | { shape, color }.
+- lace, beads, sash and back do not go on clothes open at the front.
+- To go with it: a veil (hat type veil, headwear), a tiara or flower crown (ornament), long gloves (opera in gloves), shoes (shoes). Make each one separately with garment_make.
+Example: A-line { kind:"dress", neck:"v", sleeve:"long", length:"floor", flare:.6, gathers:.4, color:"#fbf8f2", lace:["bodice", "sleeve", "hem"], beads:"waist", back:"buttons" }
+Example: ball gown { kind:"dress", neck:"sweetheart", silhouette:"ballgown", length:"floor", fabric:"satin", color:"#fbf8f2", overskirt:{ layers:3 }, lace:"bodice", sash:{ bow:"none" } }
+Example: mermaid with an illusion neckline { kind:"dress", sleeve:"none", silhouette:"mermaid", length:"floor", color:"#fbf8f2", sheer:"yoke", overskirt:{ flare:.5 }, lace:["neckline", "bodice", "hem"] }
+Example: empire { kind:"dress", neck:"square", waistline:"high", gathers:.7, length:"floor", sleeve:{ length:"short", puff:.6 }, color:"#fbf8f2", sash:{ color:"#cfd8c8" } }
+Example: slip { kind:"dress", neck:{ shape:"v", depth:8 }, sleeve:"none", length:"floor", flare:.4, fabric:"satin", color:"#f3ead9", back:"buttons" }
+Example: short dress { kind:"dress", silhouette:"ballgown", length:"knee", sleeve:{ length:"elbow", puff:.5 }, color:"#fbf8f2", sheer:"sleeve", fabric:"lace", sash:{ color:"#d9b0b0" } }
+Example: sheer long sleeves { kind:"dress", sleeve:"long", length:"floor", flare:.55, gathers:.5, color:"#fbf8f2", sheer:{ at:"both", edge:"scallop" }, overskirt:true, lace:["neckline", "sleeve", "hem"], sash:{  } }`,
   cuts: `Necklines, collars, buttons and the shape of skirts and pants. Add these to the spec in garment.
 - neck: "halter" hangs from the neck (depth 0~8) | "sweetheart" heart-shaped (depth 1.5~4.5 is the dip in the middle). Only top, dress and suit. There are no shoulders, so do not add sleeve, collar, closure, hood or zipper. The height that covers the chest is fixed and cannot go lower.
 - collar: { shape:"sailor", height: length on the back 8~20, stripe: color of the lines } (the neck is v) | { shape:"round", height: 3~8 } a Peter Pan collar (the neck is round). The color is collar_color. Not inside layers.

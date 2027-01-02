@@ -305,7 +305,7 @@ front만 적으면 되풀이되는 무늬(stripes, checks, dots, noise, gradient
 목걸이, 초커, 팔찌, 발찌, 암밴드, 반지, 벨트, 귀걸이, 안경은 garment_make(kind: accessory)로, 모자와 왕관, 투구, 동물 귀 머리띠, 헤드폰, 고글, 뿔, 후광, 면사포는 garment_make(kind: hat)로 짓는다. 내 아바타에는 wear에 item과 point(다는 자리)를 적어 달고(위치, 방향, 크기 맞추기는 help의 wear_point), 주인은 인벤토리에서 '착용…'으로 단다.`,
   garment: `새 모양의 옷. 점프수트는 suit, 망토는 cape, 기모노는 folk, 갑옷은 armor, 넥타이는 neckwear, 속옷은 underwear, 수영복은 swimwear, 앞치마, 벨트, 가면, 날개, 가방은 gear, 레그워머, 각반은 legwear, 문신과 화장은 skin, 머리핀, 리본은 ornament, 모자는 hat, 히잡 등은 headwear, 신발은 shoes, 장신구는 jewelry, 머리카락은 hair, 장갑(kind:"gloves")은 gloves, 양말은 socks를 읽는다. 값은 body_read의 "garment"에 있다. 안 적으면 종류에 맞춘다.
 spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants 바지 (꼭 적는다),
-  length: 밑단이 오는 곳(crop waist hip thigh knee calf ankle, 또는 바닥에서 잰 높이 m. 상의는 10 이상이면 어깨목에서 잰 cm), ease: 품(tight regular loose oversize, 또는 cm),
+  length: 밑단이 오는 곳(crop waist hip thigh knee calf ankle floor, 또는 바닥에서 잰 높이 m. 상의는 10 이상이면 어깨목에서 잰 cm), ease: 품(tight regular loose oversize, 또는 cm),
   sleeve: { length: none cap short elbow long 또는 0~2(1은 팔꿈치, 2는 손목), ease: cm, flare: 끝이 벌어지는 cm, curve: 아래쪽이 처지는 배래 0~1 }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt hanbok, height: cm }, open: 앞이 트임(겉옷), waist: 허리를 조이는 정도 0~1, waistline: natural high low(원피스), 치마는 natural chest(가슴 위에서 시작),
   pleats: 주름 수만 적거나 { count: 0~40, depth: cm, shape: knife box soft }(치마, 원피스), flare: 아래로 퍼지는 정도 0~1,
   color, pattern: { kind: plain stripes pinstripe check dots gradient floral argyle houndstooth camouflage, color, size: 무늬 하나의 너비 cm(gradient에는 쓰지 않는다) }, trim: 깃과 소매 끝, 밑단의 색, collar_color, buttons: 단추 색, belt: 허리띠 색,
@@ -313,6 +313,7 @@ spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants
   hood: 후드(top, outer, dress만). hood를 읽는다 }
 주머니, 지퍼, 재킷 깃, 퍼프 소매, 층층 치마는 trims를 읽는다.
 홀터넥과 하트 목선, 세일러와 둥근 깃, 더블 단추, 머메이드와 벌룬 치마, 페플럼, 러플, 조거는 cuts를 읽는다.
+웨딩드레스, 볼가운, 비치는 튈과 소매, 레이스 장식, 허리 리본은 gown을 읽는다.
 좌우가 다른 옷, 어깨 없는 옷, 트임, 여러 겹의 옷(layers), 여밈과 고름, 한복은 layers를 읽는다.
 예: 주름치마 { kind:"skirt", length:"knee", pleats:{ count:24, shape:"knife" }, color:"#28324a", belt:"#c9a86a" }
 예: 셔츠 { kind:"top", sleeve:"long", collar:"shirt", ease:"loose", color:"#dfe8f2", buttons:"#ffffff" }
@@ -477,6 +478,24 @@ spec: { kind:"ornament", type: hairpin 머리핀 | ribbon 리본 | headband 머�
 - tiers: 2~5 층층 치마(skirt, dress). pleats와 함께 쓰지 않는다.
 예: 재킷 { kind:"outer", length:"hip", collar:"lapel", pockets:{ place:"hip", flap:true }, color:"#33384a", buttons:"#1c1c22" }
 예: 퍼프 소매 원피스 { kind:"dress", length:"knee", sleeve:{ length:"short", puff:.8 }, tiers:3, flare:.5, color:"#e8b8c4" }`,
+  gown: `웨딩드레스와 파티 드레스. kind:"dress"(치마의 것은 skirt도)의 spec에 더 적는다. 목선과 머메이드는 cuts, 나머지 값은 garment에 있다.
+- length: "floor" 바닥에 닿을 듯한 길이. 신은 신발에 밑단이 맞춰진다. flare는 .4 이상으로 한다. 끌리는 자락(트레인)은 없다.
+- silhouette: "ballgown" 허리에서 바로 둥글게 부푼다. gathers: 0~1 허리의 잔주름. 둘 다 pleats, tiers와 함께 쓰지 않는다. 엠파이어는 waistline "high"에 gathers .7.
+- overskirt: true 또는 { sheer: .3~.85, layers: 1~3, length, flare, color, trim } 속치마 위의 비치는 튈. 속치마는 언제나 비치지 않고, 속치마보다 15cm까지만 길다. peplum, pockets, slit, closure와 함께 쓰지 않는다.
+- sheer(top, dress): "sleeve" 소매 | "yoke" 어깨와 쇄골 위(일루전 네크라인) | "both" 또는 { at, amount: .3~.85, color, edge: plain scallop(물결 단) }. yoke는 몸판이 가슴 위의 하트 선에서 끝나고 neck(round v square boat, depth 8까지)이 비치는 천의 목둘레다. 깃은 none, stand, high만. 몸판과 치마는 비치지 않는다. hood, open, zipper, closure, shoulder, 좌우가 다른 소매와 함께 쓰지 않는다.
+- lace: 얹는 레이스 꽃. bodice 몸통 전체 | neckline | sleeve | hem, 여럿은 목록, 또는 { at, color, size: cm 3~10 }. 비치는 천과 튈에도 이어진다. 천 전체는 fabric "lace". 흰 옷에 흰 레이스는 멀리서 흐리니 color를 조금 다르게 한다.
+- beads: 구슬. waist 세 줄 띠 | neckline | bodice | hem 또는 { at, color, density: 0~1 }.
+- sash: 허리 리본. 색 또는 { color, width: cm 2~12, bow: back front none, tails: 끈 cm 0~80 }. belt나 beads의 waist와 함께 쓰지 않는다.
+- back: "buttons" 등의 천 단추 | "lacing" 엇갈려 죈 끈 | { shape, color }.
+- lace, beads, sash, back은 앞이 트인 옷에 쓰지 않는다.
+- 함께 짓는 것: 면사포(hat의 veil, headwear), 티아라와 화관(ornament), 긴 장갑(gloves의 opera), 구두(shoes). 저마다 garment_make로 따로 짓는다.
+예: A라인 { kind:"dress", neck:"v", sleeve:"long", length:"floor", flare:.6, gathers:.4, color:"#fbf8f2", lace:["bodice", "sleeve", "hem"], beads:"waist", back:"buttons" }
+예: 볼가운 { kind:"dress", neck:"sweetheart", silhouette:"ballgown", length:"floor", fabric:"satin", color:"#fbf8f2", overskirt:{ layers:3 }, lace:"bodice", sash:{ bow:"none" } }
+예: 머메이드에 일루전 네크라인 { kind:"dress", sleeve:"none", silhouette:"mermaid", length:"floor", color:"#fbf8f2", sheer:"yoke", overskirt:{ flare:.5 }, lace:["neckline", "bodice", "hem"] }
+예: 엠파이어 { kind:"dress", neck:"square", waistline:"high", gathers:.7, length:"floor", sleeve:{ length:"short", puff:.6 }, color:"#fbf8f2", sash:{ color:"#cfd8c8" } }
+예: 슬립 { kind:"dress", neck:{ shape:"v", depth:8 }, sleeve:"none", length:"floor", flare:.4, fabric:"satin", color:"#f3ead9", back:"buttons" }
+예: 짧은 드레스 { kind:"dress", silhouette:"ballgown", length:"knee", sleeve:{ length:"elbow", puff:.5 }, color:"#fbf8f2", sheer:"sleeve", fabric:"lace", sash:{ color:"#d9b0b0" } }
+예: 비치는 긴 소매 { kind:"dress", sleeve:"long", length:"floor", flare:.55, gathers:.5, color:"#fbf8f2", sheer:{ at:"both", edge:"scallop" }, overskirt:true, lace:["neckline", "sleeve", "hem"], sash:{  } }`,
   cuts: `목선, 깃, 단추, 치마와 바지의 모양. garment의 spec에 더 적는다.
 - neck: "halter" 목에 거는 홀터넥(depth 0~8) | "sweetheart" 하트 모양(depth 1.5~4.5는 가운데가 파인 깊이). top, dress와 suit에만. 어깨가 없어 sleeve, collar, closure, hood, zipper를 함께 적지 않는다. 가슴을 덮는 높이는 정해져 있어 더 내릴 수 없다.
 - collar: { shape:"sailor", height: 등의 길이 8~20, stripe: 줄의 색 } 세일러 깃(목은 v) | { shape:"round", height: 3~8 } 둥근 깃(목은 round). 색은 collar_color. layers 안에서는 쓰지 못한다.
@@ -737,7 +756,7 @@ export const GROUPS = {
   tidy: { about: '인벤토리 정리, 내가 만든 것 지우고 되돌리기', tools: ['items_delete', 'items_restore', 'items_folder'], topics: ['items', 'folders'] },
   object: { about: '모델, 물체, 스크립트, 노트 만들기', note: '넣는 값과 스크립트 문법은 짐작하면 거절된다. 물체를 만들려면 만들기 전에 help의 model, object, script를 모두 읽는다(이 대화에서 읽은 것은 뺀다).', tools: ['image_draw', 'texture_save', 'model_make', 'object_make', 'object_edit', 'script_test', 'script_log', 'scene_view', 'hud', 'renew', 'note_make', 'file_upload', 'object_download'], topics: ['download', 'image', 'model', 'model_material', 'model_finish', 'model_motion', 'object', 'object_edit', 'object_contents', 'object_shape', 'object_finish', 'object_motion', 'object_fx', 'script', 'script_more', 'script_seats', 'script_game', 'script_rules', 'script_action', 'script_shop', 'script_sim', 'script_hud', 'hud', 'test', 'scene', 'place'] },
   motion: { about: '춤과 몸짓, 반려동물의 새 동작', tools: ['motion_make', 'perform', 'pet_motion'], topics: ['motion', 'pet', 'pet_motion', 'object_motion'] },
-  clothes: { about: '옷 모자 신발 머리 장신구 문신 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'socks', 'suit', 'cape', 'folk', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'legwear', 'skin', 'ornament', 'trims', 'cuts', 'hood', 'hat', 'headwear', 'layers', 'gloves', 'hair', 'hair_cut', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
+  clothes: { about: '옷 모자 신발 머리 장신구 문신 아바타', tools: ['body_read', 'garment_make', 'avatar_make', 'clothes_make', 'image_draw'], topics: ['clothes', 'garment', 'socks', 'suit', 'cape', 'folk', 'armor', 'neckwear', 'underwear', 'swimwear', 'gear', 'legwear', 'skin', 'ornament', 'trims', 'cuts', 'gown', 'hood', 'hat', 'headwear', 'layers', 'gloves', 'hair', 'hair_cut', 'shoes', 'shoes_shapes', 'jewelry', 'jewelry_shapes', 'jewelry_fit', 'wear_point', 'avatar'] },
   home: { about: '가구 놓기, 땅 모양, 에셋 보기와 돌려보내기, 텃밭', note: '가구의 테마는 정해진 목록에 있는 것만 된다. 이름을 지어내지 말고 먼저 help의 furnish를 읽어 고른다.', tools: ['room_plan', 'room_furnish', 'land_read', 'land_shape', 'land_assets', 'land_return', 'farm_do', 'scene_view'], topics: ['furnish', 'land', 'assets', 'farm'] },
   see: { about: '화면 찍기, 그림 보기, 보이기, 저장', tools: ['screenshot', 'photo_read', 'photo_show', 'photo_save'], topics: ['shot'] },
   sell: { about: '다음 사용자 권한, 이용자 장터', tools: ['perms_set', 'market'], topics: ['perms', 'market'] },
