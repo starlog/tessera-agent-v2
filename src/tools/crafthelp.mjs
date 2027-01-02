@@ -307,7 +307,7 @@ front만 적으면 되풀이되는 무늬(stripes, checks, dots, noise, gradient
 spec: { kind: top 상의 | outer 겉옷 | dress 원피스 | skirt 치마 | pants 바지 (꼭 적는다),
   length: 밑단이 오는 곳(crop waist hip thigh knee calf ankle floor, 또는 바닥에서 잰 높이 m. 상의는 10 이상이면 어깨목에서 잰 cm), ease: 품(tight regular loose oversize, 또는 cm),
   sleeve: { length: none cap short elbow long 또는 0~2(1은 팔꿈치, 2는 손목), ease: cm, flare: 끝이 벌어지는 cm, curve: 아래쪽이 처지는 배래 0~1 }, neck: { shape: round v square boat, depth: cm, width: cm }, collar: { shape: none stand high shirt hanbok, height: cm }, open: 앞이 트임(겉옷), waist: 허리를 조이는 정도 0~1, waistline: natural high low(원피스), 치마는 natural chest(가슴 위에서 시작),
-  pleats: 주름 수만 적거나 { count: 0~40, depth: cm, shape: knife box soft }(치마, 원피스), flare: 아래로 퍼지는 정도 0~1,
+  pleats: 주름 수만 적거나 { count: 0~40, depth: cm, shape: knife box soft }(치마, 원피스. 치마는 골반까지 붙고 그 아래에서 주름과 퍼짐이 시작한다), flare: 아래로 퍼지는 정도 0~1,
   color, pattern: { kind: plain stripes pinstripe check dots gradient floral argyle houndstooth camouflage, color, size: 무늬 하나의 너비 cm(gradient에는 쓰지 않는다) }, trim: 깃과 소매 끝, 밑단의 색, collar_color, buttons: 단추 색, belt: 허리띠 색,
   fabric: 옷감 knit denim leather satin velvet tweed padding(패딩) quilted(누빔) fur fleece corduroy lace(비치지 않는다) sequin(양말, 장갑, 신발, 천 모자에도 쓴다),
   hood: 후드(top, outer, dress만). hood를 읽는다 }
