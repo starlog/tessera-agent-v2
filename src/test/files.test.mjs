@@ -81,3 +81,11 @@ test('실행하기: 폴더 밖, 막은 파일, 인터넷에 닿지 못하고, �
   const from = Date.now(); assert.match((await go('sleep 30 & sleep 30', { minutes: 0.05 })).stopped, /시간/); assert.equal((await go('sleep 30 & echo 끝')).output, '끝\n'); const halt = new AbortController(); setTimeout(() => halt.abort(), 200); assert.match((await F.run({ dir: root, command: 'sleep 30' }, halt.signal)).stopped, /멈췄/); assert.ok(Date.now() - from < 15000);
   for (const command of ['', 'ls\u202e', 'a\0b']) assert.throws(() => F.ask({ dir: root, command })); assert.match(F.ask({ dir: at('dir'), command: 'npm test' }), /npm test/);
 });
+
+test('실행하기: 하위 폴더를 막으면 명령으로도 읽거나, 옮기거나, 만들지 못한다', { skip: process.platform !== 'darwin' }, async t => {
+  const { dir, root, at, read } = yard(t, []), F = openFiles({ powers: () => ({ folders: [{ path: root, can: ['write', 'delete', 'run'], ask: [], flat: true }], blocks: [] }), trash: path.join(dir, 'trash') }), go = command => F.run({ dir: root, command });
+  for (const c of ['cat dir/b.txt', 'ls dir', 'echo x > dir/n', 'mkdir h', 'mv dir z', 'mv dir "$TMPDIR/z"', 'ln dir/b.txt h', 'ln -s dir l && cat l/b.txt', 'cp -R dir "$TMPDIR/z"']) assert.notEqual((await go(c)).exit, 0, c);
+  await go('/bin/rm -rf dir'); // 못 지워도 0으로 끝난다
+  assert.equal(read('dir/b.txt'), 'b'); assert.ok(!fs.existsSync(at('h'))); assert.throws(() => F.ask({ dir: at('dir'), command: 'ls' }), /하위 폴더는 막혀/);
+  const ok = await go('cat a.txt && echo 새 > n.txt && mv n.txt m.txt && cat m.txt && /bin/rm m.txt'); assert.equal(ok.exit, 0, ok.output); assert.match(ok.output, /새/);
+});

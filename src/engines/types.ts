@@ -115,6 +115,8 @@ export interface Reach {
   files: boolean
   /** 파일을 읽을 때마다 on.approve로 묻는다. all: 일하는 폴더도, some: 더한 폴더 가운데 일부만(묻지 않을 것은 on.approve가 바로 답한다) */
   ask?: 'all' | 'some'
+  /** 더한 폴더 가운데 바로 안의 파일만 읽을 것의 전체 경로. 하위 폴더는 읽지도 찾지도 못하게 한다 */
+  flat?: string[]
   search: boolean
   fetch: boolean
   /** AI의 계정에 이어진 연결 가운데 쓸 것과 막을 것 */

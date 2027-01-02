@@ -7,6 +7,7 @@ import path from 'node:path'
 import { ai, type Tongue } from '../../aiwords.ts'
 import { openBridge, type Bridge } from '../../core/bridge.ts'
 import { plain } from '../../policy/foreign.ts'
+import { flatRules } from '../../policy/read-rules.ts'
 import { safeEnv } from '../env.ts'
 import { notesOf } from '../notes.ts'
 import type { Engine, EngineHome, EngineKind, Events, Job, Reach, Result, ToolResult } from '../types.ts'
@@ -122,7 +123,7 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
   }
   /** 맞춤 수준의 설정. settings.json에 접근 수준을 더해 옮겨 적는다. 규칙의 경로가 같은 뜻이 되도록 같은 폴더에 둔다.
    * 웹과 연결의 allow는 뺀다. 남겨 두면 claude가 본체에 묻지 않고 부른다. allowedMcpServers는 고른 커넥터까지 막으므로 쓰지 않는다 */
-  function settingsFor({ files, ask, links }: Reach): { file: string; raw: string } {
+  function settingsFor({ files, ask, flat = [], links }: Reach): { file: string; raw: string } {
     if (!settings) throw new Error('settings.json의 경로가 없습니다. 허락 규칙 없이 켜지 않습니다')
     const raw = fs.readFileSync(settings, 'utf8'), all = JSON.parse(raw)
     const p = (all.permissions ??= {})
@@ -130,6 +131,7 @@ export function claude({ dir, options, settings }: EngineHome): Engine {
     // ask가 allow보다 앞선다. 웹은 언제나 본체에 묻게 한다. 적지 않으면 claude가 미리 믿는 주소(docs.python.org 등)를 묻지 않고 연다
     p.ask = [...(Array.isArray(p.ask) ? p.ask : []), 'WebSearch', 'WebFetch', ...(ask ? ['Read', 'Grep', 'Glob'] : [])]
     p.blockReadsOutsideWorkingDirectories = true
+    if (files && flat.length) p.deny = [...(Array.isArray(p.deny) ? p.deny : []), ...flat.flatMap(f => flatRules(f) ?? (() => { throw new Error(`${f}의 하위 폴더를 막을 수 없어 시작하지 않았습니다. 대시보드의 권한에서 이 폴더를 빼세요`) })())]
     if (!files) {
       delete p.additionalDirectories
       p.deny = [...(Array.isArray(p.deny) ? p.deny : []), 'Read']

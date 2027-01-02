@@ -14,14 +14,14 @@ export class BadFile extends Error {}
 export type Power = 'write' | 'delete' | 'run'
 /** 할 때마다 물을 수 있는 일. 실행하기는 늘 묻는다 */
 export type Asked = 'read' | 'write' | 'delete'
-/** ask: 하기 전에 대시보드에서 묻는 일 */
-export interface Folder { path: string; can: Power[]; ask: Asked[] }
+/** ask: 하기 전에 대시보드에서 묻는 일. flat: 하위 폴더는 막고 바로 안의 파일만 쓴다 */
+export interface Folder { path: string; can: Power[]; ask: Asked[]; flat?: boolean }
 /** 부를 때마다 새로 읽는다. 주인이 허락을 거두면 바로 따른다 */
 export type Powers = () => { folders: Folder[]; blocks: string[] }
 
 export interface RunResult { exit: number | null; stopped?: string; note?: string; output: string }
 /** bases: root와 겹치는 폴더들. 막은 경로는 폴더마다 그 안에서의 경로로 따진다. shut: 전체 경로가 막혔는가 */
-interface Spot { root: string; can: Power[]; file: string; rel: string; blocks: string[]; bases: string[]; shut(file: string): boolean }
+interface Spot { root: string; can: Power[]; file: string; rel: string; blocks: string[]; bases: string[]; flats: string[]; shut(file: string): boolean }
 
 const WORD: Record<Power, string> = { write: '쓰기', delete: '지우기', run: '실행하기' }
 const BIG = 1e6, SHOWN = 12000
@@ -39,6 +39,10 @@ export function within(a: string, b: string): boolean {
   const r = path.relative(a, b)
   return r === '' || (r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r))
 }
+
+/** 하위 폴더를 막은 폴더의 하위 폴더이거나 그 안의 것인가. file은 진짜 자리다 */
+export const below = (folders: Folder[], file: string): boolean => folders.some(({ path: p, flat }) =>
+  flat && p !== file && within(p, file) && (path.relative(p, file).includes(path.sep) || !!linkStatOf(file)?.isDirectory()))
 
 /** Windows에서 열어 보기만 해도 위험하거나, 적힌 글자와 다른 파일을 가리키는 경로인가. 디스크를 보지 않고 글자만 본다.
  * \\서버\폴더는 여는 순간 로그인 정보를 그 서버에 보낼 수 있다. 이름:흐름과, 점이나 빈칸으로 끝나는 이름은 막은 이름을 달리 적은 것일 수 있다 */
@@ -86,10 +90,10 @@ const plain = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const anyCase = (s: string) => s.replace(/\\.|\[\^\/\]|\p{L}/gu, x =>
   (x.length > 1 || x.toLowerCase() === x.toUpperCase() ? x : `[${x.toLowerCase()}${x.toUpperCase()}]`))
 
-interface Cage { root: string; can: Power[]; blocks: string[]; bases: string[]; tmp: string; bins: string[]; secret: string[] }
+interface Cage { root: string; can: Power[]; blocks: string[]; bases: string[]; flats: string[]; tmp: string; bins: string[]; secret: string[] }
 
 // 뒤의 규칙이 앞의 것을 이긴다. 다만 file-read-data처럼 좁은 이름은 file-read*보다 앞서므로 늘 함께 적는다
-function profile({ root, can, blocks, bases, tmp, bins, secret }: Cage): string {
+function profile({ root, can, blocks, bases, flats, tmp, bins, secret }: Cage): string {
   const rules = rulesOf(blocks)
   if (rules.rule === 'deny') no('settings.json에 뜻을 모르는 Read 규칙이 있어 실행할 수 없습니다')
   for (const b of [root, ...bases]) quote(b)
@@ -99,6 +103,7 @@ function profile({ root, can, blocks, bases, tmp, bins, secret }: Cage): string 
   const shut = each(rules.list.map(x => x.source)), inside = bases.filter(b => b !== root && within(root, b))
   const held = [...each(holdersOf(blocks)), ...inside.flatMap(b => { const L = []; for (let d = b; d !== root; d = path.dirname(d)) L.push(`(literal ${quote(d)})`); return L })]
   const inner = INNER.map(x => re(`${at}(.*/)?${anyCase(plain(x))}(/.*)?$`))
+  const under = flats.flatMap(b => [re(`^${plain(b)}/[^/]+/`), `(require-all (vnode-type DIRECTORY) ${re(`^${plain(b)}/[^/]+$`)})`]) // 하위 폴더 자체도 막아야 이름을 바꾸거나 옮겨서 읽지 못한다
   const change = can.includes('write')
     ? [`(allow file-write* file-write-unlink ${sub(root)})`, ...(can.includes('delete') ? [] : [`(deny file-write-unlink ${sub(root)})`])]
     : can.includes('delete') ? [`(allow file-write-unlink ${sub(root)})`] : []
@@ -121,7 +126,7 @@ function profile({ root, can, blocks, bases, tmp, bins, secret }: Cage): string 
     ...change,
     `(deny file-write* file-write-unlink ${inner.join(' ')})`,
     `(deny file-write-unlink ${[`(literal ${quote(root)})`, ...held].join(' ')})`,
-    `(deny file-read* file-read-data file-write* file-write-unlink ${[...shut, ...secret.map(sub)].join(' ')})`,
+    `(deny file-read* file-read-data file-write* file-write-unlink ${[...shut, ...under, ...secret.map(sub)].join(' ')})`,
   ].join('\n')
 }
 
@@ -173,8 +178,9 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
     const rel = path.relative(folder.path, file), rules = rulesOf(blocks)
     const bases = folders.map(x => x.path).filter(b => within(b, folder.path) || within(folder.path, b))
     const shut = (f: string) => bases.some(b => b !== f && within(b, f) && rules.blocks(path.relative(b, f))) || path.relative(folder.path, f).split(path.sep).some(s => INNER.includes(s.toLowerCase()))
+    if (below(folders, file)) no('하위 폴더는 막혀 있습니다. 주인이 허락한 폴더 바로 안의 파일만 쓸 수 있습니다')
     if (shut(file)) no('막아 둔 경로입니다')
-    return { root: folder.path, can: folder.can, file, rel, blocks, bases, shut }
+    return { root: folder.path, can: folder.can, file, rel, blocks, bases, flats: folders.filter(x => x.flat && bases.includes(x.path)).map(x => x.path), shut }
   }
   /** 바로가기이면 그것이 있는 자리 */
   function linkAt(given: unknown): string | undefined {
@@ -306,7 +312,7 @@ export function openFiles({ powers, trash, secret = [] }: { powers: Powers; tras
       const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-run-')))
       try {
         const { PATH, bins } = programs()
-        const rules = profile({ root: o.root, can: o.can, blocks: o.blocks, bases: o.bases, tmp, bins, secret })
+        const rules = profile({ root: o.root, can: o.can, blocks: o.blocks, bases: o.bases, flats: o.flats, tmp, bins, secret })
         // 키와 토큰은 넘기지 않는다
         const env = { PATH, HOME: tmp, TMPDIR: tmp, npm_config_cache: path.join(tmp, 'npm'), npm_config_update_notifier: 'false', LANG: 'ko_KR.UTF-8', CI: '1' }
         return await runCaged(a.command, o.file, rules, env, limit, signal)
