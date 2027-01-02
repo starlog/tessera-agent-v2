@@ -679,7 +679,7 @@ grip: { kind, a:[x,y,z], b:[x,y,z], r, at, front:[x,y,z] }
 예: 길이 .9 검(칼날이 위, 날이 +z). 손잡이 y 0~.2 → grip:{ kind:"bar", a:[0,0,0], b:[0,.2,0], r:.014, front:[0,0,1] }
 컵(지름 .08, 높이 .1) → grip:{ kind:"cup", a:[0,0,0], b:[0,.1,0], r:.04, front:[0,0,1] }
 미세 조정: wear { item, grab:{ tilt, slide, tight } }. tilt 각도 -45~45도(막대는 손가락과 직각에서 15도 기운 것이 0), slide 손잡이를 따라 b 쪽으로 쥐는 자리 옮기기 -.3~.3m, tight 쥐는 세기 0~1(기본 .5). 적은 것만 바뀌고 손가락은 다시 계산된다. offset과 rot은 적지 않는다. scale은 된다.
-답의 grip: 물건마다 palm과 fingers(index middle ring pinky thumb)의 touch(닿음), deep(뚫린 깊이 mm), gap(뜬 거리 mm). thin은 검지와 엄지만 닿고 bag은 손바닥이 뜨는 것이 맞다. bar와 cup에서 여러 손가락이 뜨면 r이 실제보다 굵거나 a, b가 어긋난 것이니 grip을 고친다. 손잡이 말고 다른 부분이 손에 닿는지는 재지 않으므로 screenshot의 hand로 본다.
+답의 grip: 물건마다 palm과 fingers(index middle ring pinky thumb)의 touch(닿음), deep(뚫린 깊이 mm), gap(뜬 거리 mm), joints(뿌리, 가운데, 끝 마디가 저마다 닿았는지). 다 쥔 손의 살로 잰 값이다. thin은 검지와 엄지의 끝 마디로 집고 가운뎃손가락이 받치며 나머지는 뜨는 것이 맞고, bag은 손바닥이 뜨는 것이 맞다. bag은 팔을 움직여도 아래로 늘어진다. bar와 cup에서 여러 손가락이 뜨면 r이 실제보다 굵거나 a, b가 어긋난 것이니 grip을 고친다. 손잡이 말고 다른 부분이 손에 닿는지는 재지 않으므로 screenshot의 hand로 본다.
 한 손에는 먼저 든 것 하나만 쥔다. 걷거나 춤출 때도 쥔 손은 그대로이고, 벗으면 평소의 손으로 돌아간다.`,
   object: `spec: { name, desc, parts: [{ model: model_make가 준 model, at:[x,y,z] 밑면 가운데의 자리, yaw: 도(0번은 안 됨), scale, color, alpha, glow, light: 0~1(등불), variant } 또는 기본 도형 { shape, size:[x,y,z], at, rot:[x,y,z] 도, color, tex, relief, fine, alpha, glow, light, bright }], script, text: 위에 뜨는 글, textColor, seats:[자리,…](앉는 가구. 한 사람 자리도 여기에 적는다), fx: 입자 효과. 이름(none|fountain|fire|smoke|sparkle|hearts|snow|bubbles)이나 object_fx의 설정, spin: 초당 도, phantom: true면 통과, grip: grip 주제, next: perms 주제, replace: 바꿀 내 물체의 item }
 model_make의 답에 있는 bottom을 at에 그대로 넣으면, 여러 모델을 같은 좌표로 만들었을 때 제자리에 맞는다. parts의 0번부터가 스크립트의 부품 번호다.
